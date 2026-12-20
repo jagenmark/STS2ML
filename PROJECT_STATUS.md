@@ -11,7 +11,7 @@ Reviewed 2026-12-20. Keep this page concise and update in place. For live run pa
 
 | Track | Owner | Current state & next step |
 | --- | --- | --- |
-| **Schema 14 main training** ([interfaces](docs/schema14_interfaces.md)) | Astra | Full native BF16 with supervised rotation and perf06-events-v3 from [EVENT-06](docs/event-projection.md) at v30096, restarted with shared item transfer and no exploration offsets. [AUDIT-03](docs/evidence/phase3/boss-switch.md) tests the two final bosses offline on matched openings. |
+| **Schema 14 main training** ([interfaces](docs/schema14_interfaces.md)) | Astra | Full native BF16 with supervised rotation and perf06-events-v3 from [EVENT-06](docs/event-projection.md) at v30096, shared item transfer and no exploration offsets. [AUDIT-03](docs/evidence/phase3/boss-switch.md) stopped after 80/192 matched games. The first-boss signal is preliminary. No extra job is running for this audit. |
 | **Solver curriculum & elite pilot** ([solver-curriculum.md](docs/solver-curriculum.md)) | Astra | gap-v4 from v28832 with 24,576 reserved rows. Keep fresh games, seed replay and practice separate. |
 | **Human combat & practice** ([human-practice.md](docs/human-practice.md), [human-combat.md](docs/human-combat.md)) | Helmer / Omarchy | `human-mix-v3` (with Act 3 boss chains) live from v15120. Matched human combat evaluation expanded to 556 source games; Omarchy runs interactive search/diagnostics ([laptop handoff](docs/pimc-laptop-handoff.md)). |
 | **Combat practice bank** ([combat_practice.md](docs/combat_practice.md)) | Astra | `silent-mix-v2` active on 6 of 24 lanes alongside solver/human shares. Track fresh-game transfer separately from practice wins. |

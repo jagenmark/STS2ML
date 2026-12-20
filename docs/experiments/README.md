@@ -16,16 +16,6 @@ Does the first scheduled panel with at least 75% EMA weight from the full-coeffi
 
 Reviewed 2026-12-20 · [post-ramp](../../docs/evidence/phase3/post-ramp.md) · [schema14_post_ramp](../../scripts/schema14_post_ramp.py) · [progress](../../docs/evidence/phase3/progress.md)
 
-### AUDIT-03 · Separate earlier play and each final boss on the same Silent A10 openings
-
-Which fight changes the outcome when earlier decisions are held fixed, and does the practice mode transfer?
-
-**Expected** — Reproduce both greedy baselines and compare public EMA substitutions one boss at a time across the fixed 192 games.
-
-**Next** — Count rescues, displaced wins and first-boss deaths. Compare shared second-boss entries and both opening distributions. Keep main training unchanged.
-
-Reviewed 2026-12-20 · [boss-switch](../../docs/evidence/phase3/boss-switch.md) · [schema14_boss_switch](../../experiments/silent_online/public_ppo/schema14_boss_switch.py) · [schema14_boss_report](../../scripts/schema14_boss_report.py) · [progress](../../docs/evidence/phase3/progress.md)
-
 ### HUM-01 · Recover human Silent A10 decks
 
 Sparse policy exposure may hide useful combinations.
@@ -639,6 +629,18 @@ The learner finished last in 59 of 63 warm pairs from v29504 to v29568. Can we r
 **Next** — Profile packed attention, embedding backward and BF16 casts in an exclusive GPU window before further optimization.
 
 Reviewed 2026-12-19 · [perf09](../../docs/perf09.md) · [schema14_perf09](../../experiments/silent_online/public_ppo/schema14_perf09.py) · [test_schema14_perf09](../../experiments/silent_online/public_ppo/test_schema14_perf09.py)
+
+### AUDIT-03 · Separate earlier play and each final boss on the same Silent A10 openings
+
+Which fight changes the outcome when earlier decisions are held fixed, and does the practice mode transfer?
+
+**Observed** — Stopped on request after indices 0–79. All 160 controls matched. Substituting v28836 on the first boss gained seven wins and displaced two. On the second it gained four and displaced six. These are interim results.
+
+**Expected** — Reproduce both greedy baselines and compare public EMA substitutions one boss at a time across the fixed 192 games.
+
+**Next** — Preserve the 80 verified records. Complete the other 112 before applying the planned decision rule or starting follow-ups.
+
+Reviewed 2026-12-20 · [boss-switch](../../docs/evidence/phase3/boss-switch.md) · [boss-switch-interim](../../docs/evidence/phase3/boss-switch-interim.json) · [schema14_boss_switch](../../experiments/silent_online/public_ppo/schema14_boss_switch.py) · [schema14_boss_report](../../scripts/schema14_boss_report.py) · [progress](../../docs/evidence/phase3/progress.md)
 
 ### AUDIT-02 · Check Phase 3 progress on recurring seeds and fresh games
 

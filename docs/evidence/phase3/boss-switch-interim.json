@@ -1,0 +1,2805 @@
+{
+  "arms": {
+    "AAA": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 24,
+        "first_deaths": 0,
+        "n": 24,
+        "second": 24,
+        "second_deaths": 10,
+        "wins": 14
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 1,
+          "n": 11,
+          "second": 10,
+          "second_deaths": 3,
+          "wins": 7
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 13,
+          "first_deaths": 2,
+          "n": 13,
+          "second": 11,
+          "second_deaths": 3,
+          "wins": 8
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 13,
+          "first_deaths": 1,
+          "n": 13,
+          "second": 12,
+          "second_deaths": 4,
+          "wins": 8
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 0,
+          "n": 9,
+          "second": 9,
+          "second_deaths": 3,
+          "wins": 6
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 3,
+          "n": 11,
+          "second": 8,
+          "second_deaths": 0,
+          "wins": 8
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 6,
+          "first_deaths": 0,
+          "n": 6,
+          "second": 6,
+          "second_deaths": 2,
+          "wins": 4
+        }
+      },
+      "cap": 0,
+      "early": 17,
+      "first": 63,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 3,
+        "POTION.BEETLE_JUICE": 3,
+        "POTION.BLOCK_POTION": 7,
+        "POTION.CLARITY": 1,
+        "POTION.COLORLESS_POTION": 6,
+        "POTION.DEXTERITY_POTION": 9,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 1,
+        "POTION.ENERGY_POTION": 1,
+        "POTION.FLEX_POTION": 1,
+        "POTION.FORTIFIER": 2,
+        "POTION.FYSH_OIL": 2,
+        "POTION.GAMBLERS_BREW": 1,
+        "POTION.GIGANTIFICATION_POTION": 1,
+        "POTION.HEART_OF_IRON": 3,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.LUCKY_TONIC": 1,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 3,
+        "POTION.POTION_OF_BINDING": 1,
+        "POTION.POTION_SHAPED_ROCK": 4,
+        "POTION.POWDERED_DEMISE": 1,
+        "POTION.POWER_POTION": 16,
+        "POTION.REGEN_POTION": 1,
+        "POTION.SHIP_IN_A_BOTTLE": 1,
+        "POTION.SKILL_POTION": 3,
+        "POTION.SPEED_POTION": 2,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 2,
+        "POTION.WEAK_POTION": 3
+      },
+      "first_uses": 86,
+      "first_with_use": 49,
+      "n": 80,
+      "outcomes": "WWWW0W1201WW0W0WWWW0W20WWWW0W0WWWW0221WWW2W1WWW2222W0101W02W2W2W2WWW2020010W0WWW",
+      "second": 56,
+      "second_deaths": 15,
+      "second_entry": {
+        "belt2": 28,
+        "belt_changed": 9,
+        "hp_changed": 21,
+        "median_hp1": 78.5,
+        "median_hp2": 60.0,
+        "n": 56,
+        "spent_first": 74,
+        "spent_second": 30,
+        "total_belt2": 46,
+        "total_cost": 1491,
+        "total_hp2": 3231,
+        "won": 41
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 32,
+        "first_deaths": 0,
+        "n": 32,
+        "second": 32,
+        "second_deaths": 5,
+        "wins": 27
+      },
+      "wins": 41
+    },
+    "AAB": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 24,
+        "first_deaths": 0,
+        "n": 24,
+        "second": 24,
+        "second_deaths": 11,
+        "wins": 13
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 1,
+          "n": 11,
+          "second": 10,
+          "second_deaths": 3,
+          "wins": 7
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 13,
+          "first_deaths": 2,
+          "n": 13,
+          "second": 11,
+          "second_deaths": 3,
+          "wins": 8
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 13,
+          "first_deaths": 1,
+          "n": 13,
+          "second": 12,
+          "second_deaths": 5,
+          "wins": 7
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 0,
+          "n": 9,
+          "second": 9,
+          "second_deaths": 3,
+          "wins": 6
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 3,
+          "n": 11,
+          "second": 8,
+          "second_deaths": 0,
+          "wins": 8
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 6,
+          "first_deaths": 0,
+          "n": 6,
+          "second": 6,
+          "second_deaths": 1,
+          "wins": 5
+        }
+      },
+      "cap": 0,
+      "early": 17,
+      "first": 63,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 3,
+        "POTION.BEETLE_JUICE": 3,
+        "POTION.BLOCK_POTION": 7,
+        "POTION.CLARITY": 1,
+        "POTION.COLORLESS_POTION": 6,
+        "POTION.DEXTERITY_POTION": 9,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 1,
+        "POTION.ENERGY_POTION": 1,
+        "POTION.FLEX_POTION": 1,
+        "POTION.FORTIFIER": 2,
+        "POTION.FYSH_OIL": 2,
+        "POTION.GAMBLERS_BREW": 1,
+        "POTION.GIGANTIFICATION_POTION": 1,
+        "POTION.HEART_OF_IRON": 3,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.LUCKY_TONIC": 1,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 3,
+        "POTION.POTION_OF_BINDING": 1,
+        "POTION.POTION_SHAPED_ROCK": 4,
+        "POTION.POWDERED_DEMISE": 1,
+        "POTION.POWER_POTION": 16,
+        "POTION.REGEN_POTION": 1,
+        "POTION.SHIP_IN_A_BOTTLE": 1,
+        "POTION.SKILL_POTION": 3,
+        "POTION.SPEED_POTION": 2,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 2,
+        "POTION.WEAK_POTION": 3
+      },
+      "first_uses": 86,
+      "first_with_use": 49,
+      "n": 80,
+      "outcomes": "WWWW0W1W01WW0W0WWWW0W20WW2W0W0WWWW0221WWW2W1WWW222220101W0WW2W2W2WWW2020010W0WWW",
+      "second": 56,
+      "second_deaths": 15,
+      "second_entry": {
+        "belt2": 28,
+        "belt_changed": 9,
+        "hp_changed": 21,
+        "median_hp1": 78.5,
+        "median_hp2": 60.0,
+        "n": 56,
+        "spent_first": 74,
+        "spent_second": 28,
+        "total_belt2": 46,
+        "total_cost": 1491,
+        "total_hp2": 3231,
+        "won": 41
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 32,
+        "first_deaths": 0,
+        "n": 32,
+        "second": 32,
+        "second_deaths": 4,
+        "wins": 28
+      },
+      "wins": 41
+    },
+    "ABA": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 29,
+        "first_deaths": 0,
+        "n": 29,
+        "second": 29,
+        "second_deaths": 12,
+        "wins": 17
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 1,
+          "n": 11,
+          "second": 10,
+          "second_deaths": 2,
+          "wins": 8
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 13,
+          "first_deaths": 2,
+          "n": 13,
+          "second": 11,
+          "second_deaths": 4,
+          "wins": 7
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 13,
+          "first_deaths": 1,
+          "n": 13,
+          "second": 12,
+          "second_deaths": 5,
+          "wins": 7
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 0,
+          "n": 9,
+          "second": 9,
+          "second_deaths": 1,
+          "wins": 8
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 2,
+          "n": 11,
+          "second": 9,
+          "second_deaths": 3,
+          "wins": 6
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 6,
+          "first_deaths": 0,
+          "n": 6,
+          "second": 6,
+          "second_deaths": 0,
+          "wins": 6
+        }
+      },
+      "cap": 0,
+      "early": 17,
+      "first": 63,
+      "first_deaths": 6,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 2,
+        "POTION.BEETLE_JUICE": 3,
+        "POTION.BLOCK_POTION": 5,
+        "POTION.CLARITY": 1,
+        "POTION.COLORLESS_POTION": 4,
+        "POTION.DEXTERITY_POTION": 12,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 1,
+        "POTION.ENERGY_POTION": 1,
+        "POTION.FLEX_POTION": 1,
+        "POTION.FORTIFIER": 1,
+        "POTION.FYSH_OIL": 2,
+        "POTION.GAMBLERS_BREW": 1,
+        "POTION.GIGANTIFICATION_POTION": 1,
+        "POTION.HEART_OF_IRON": 1,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 2,
+        "POTION.POTION_OF_BINDING": 1,
+        "POTION.POTION_SHAPED_ROCK": 4,
+        "POTION.POWDERED_DEMISE": 1,
+        "POTION.POWER_POTION": 20,
+        "POTION.SHIP_IN_A_BOTTLE": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 3,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.WEAK_POTION": 3
+      },
+      "first_uses": 80,
+      "first_with_use": 46,
+      "n": 80,
+      "outcomes": "WW2W0W1201W20W0WWWW0W20WWWW020WWWW0W21WWWWW1WWWW22220101W0WWWW2W2WWW2020020W0WWW",
+      "second": 57,
+      "second_deaths": 15,
+      "second_entry": {
+        "belt2": 35,
+        "belt_changed": 9,
+        "hp_changed": 23,
+        "median_hp1": 80,
+        "median_hp2": 63,
+        "n": 57,
+        "spent_first": 71,
+        "spent_second": 29,
+        "total_belt2": 53,
+        "total_cost": 1591,
+        "total_hp2": 3286,
+        "won": 42
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 28,
+        "first_deaths": 0,
+        "n": 28,
+        "second": 28,
+        "second_deaths": 3,
+        "wins": 25
+      },
+      "wins": 42
+    },
+    "ABB": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 29,
+        "first_deaths": 0,
+        "n": 29,
+        "second": 29,
+        "second_deaths": 12,
+        "wins": 17
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 1,
+          "n": 11,
+          "second": 10,
+          "second_deaths": 2,
+          "wins": 8
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 13,
+          "first_deaths": 2,
+          "n": 13,
+          "second": 11,
+          "second_deaths": 3,
+          "wins": 8
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 13,
+          "first_deaths": 1,
+          "n": 13,
+          "second": 12,
+          "second_deaths": 5,
+          "wins": 7
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 0,
+          "n": 9,
+          "second": 9,
+          "second_deaths": 3,
+          "wins": 6
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 2,
+          "n": 11,
+          "second": 9,
+          "second_deaths": 3,
+          "wins": 6
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 6,
+          "first_deaths": 0,
+          "n": 6,
+          "second": 6,
+          "second_deaths": 1,
+          "wins": 5
+        }
+      },
+      "cap": 0,
+      "early": 17,
+      "first": 63,
+      "first_deaths": 6,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 2,
+        "POTION.BEETLE_JUICE": 3,
+        "POTION.BLOCK_POTION": 5,
+        "POTION.CLARITY": 1,
+        "POTION.COLORLESS_POTION": 4,
+        "POTION.DEXTERITY_POTION": 12,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 1,
+        "POTION.ENERGY_POTION": 1,
+        "POTION.FLEX_POTION": 1,
+        "POTION.FORTIFIER": 1,
+        "POTION.FYSH_OIL": 2,
+        "POTION.GAMBLERS_BREW": 1,
+        "POTION.GIGANTIFICATION_POTION": 1,
+        "POTION.HEART_OF_IRON": 1,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 2,
+        "POTION.POTION_OF_BINDING": 1,
+        "POTION.POTION_SHAPED_ROCK": 4,
+        "POTION.POWDERED_DEMISE": 1,
+        "POTION.POWER_POTION": 20,
+        "POTION.SHIP_IN_A_BOTTLE": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 3,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.WEAK_POTION": 3
+      },
+      "first_uses": 80,
+      "first_with_use": 46,
+      "n": 80,
+      "outcomes": "WW2W0W1W01W20W0WWWW0WW022WW020WWWW0W21WWW2W1WWWW22220101W02WWW2W2WWW2020020W0WWW",
+      "second": 57,
+      "second_deaths": 17,
+      "second_entry": {
+        "belt2": 35,
+        "belt_changed": 9,
+        "hp_changed": 23,
+        "median_hp1": 80,
+        "median_hp2": 63,
+        "n": 57,
+        "spent_first": 71,
+        "spent_second": 27,
+        "total_belt2": 53,
+        "total_cost": 1591,
+        "total_hp2": 3286,
+        "won": 40
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 28,
+        "first_deaths": 0,
+        "n": 28,
+        "second": 28,
+        "second_deaths": 5,
+        "wins": 23
+      },
+      "wins": 40
+    },
+    "BAA": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 22,
+        "first_deaths": 0,
+        "n": 22,
+        "second": 22,
+        "second_deaths": 8,
+        "wins": 14
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 1,
+          "n": 9,
+          "second": 8,
+          "second_deaths": 1,
+          "wins": 7
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 15,
+          "first_deaths": 1,
+          "n": 15,
+          "second": 14,
+          "second_deaths": 8,
+          "wins": 6
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 14,
+          "first_deaths": 2,
+          "n": 14,
+          "second": 12,
+          "second_deaths": 2,
+          "wins": 10
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 12,
+          "first_deaths": 0,
+          "n": 12,
+          "second": 12,
+          "second_deaths": 2,
+          "wins": 10
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 3,
+          "n": 11,
+          "second": 8,
+          "second_deaths": 1,
+          "wins": 7
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 7,
+          "first_deaths": 0,
+          "n": 7,
+          "second": 7,
+          "second_deaths": 1,
+          "wins": 6
+        }
+      },
+      "cap": 1,
+      "early": 11,
+      "first": 68,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 1,
+        "POTION.BLOCK_POTION": 8,
+        "POTION.COLORLESS_POTION": 10,
+        "POTION.CURE_ALL": 2,
+        "POTION.DEXTERITY_POTION": 12,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 3,
+        "POTION.ENERGY_POTION": 4,
+        "POTION.ENTROPIC_BREW": 1,
+        "POTION.FIRE_POTION": 2,
+        "POTION.FLEX_POTION": 2,
+        "POTION.FORTIFIER": 1,
+        "POTION.FYSH_OIL": 1,
+        "POTION.GHOST_IN_A_JAR": 1,
+        "POTION.HEART_OF_IRON": 6,
+        "POTION.LIQUID_BRONZE": 2,
+        "POTION.LIQUID_MEMORIES": 1,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 1,
+        "POTION.POTION_SHAPED_ROCK": 2,
+        "POTION.POWDERED_DEMISE": 2,
+        "POTION.POWER_POTION": 8,
+        "POTION.REGEN_POTION": 3,
+        "POTION.SHACKLING_POTION": 1,
+        "POTION.SHIP_IN_A_BOTTLE": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 4,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 3,
+        "POTION.VULNERABLE_POTION": 1,
+        "POTION.WEAK_POTION": 2
+      },
+      "first_uses": 91,
+      "first_with_use": 52,
+      "n": 80,
+      "outcomes": "WWWW0W2W01WWWW0WWWWWWW2W22WWW00WWW2W121WWW21W212W2CW010WW20W0W2W0WWWWW22120WWWWW",
+      "second": 61,
+      "second_deaths": 15,
+      "second_entry": {
+        "belt2": 32,
+        "belt_changed": 7,
+        "hp_changed": 19,
+        "median_hp1": 80,
+        "median_hp2": 67,
+        "n": 61,
+        "spent_first": 81,
+        "spent_second": 29,
+        "total_belt2": 58,
+        "total_cost": 1323,
+        "total_hp2": 3983,
+        "won": 46
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 39,
+        "first_deaths": 0,
+        "n": 39,
+        "second": 39,
+        "second_deaths": 7,
+        "wins": 32
+      },
+      "wins": 46
+    },
+    "BAB": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 22,
+        "first_deaths": 0,
+        "n": 22,
+        "second": 22,
+        "second_deaths": 9,
+        "wins": 13
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 1,
+          "n": 9,
+          "second": 8,
+          "second_deaths": 2,
+          "wins": 6
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 15,
+          "first_deaths": 1,
+          "n": 15,
+          "second": 14,
+          "second_deaths": 6,
+          "wins": 8
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 14,
+          "first_deaths": 2,
+          "n": 14,
+          "second": 12,
+          "second_deaths": 1,
+          "wins": 11
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 12,
+          "first_deaths": 0,
+          "n": 12,
+          "second": 12,
+          "second_deaths": 2,
+          "wins": 10
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 3,
+          "n": 11,
+          "second": 8,
+          "second_deaths": 1,
+          "wins": 7
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 7,
+          "first_deaths": 0,
+          "n": 7,
+          "second": 7,
+          "second_deaths": 2,
+          "wins": 5
+        }
+      },
+      "cap": 1,
+      "early": 11,
+      "first": 68,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 1,
+        "POTION.BLOCK_POTION": 8,
+        "POTION.COLORLESS_POTION": 10,
+        "POTION.CURE_ALL": 2,
+        "POTION.DEXTERITY_POTION": 12,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 3,
+        "POTION.ENERGY_POTION": 4,
+        "POTION.ENTROPIC_BREW": 1,
+        "POTION.FIRE_POTION": 2,
+        "POTION.FLEX_POTION": 2,
+        "POTION.FORTIFIER": 1,
+        "POTION.FYSH_OIL": 1,
+        "POTION.GHOST_IN_A_JAR": 1,
+        "POTION.HEART_OF_IRON": 6,
+        "POTION.LIQUID_BRONZE": 2,
+        "POTION.LIQUID_MEMORIES": 1,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 1,
+        "POTION.POTION_SHAPED_ROCK": 2,
+        "POTION.POWDERED_DEMISE": 2,
+        "POTION.POWER_POTION": 8,
+        "POTION.REGEN_POTION": 3,
+        "POTION.SHACKLING_POTION": 1,
+        "POTION.SHIP_IN_A_BOTTLE": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 4,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 3,
+        "POTION.VULNERABLE_POTION": 1,
+        "POTION.WEAK_POTION": 2
+      },
+      "first_uses": 91,
+      "first_with_use": 52,
+      "n": 80,
+      "outcomes": "WWWW0W2W01WWWW0WWWWWWW2WWWWWW00WWW2W121WWWW1W21222CW010WW20W0W2W0WWWWW22120WWWW2",
+      "second": 61,
+      "second_deaths": 14,
+      "second_entry": {
+        "belt2": 32,
+        "belt_changed": 7,
+        "hp_changed": 19,
+        "median_hp1": 80,
+        "median_hp2": 67,
+        "n": 61,
+        "spent_first": 81,
+        "spent_second": 25,
+        "total_belt2": 58,
+        "total_cost": 1323,
+        "total_hp2": 3983,
+        "won": 47
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 39,
+        "first_deaths": 0,
+        "n": 39,
+        "second": 39,
+        "second_deaths": 5,
+        "wins": 34
+      },
+      "wins": 47
+    },
+    "BBA": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 31,
+        "first_deaths": 0,
+        "n": 31,
+        "second": 31,
+        "second_deaths": 17,
+        "wins": 14
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 0,
+          "n": 9,
+          "second": 9,
+          "second_deaths": 4,
+          "wins": 5
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 15,
+          "first_deaths": 1,
+          "n": 15,
+          "second": 14,
+          "second_deaths": 8,
+          "wins": 6
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 14,
+          "first_deaths": 2,
+          "n": 14,
+          "second": 12,
+          "second_deaths": 2,
+          "wins": 10
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 12,
+          "first_deaths": 0,
+          "n": 12,
+          "second": 12,
+          "second_deaths": 2,
+          "wins": 10
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 4,
+          "n": 11,
+          "second": 7,
+          "second_deaths": 3,
+          "wins": 4
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 7,
+          "first_deaths": 0,
+          "n": 7,
+          "second": 7,
+          "second_deaths": 2,
+          "wins": 5
+        }
+      },
+      "cap": 1,
+      "early": 11,
+      "first": 68,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 1,
+        "POTION.BLESSING_OF_THE_FORGE": 1,
+        "POTION.BLOCK_POTION": 6,
+        "POTION.COLORLESS_POTION": 6,
+        "POTION.CURE_ALL": 2,
+        "POTION.DEXTERITY_POTION": 6,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 3,
+        "POTION.ENERGY_POTION": 3,
+        "POTION.FIRE_POTION": 1,
+        "POTION.FLEX_POTION": 2,
+        "POTION.FYSH_OIL": 1,
+        "POTION.GHOST_IN_A_JAR": 1,
+        "POTION.HEART_OF_IRON": 5,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 1,
+        "POTION.POTION_SHAPED_ROCK": 2,
+        "POTION.POWDERED_DEMISE": 2,
+        "POTION.POWER_POTION": 10,
+        "POTION.REGEN_POTION": 1,
+        "POTION.SHACKLING_POTION": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 2,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 2,
+        "POTION.VULNERABLE_POTION": 1,
+        "POTION.WEAK_POTION": 2
+      },
+      "first_uses": 71,
+      "first_with_use": 45,
+      "n": 80,
+      "outcomes": "WW1W0W2W01W22W0WWWWWWW2WW2WWW00WWW2W221WWW21W212W2CW010WW20W0W2W0W22WW22120WW2W2",
+      "second": 61,
+      "second_deaths": 21,
+      "second_entry": {
+        "belt2": 45,
+        "belt_changed": 7,
+        "hp_changed": 21,
+        "median_hp1": 80,
+        "median_hp2": 64,
+        "n": 61,
+        "spent_first": 60,
+        "spent_second": 42,
+        "total_belt2": 77,
+        "total_cost": 1613,
+        "total_hp2": 3697,
+        "won": 40
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 30,
+        "first_deaths": 0,
+        "n": 30,
+        "second": 30,
+        "second_deaths": 4,
+        "wins": 26
+      },
+      "wins": 40
+    },
+    "BBB": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 31,
+        "first_deaths": 0,
+        "n": 31,
+        "second": 31,
+        "second_deaths": 16,
+        "wins": 15
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 0,
+          "n": 9,
+          "second": 9,
+          "second_deaths": 3,
+          "wins": 6
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 15,
+          "first_deaths": 1,
+          "n": 15,
+          "second": 14,
+          "second_deaths": 6,
+          "wins": 8
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 14,
+          "first_deaths": 2,
+          "n": 14,
+          "second": 12,
+          "second_deaths": 4,
+          "wins": 8
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 12,
+          "first_deaths": 0,
+          "n": 12,
+          "second": 12,
+          "second_deaths": 3,
+          "wins": 9
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 4,
+          "n": 11,
+          "second": 7,
+          "second_deaths": 2,
+          "wins": 5
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 7,
+          "first_deaths": 0,
+          "n": 7,
+          "second": 7,
+          "second_deaths": 1,
+          "wins": 6
+        }
+      },
+      "cap": 1,
+      "early": 11,
+      "first": 68,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 1,
+        "POTION.BLESSING_OF_THE_FORGE": 1,
+        "POTION.BLOCK_POTION": 6,
+        "POTION.COLORLESS_POTION": 6,
+        "POTION.CURE_ALL": 2,
+        "POTION.DEXTERITY_POTION": 6,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 3,
+        "POTION.ENERGY_POTION": 3,
+        "POTION.FIRE_POTION": 1,
+        "POTION.FLEX_POTION": 2,
+        "POTION.FYSH_OIL": 1,
+        "POTION.GHOST_IN_A_JAR": 1,
+        "POTION.HEART_OF_IRON": 5,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 1,
+        "POTION.POTION_SHAPED_ROCK": 2,
+        "POTION.POWDERED_DEMISE": 2,
+        "POTION.POWER_POTION": 10,
+        "POTION.REGEN_POTION": 1,
+        "POTION.SHACKLING_POTION": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 2,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 2,
+        "POTION.VULNERABLE_POTION": 1,
+        "POTION.WEAK_POTION": 2
+      },
+      "first_uses": 71,
+      "first_with_use": 45,
+      "n": 80,
+      "outcomes": "WW1W0W2W01WW2W0WWWWWWWWW22WWW00WW22W221WWWW1W21222C2010WWW0W0W2W0WWWWW22120WW2W2",
+      "second": 61,
+      "second_deaths": 19,
+      "second_entry": {
+        "belt2": 45,
+        "belt_changed": 7,
+        "hp_changed": 21,
+        "median_hp1": 80,
+        "median_hp2": 64,
+        "n": 61,
+        "spent_first": 60,
+        "spent_second": 40,
+        "total_belt2": 77,
+        "total_cost": 1613,
+        "total_hp2": 3697,
+        "won": 42
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 30,
+        "first_deaths": 0,
+        "n": 30,
+        "second": 30,
+        "second_deaths": 3,
+        "wins": 27
+      },
+      "wins": 42
+    },
+    "BBP": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 31,
+        "first_deaths": 0,
+        "n": 31,
+        "second": 31,
+        "second_deaths": 15,
+        "wins": 16
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 0,
+          "n": 9,
+          "second": 9,
+          "second_deaths": 4,
+          "wins": 5
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 15,
+          "first_deaths": 1,
+          "n": 15,
+          "second": 14,
+          "second_deaths": 7,
+          "wins": 7
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 14,
+          "first_deaths": 2,
+          "n": 14,
+          "second": 12,
+          "second_deaths": 3,
+          "wins": 9
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 12,
+          "first_deaths": 0,
+          "n": 12,
+          "second": 12,
+          "second_deaths": 2,
+          "wins": 10
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 4,
+          "n": 11,
+          "second": 7,
+          "second_deaths": 2,
+          "wins": 5
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 7,
+          "first_deaths": 0,
+          "n": 7,
+          "second": 7,
+          "second_deaths": 1,
+          "wins": 6
+        }
+      },
+      "cap": 1,
+      "early": 11,
+      "first": 68,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 1,
+        "POTION.BLESSING_OF_THE_FORGE": 1,
+        "POTION.BLOCK_POTION": 6,
+        "POTION.COLORLESS_POTION": 6,
+        "POTION.CURE_ALL": 2,
+        "POTION.DEXTERITY_POTION": 6,
+        "POTION.DISTILLED_CHAOS": 1,
+        "POTION.DUPLICATOR": 3,
+        "POTION.ENERGY_POTION": 3,
+        "POTION.FIRE_POTION": 1,
+        "POTION.FLEX_POTION": 2,
+        "POTION.FYSH_OIL": 1,
+        "POTION.GHOST_IN_A_JAR": 1,
+        "POTION.HEART_OF_IRON": 5,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.OROBIC_ACID": 2,
+        "POTION.POISON_POTION": 1,
+        "POTION.POTION_SHAPED_ROCK": 2,
+        "POTION.POWDERED_DEMISE": 2,
+        "POTION.POWER_POTION": 10,
+        "POTION.REGEN_POTION": 1,
+        "POTION.SHACKLING_POTION": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 2,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 2,
+        "POTION.VULNERABLE_POTION": 1,
+        "POTION.WEAK_POTION": 2
+      },
+      "first_uses": 71,
+      "first_with_use": 45,
+      "n": 80,
+      "outcomes": "WW1W0W2W01W2WW0WWWWWWWWW22WWW00WWW2W221WWWW1W21222C2010WW20W0W2W0W2WWW22120WWWW2",
+      "second": 61,
+      "second_deaths": 19,
+      "second_entry": {
+        "belt2": 45,
+        "belt_changed": 7,
+        "hp_changed": 21,
+        "median_hp1": 80,
+        "median_hp2": 64,
+        "n": 61,
+        "spent_first": 60,
+        "spent_second": 68,
+        "total_belt2": 77,
+        "total_cost": 1613,
+        "total_hp2": 3697,
+        "won": 42
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 30,
+        "first_deaths": 0,
+        "n": 30,
+        "second": 30,
+        "second_deaths": 4,
+        "wins": 26
+      },
+      "wins": 42
+    },
+    "BPB": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 27,
+        "first_deaths": 0,
+        "n": 27,
+        "second": 27,
+        "second_deaths": 13,
+        "wins": 14
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 1,
+          "n": 9,
+          "second": 8,
+          "second_deaths": 2,
+          "wins": 6
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 15,
+          "first_deaths": 1,
+          "n": 15,
+          "second": 14,
+          "second_deaths": 7,
+          "wins": 7
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 14,
+          "first_deaths": 2,
+          "n": 14,
+          "second": 12,
+          "second_deaths": 2,
+          "wins": 10
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 12,
+          "first_deaths": 0,
+          "n": 12,
+          "second": 12,
+          "second_deaths": 3,
+          "wins": 9
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 3,
+          "n": 11,
+          "second": 8,
+          "second_deaths": 2,
+          "wins": 6
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 7,
+          "first_deaths": 0,
+          "n": 7,
+          "second": 7,
+          "second_deaths": 2,
+          "wins": 5
+        }
+      },
+      "cap": 1,
+      "early": 11,
+      "first": 68,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 2,
+        "POTION.BEETLE_JUICE": 1,
+        "POTION.BLOCK_POTION": 5,
+        "POTION.COLORLESS_POTION": 8,
+        "POTION.CURE_ALL": 2,
+        "POTION.DEXTERITY_POTION": 11,
+        "POTION.DISTILLED_CHAOS": 2,
+        "POTION.DUPLICATOR": 3,
+        "POTION.ENERGY_POTION": 3,
+        "POTION.ENTROPIC_BREW": 1,
+        "POTION.FIRE_POTION": 2,
+        "POTION.FLEX_POTION": 2,
+        "POTION.FYSH_OIL": 1,
+        "POTION.GHOST_IN_A_JAR": 1,
+        "POTION.HEART_OF_IRON": 6,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.OROBIC_ACID": 1,
+        "POTION.POISON_POTION": 1,
+        "POTION.POTION_SHAPED_ROCK": 2,
+        "POTION.POWDERED_DEMISE": 2,
+        "POTION.POWER_POTION": 11,
+        "POTION.REGEN_POTION": 1,
+        "POTION.SHACKLING_POTION": 1,
+        "POTION.SHIP_IN_A_BOTTLE": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 3,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 3,
+        "POTION.VULNERABLE_POTION": 1,
+        "POTION.WEAK_POTION": 1
+      },
+      "first_uses": 84,
+      "first_with_use": 50,
+      "n": 80,
+      "outcomes": "WWWW0W2W01WWWW0WWWWWWW22W2WWW00WW22W121WWWW1W21WW2C2010WW20W0W2W0W2WWW22120WW2W2",
+      "second": 61,
+      "second_deaths": 18,
+      "second_entry": {
+        "belt2": 40,
+        "belt_changed": 7,
+        "hp_changed": 19,
+        "median_hp1": 80,
+        "median_hp2": 64,
+        "n": 61,
+        "spent_first": 75,
+        "spent_second": 33,
+        "total_belt2": 64,
+        "total_cost": 1565,
+        "total_hp2": 3719,
+        "won": 43
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 34,
+        "first_deaths": 0,
+        "n": 34,
+        "second": 34,
+        "second_deaths": 5,
+        "wins": 29
+      },
+      "wins": 43
+    },
+    "BPP": {
+      "at_least25": {
+        "cap": 0,
+        "early": 0,
+        "first": 27,
+        "first_deaths": 0,
+        "n": 27,
+        "second": 27,
+        "second_deaths": 15,
+        "wins": 12
+      },
+      "by_order": {
+        "GQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 9,
+          "first_deaths": 1,
+          "n": 9,
+          "second": 8,
+          "second_deaths": 2,
+          "wins": 6
+        },
+        "GT": {
+          "cap": 0,
+          "early": 0,
+          "first": 15,
+          "first_deaths": 1,
+          "n": 15,
+          "second": 14,
+          "second_deaths": 7,
+          "wins": 7
+        },
+        "QG": {
+          "cap": 0,
+          "early": 0,
+          "first": 14,
+          "first_deaths": 2,
+          "n": 14,
+          "second": 12,
+          "second_deaths": 3,
+          "wins": 9
+        },
+        "QT": {
+          "cap": 0,
+          "early": 0,
+          "first": 12,
+          "first_deaths": 0,
+          "n": 12,
+          "second": 12,
+          "second_deaths": 4,
+          "wins": 8
+        },
+        "TG": {
+          "cap": 0,
+          "early": 0,
+          "first": 11,
+          "first_deaths": 3,
+          "n": 11,
+          "second": 8,
+          "second_deaths": 2,
+          "wins": 6
+        },
+        "TQ": {
+          "cap": 0,
+          "early": 0,
+          "first": 7,
+          "first_deaths": 0,
+          "n": 7,
+          "second": 7,
+          "second_deaths": 1,
+          "wins": 6
+        }
+      },
+      "cap": 1,
+      "early": 11,
+      "first": 68,
+      "first_deaths": 7,
+      "first_potions": {
+        "POTION.ATTACK_POTION": 2,
+        "POTION.BEETLE_JUICE": 1,
+        "POTION.BLOCK_POTION": 5,
+        "POTION.COLORLESS_POTION": 8,
+        "POTION.CURE_ALL": 2,
+        "POTION.DEXTERITY_POTION": 11,
+        "POTION.DISTILLED_CHAOS": 2,
+        "POTION.DUPLICATOR": 3,
+        "POTION.ENERGY_POTION": 3,
+        "POTION.ENTROPIC_BREW": 1,
+        "POTION.FIRE_POTION": 2,
+        "POTION.FLEX_POTION": 2,
+        "POTION.FYSH_OIL": 1,
+        "POTION.GHOST_IN_A_JAR": 1,
+        "POTION.HEART_OF_IRON": 6,
+        "POTION.LIQUID_BRONZE": 3,
+        "POTION.OROBIC_ACID": 1,
+        "POTION.POISON_POTION": 1,
+        "POTION.POTION_SHAPED_ROCK": 2,
+        "POTION.POWDERED_DEMISE": 2,
+        "POTION.POWER_POTION": 11,
+        "POTION.REGEN_POTION": 1,
+        "POTION.SHACKLING_POTION": 1,
+        "POTION.SHIP_IN_A_BOTTLE": 1,
+        "POTION.SKILL_POTION": 2,
+        "POTION.SPEED_POTION": 3,
+        "POTION.STRENGTH_POTION": 1,
+        "POTION.SWIFT_POTION": 3,
+        "POTION.VULNERABLE_POTION": 1,
+        "POTION.WEAK_POTION": 1
+      },
+      "first_uses": 84,
+      "first_with_use": 50,
+      "n": 80,
+      "outcomes": "WWWW0W2W01WWWW0WWWWWWWW222WWW00WW22W121WWWW1W212W2C2010WW20W0W2W0W2WWW22120WW2W2",
+      "second": 61,
+      "second_deaths": 19,
+      "second_entry": {
+        "belt2": 40,
+        "belt_changed": 7,
+        "hp_changed": 19,
+        "median_hp1": 80,
+        "median_hp2": 64,
+        "n": 61,
+        "spent_first": 75,
+        "spent_second": 54,
+        "total_belt2": 64,
+        "total_cost": 1565,
+        "total_hp2": 3719,
+        "won": 42
+      },
+      "under25": {
+        "cap": 0,
+        "early": 0,
+        "first": 34,
+        "first_deaths": 0,
+        "n": 34,
+        "second": 34,
+        "second_deaths": 4,
+        "wins": 30
+      },
+      "wins": 42
+    }
+  },
+  "by_endpoint": {
+    "00": {
+      "any_switch": 3,
+      "distinct_rescues": 2,
+      "n": 27,
+      "reached_first": 16,
+      "wins": {
+        "AAA": 0,
+        "AAB": 1,
+        "ABA": 3,
+        "ABB": 2,
+        "BAA": 2,
+        "BAB": 1,
+        "BBA": 1,
+        "BBB": 0,
+        "BBP": 1,
+        "BPB": 3,
+        "BPP": 2
+      }
+    },
+    "01": {
+      "any_switch": 11,
+      "distinct_rescues": 10,
+      "n": 12,
+      "reached_first": 12,
+      "wins": {
+        "AAA": 0,
+        "AAB": 1,
+        "ABA": 2,
+        "ABB": 3,
+        "BAA": 10,
+        "BAB": 10,
+        "BBA": 10,
+        "BBB": 12,
+        "BBP": 11,
+        "BPB": 10,
+        "BPP": 11
+      }
+    },
+    "10": {
+      "any_switch": 7,
+      "distinct_rescues": 7,
+      "n": 11,
+      "reached_first": 10,
+      "wins": {
+        "AAA": 11,
+        "AAB": 9,
+        "ABA": 9,
+        "ABB": 8,
+        "BAA": 5,
+        "BAB": 6,
+        "BBA": 3,
+        "BBB": 0,
+        "BBP": 2,
+        "BPB": 2,
+        "BPP": 1
+      }
+    },
+    "11": {
+      "any_switch": 30,
+      "distinct_rescues": 30,
+      "n": 30,
+      "reached_first": 30,
+      "wins": {
+        "AAA": 30,
+        "AAB": 30,
+        "ABA": 28,
+        "ABB": 27,
+        "BAA": 29,
+        "BAB": 30,
+        "BBA": 26,
+        "BBB": 30,
+        "BBP": 28,
+        "BPB": 28,
+        "BPP": 28
+      }
+    }
+  },
+  "codes": {
+    "AEONGLASS_BOSS": "G",
+    "QUEEN_BOSS": "Q",
+    "TEST_SUBJECT_BOSS": "T"
+  },
+  "comparisons": {
+    "AAA_AAB": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 0,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 13,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 13,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 0,
+          "n": 9,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 0,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 6,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -9.562,
+        9.562
+      ],
+      "first_differences": {
+        "end_turn to play_card": 3,
+        "include_card to omit_card": 1,
+        "play_card to end_turn": 2,
+        "play_card to play_card": 39,
+        "play_card to use_potion": 6,
+        "select_cards to select_cards": 1,
+        "use_potion to play_card": 3,
+        "use_potion to use_potion": 1
+      },
+      "forks_by_fight": {
+        "2": 56
+      },
+      "gained": 2,
+      "interval": "simultaneous_exact",
+      "lost": 2,
+      "n": 80,
+      "net": 0,
+      "per_opening": {
+        "ci95_pp": [
+          -12.015,
+          12.015
+        ],
+        "gained": 2,
+        "interval": "simultaneous_exact",
+        "lost": 2,
+        "n": 63,
+        "net": 0,
+        "pp": 0.0
+      },
+      "pp": 0.0,
+      "shared": {
+        "base": {
+          "belt2": 28,
+          "belt_changed": 9,
+          "hp_changed": 21,
+          "median_hp1": 78.5,
+          "median_hp2": 60.0,
+          "n": 56,
+          "spent_first": 74,
+          "spent_second": 30,
+          "total_belt2": 46,
+          "total_cost": 1491,
+          "total_hp2": 3231,
+          "won": 41
+        },
+        "flips": 4,
+        "switch": {
+          "belt2": 28,
+          "belt_changed": 9,
+          "hp_changed": 21,
+          "median_hp1": 78.5,
+          "median_hp2": 60.0,
+          "n": 56,
+          "spent_first": 74,
+          "spent_second": 28,
+          "total_belt2": 46,
+          "total_cost": 1491,
+          "total_hp2": 3231,
+          "won": 41
+        },
+        "winner_healthier": 0,
+        "winner_more_potions": 0,
+        "winner_spent_less_hp": 0
+      },
+      "transitions": {
+        "00": 17,
+        "11": 7,
+        "22": 13,
+        "2W": 2,
+        "W2": 2,
+        "WW": 39
+      }
+    },
+    "AAA_ABA": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 13,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 13,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 2,
+          "lost": 0,
+          "n": 9,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 1,
+          "gained": 0,
+          "lost": 2,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 2,
+          "lost": 0,
+          "n": 6,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -11.749,
+        14.081
+      ],
+      "first_differences": {
+        "end_turn to play_card": 1,
+        "end_turn to use_potion": 1,
+        "omit_card to include_card": 1,
+        "play_card to end_turn": 1,
+        "play_card to play_card": 43,
+        "play_card to use_potion": 4,
+        "select_cards to select_cards": 2,
+        "use_potion to end_turn": 1,
+        "use_potion to play_card": 5,
+        "use_potion to use_potion": 4
+      },
+      "forks_by_fight": {
+        "1": 63
+      },
+      "gained": 5,
+      "interval": "simultaneous_exact",
+      "lost": 4,
+      "n": 80,
+      "net": 1,
+      "per_opening": {
+        "ci95_pp": [
+          -14.698,
+          17.62
+        ],
+        "gained": 5,
+        "interval": "simultaneous_exact",
+        "lost": 4,
+        "n": 63,
+        "net": 1,
+        "pp": 1.587
+      },
+      "pp": 1.25,
+      "shared": {
+        "base": {
+          "belt2": 28,
+          "belt_changed": 9,
+          "hp_changed": 21,
+          "median_hp1": 78.5,
+          "median_hp2": 60.0,
+          "n": 56,
+          "spent_first": 74,
+          "spent_second": 30,
+          "total_belt2": 46,
+          "total_cost": 1491,
+          "total_hp2": 3231,
+          "won": 41
+        },
+        "flips": 9,
+        "switch": {
+          "belt2": 35,
+          "belt_changed": 9,
+          "hp_changed": 22,
+          "median_hp1": 78.5,
+          "median_hp2": 63.0,
+          "n": 56,
+          "spent_first": 68,
+          "spent_second": 29,
+          "total_belt2": 53,
+          "total_cost": 1491,
+          "total_hp2": 3254,
+          "won": 42
+        },
+        "winner_healthier": 6,
+        "winner_more_potions": 3,
+        "winner_spent_less_hp": 6
+      },
+      "transitions": {
+        "00": 17,
+        "11": 6,
+        "12": 1,
+        "22": 10,
+        "2W": 5,
+        "W2": 4,
+        "WW": 37
+      }
+    },
+    "AAA_ABB": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 13,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 2,
+          "n": 13,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 9,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 1,
+          "gained": 0,
+          "lost": 2,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 6,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -8.75,
+        6.25
+      ],
+      "first_differences": {
+        "end_turn to play_card": 1,
+        "end_turn to use_potion": 1,
+        "omit_card to include_card": 1,
+        "play_card to end_turn": 1,
+        "play_card to play_card": 43,
+        "play_card to use_potion": 4,
+        "select_cards to select_cards": 2,
+        "use_potion to end_turn": 1,
+        "use_potion to play_card": 5,
+        "use_potion to use_potion": 4
+      },
+      "forks_by_fight": {
+        "1": 63
+      },
+      "gained": 5,
+      "interval": "paired_bootstrap",
+      "lost": 6,
+      "n": 80,
+      "net": -1,
+      "per_opening": {
+        "ci95_pp": [
+          -11.111,
+          9.524
+        ],
+        "gained": 5,
+        "interval": "paired_bootstrap",
+        "lost": 6,
+        "n": 63,
+        "net": -1,
+        "pp": -1.587
+      },
+      "pp": -1.25,
+      "shared": {
+        "base": {
+          "belt2": 28,
+          "belt_changed": 9,
+          "hp_changed": 21,
+          "median_hp1": 78.5,
+          "median_hp2": 60.0,
+          "n": 56,
+          "spent_first": 74,
+          "spent_second": 30,
+          "total_belt2": 46,
+          "total_cost": 1491,
+          "total_hp2": 3231,
+          "won": 41
+        },
+        "flips": 11,
+        "switch": {
+          "belt2": 35,
+          "belt_changed": 9,
+          "hp_changed": 22,
+          "median_hp1": 78.5,
+          "median_hp2": 63.0,
+          "n": 56,
+          "spent_first": 68,
+          "spent_second": 27,
+          "total_belt2": 53,
+          "total_cost": 1491,
+          "total_hp2": 3254,
+          "won": 40
+        },
+        "winner_healthier": 6,
+        "winner_more_potions": 2,
+        "winner_spent_less_hp": 6
+      },
+      "transitions": {
+        "00": 17,
+        "11": 6,
+        "12": 1,
+        "22": 10,
+        "2W": 5,
+        "W2": 6,
+        "WW": 35
+      }
+    },
+    "BBB_BAA": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 9,
+          "new_first_deaths": 1
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 2,
+          "n": 15,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 2,
+          "lost": 0,
+          "n": 14,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 12,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 1,
+          "gained": 2,
+          "lost": 0,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 7,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -2.5,
+        12.5
+      ],
+      "first_differences": {
+        "end_turn to play_card": 2,
+        "end_turn to use_potion": 1,
+        "omit_card to include_card": 1,
+        "play_card to end_turn": 2,
+        "play_card to play_card": 40,
+        "play_card to use_potion": 8,
+        "select_cards to select_cards": 5,
+        "use_potion to play_card": 8,
+        "use_potion to use_potion": 1
+      },
+      "forks_by_fight": {
+        "1": 68
+      },
+      "gained": 7,
+      "interval": "paired_bootstrap",
+      "lost": 3,
+      "n": 80,
+      "net": 4,
+      "per_opening": {
+        "ci95_pp": [
+          -2.941,
+          14.706
+        ],
+        "gained": 7,
+        "interval": "paired_bootstrap",
+        "lost": 3,
+        "n": 68,
+        "net": 4,
+        "pp": 5.882
+      },
+      "pp": 5.0,
+      "shared": {
+        "base": {
+          "belt2": 45,
+          "belt_changed": 7,
+          "hp_changed": 20,
+          "median_hp1": 80.0,
+          "median_hp2": 64.5,
+          "n": 60,
+          "spent_first": 59,
+          "spent_second": 40,
+          "total_belt2": 77,
+          "total_cost": 1568,
+          "total_hp2": 3670,
+          "won": 42
+        },
+        "flips": 9,
+        "switch": {
+          "belt2": 32,
+          "belt_changed": 7,
+          "hp_changed": 19,
+          "median_hp1": 80.0,
+          "median_hp2": 68.5,
+          "n": 60,
+          "spent_first": 79,
+          "spent_second": 29,
+          "total_belt2": 58,
+          "total_cost": 1287,
+          "total_hp2": 3929,
+          "won": 45
+        },
+        "winner_healthier": 5,
+        "winner_more_potions": 3,
+        "winner_spent_less_hp": 5
+      },
+      "transitions": {
+        "00": 11,
+        "11": 6,
+        "1W": 1,
+        "21": 1,
+        "22": 12,
+        "2W": 6,
+        "CC": 1,
+        "W2": 3,
+        "WW": 39
+      }
+    },
+    "BBB_BAB": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 0,
+          "n": 9,
+          "new_first_deaths": 1
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 15,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 3,
+          "lost": 0,
+          "n": 14,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 12,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 1,
+          "gained": 2,
+          "lost": 0,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 7,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -6.656,
+        18.285
+      ],
+      "first_differences": {
+        "end_turn to play_card": 2,
+        "end_turn to use_potion": 1,
+        "omit_card to include_card": 1,
+        "play_card to end_turn": 2,
+        "play_card to play_card": 40,
+        "play_card to use_potion": 8,
+        "select_cards to select_cards": 5,
+        "use_potion to play_card": 8,
+        "use_potion to use_potion": 1
+      },
+      "forks_by_fight": {
+        "1": 68
+      },
+      "gained": 7,
+      "interval": "simultaneous_exact",
+      "lost": 2,
+      "n": 80,
+      "net": 5,
+      "per_opening": {
+        "ci95_pp": [
+          -7.738,
+          21.3
+        ],
+        "gained": 7,
+        "interval": "simultaneous_exact",
+        "lost": 2,
+        "n": 68,
+        "net": 5,
+        "pp": 7.353
+      },
+      "pp": 6.25,
+      "shared": {
+        "base": {
+          "belt2": 45,
+          "belt_changed": 7,
+          "hp_changed": 20,
+          "median_hp1": 80.0,
+          "median_hp2": 64.5,
+          "n": 60,
+          "spent_first": 59,
+          "spent_second": 40,
+          "total_belt2": 77,
+          "total_cost": 1568,
+          "total_hp2": 3670,
+          "won": 42
+        },
+        "flips": 8,
+        "switch": {
+          "belt2": 32,
+          "belt_changed": 7,
+          "hp_changed": 19,
+          "median_hp1": 80.0,
+          "median_hp2": 68.5,
+          "n": 60,
+          "spent_first": 79,
+          "spent_second": 25,
+          "total_belt2": 58,
+          "total_cost": 1287,
+          "total_hp2": 3929,
+          "won": 46
+        },
+        "winner_healthier": 7,
+        "winner_more_potions": 3,
+        "winner_spent_less_hp": 7
+      },
+      "transitions": {
+        "00": 11,
+        "11": 6,
+        "1W": 1,
+        "21": 1,
+        "22": 12,
+        "2W": 6,
+        "CC": 1,
+        "W2": 2,
+        "WW": 40
+      }
+    },
+    "BBB_BBA": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 2,
+          "n": 9,
+          "new_first_deaths": 0
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 2,
+          "n": 15,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 2,
+          "lost": 0,
+          "n": 14,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 12,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 7,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -10.0,
+        5.0
+      ],
+      "first_differences": {
+        "end_turn to use_potion": 1,
+        "omit_card to include_card": 2,
+        "play_card to end_turn": 3,
+        "play_card to play_card": 48,
+        "play_card to use_potion": 4,
+        "use_potion to end_turn": 1,
+        "use_potion to play_card": 2
+      },
+      "forks_by_fight": {
+        "2": 61
+      },
+      "gained": 4,
+      "interval": "paired_bootstrap",
+      "lost": 6,
+      "n": 80,
+      "net": -2,
+      "per_opening": {
+        "ci95_pp": [
+          -11.765,
+          5.882
+        ],
+        "gained": 4,
+        "interval": "paired_bootstrap",
+        "lost": 6,
+        "n": 68,
+        "net": -2,
+        "pp": -2.941
+      },
+      "pp": -2.5,
+      "shared": {
+        "base": {
+          "belt2": 45,
+          "belt_changed": 7,
+          "hp_changed": 21,
+          "median_hp1": 80,
+          "median_hp2": 64,
+          "n": 61,
+          "spent_first": 60,
+          "spent_second": 40,
+          "total_belt2": 77,
+          "total_cost": 1613,
+          "total_hp2": 3697,
+          "won": 42
+        },
+        "flips": 10,
+        "switch": {
+          "belt2": 45,
+          "belt_changed": 7,
+          "hp_changed": 21,
+          "median_hp1": 80,
+          "median_hp2": 64,
+          "n": 61,
+          "spent_first": 60,
+          "spent_second": 42,
+          "total_belt2": 77,
+          "total_cost": 1613,
+          "total_hp2": 3697,
+          "won": 40
+        },
+        "winner_healthier": 0,
+        "winner_more_potions": 0,
+        "winner_spent_less_hp": 0
+      },
+      "transitions": {
+        "00": 11,
+        "11": 7,
+        "22": 15,
+        "2W": 4,
+        "CC": 1,
+        "W2": 6,
+        "WW": 36
+      }
+    },
+    "BBB_BBP": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 9,
+          "new_first_deaths": 0
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 15,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 14,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 12,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 0,
+          "n": 7,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -11.073,
+        11.073
+      ],
+      "first_differences": {
+        "end_turn to play_card": 1,
+        "omit_card to include_card": 2,
+        "play_card to end_turn": 2,
+        "play_card to play_card": 41,
+        "play_card to use_potion": 9,
+        "select_cards to select_cards": 1,
+        "use_potion to play_card": 1
+      },
+      "forks_by_fight": {
+        "2": 57
+      },
+      "gained": 3,
+      "interval": "simultaneous_exact",
+      "lost": 3,
+      "n": 80,
+      "net": 0,
+      "per_opening": {
+        "ci95_pp": [
+          -12.924,
+          12.924
+        ],
+        "gained": 3,
+        "interval": "simultaneous_exact",
+        "lost": 3,
+        "n": 68,
+        "net": 0,
+        "pp": 0.0
+      },
+      "pp": 0.0,
+      "shared": {
+        "base": {
+          "belt2": 45,
+          "belt_changed": 7,
+          "hp_changed": 21,
+          "median_hp1": 80,
+          "median_hp2": 64,
+          "n": 61,
+          "spent_first": 60,
+          "spent_second": 40,
+          "total_belt2": 77,
+          "total_cost": 1613,
+          "total_hp2": 3697,
+          "won": 42
+        },
+        "flips": 6,
+        "switch": {
+          "belt2": 45,
+          "belt_changed": 7,
+          "hp_changed": 21,
+          "median_hp1": 80,
+          "median_hp2": 64,
+          "n": 61,
+          "spent_first": 60,
+          "spent_second": 68,
+          "total_belt2": 77,
+          "total_cost": 1613,
+          "total_hp2": 3697,
+          "won": 42
+        },
+        "winner_healthier": 0,
+        "winner_more_potions": 0,
+        "winner_spent_less_hp": 0
+      },
+      "transitions": {
+        "00": 11,
+        "11": 7,
+        "22": 16,
+        "2W": 3,
+        "CC": 1,
+        "W2": 3,
+        "WW": 39
+      }
+    },
+    "BBB_BPB": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 9,
+          "new_first_deaths": 1
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 15,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 2,
+          "lost": 0,
+          "n": 14,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 12,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 1,
+          "gained": 1,
+          "lost": 0,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 7,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -11.749,
+        14.081
+      ],
+      "first_differences": {
+        "end_turn to play_card": 1,
+        "end_turn to use_potion": 2,
+        "play_card to end_turn": 3,
+        "play_card to play_card": 44,
+        "play_card to use_potion": 9,
+        "select_cards to select_cards": 2,
+        "use_potion to play_card": 5,
+        "use_potion to use_potion": 1
+      },
+      "forks_by_fight": {
+        "1": 67
+      },
+      "gained": 5,
+      "interval": "simultaneous_exact",
+      "lost": 4,
+      "n": 80,
+      "net": 1,
+      "per_opening": {
+        "ci95_pp": [
+          -13.688,
+          16.408
+        ],
+        "gained": 5,
+        "interval": "simultaneous_exact",
+        "lost": 4,
+        "n": 68,
+        "net": 1,
+        "pp": 1.471
+      },
+      "pp": 1.25,
+      "shared": {
+        "base": {
+          "belt2": 45,
+          "belt_changed": 7,
+          "hp_changed": 20,
+          "median_hp1": 80.0,
+          "median_hp2": 64.5,
+          "n": 60,
+          "spent_first": 59,
+          "spent_second": 40,
+          "total_belt2": 77,
+          "total_cost": 1568,
+          "total_hp2": 3670,
+          "won": 42
+        },
+        "flips": 8,
+        "switch": {
+          "belt2": 40,
+          "belt_changed": 7,
+          "hp_changed": 19,
+          "median_hp1": 80.0,
+          "median_hp2": 63.5,
+          "n": 60,
+          "spent_first": 73,
+          "spent_second": 33,
+          "total_belt2": 64,
+          "total_cost": 1542,
+          "total_hp2": 3652,
+          "won": 42
+        },
+        "winner_healthier": 4,
+        "winner_more_potions": 3,
+        "winner_spent_less_hp": 4
+      },
+      "transitions": {
+        "00": 11,
+        "11": 6,
+        "1W": 1,
+        "21": 1,
+        "22": 14,
+        "2W": 4,
+        "CC": 1,
+        "W2": 4,
+        "WW": 38
+      }
+    },
+    "BBB_BPP": {
+      "by_order": {
+        "GQ": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 1,
+          "n": 9,
+          "new_first_deaths": 1
+        },
+        "GT": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 15,
+          "new_first_deaths": 0
+        },
+        "QG": {
+          "first_saved": 0,
+          "gained": 1,
+          "lost": 0,
+          "n": 14,
+          "new_first_deaths": 0
+        },
+        "QT": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 1,
+          "n": 12,
+          "new_first_deaths": 0
+        },
+        "TG": {
+          "first_saved": 1,
+          "gained": 1,
+          "lost": 0,
+          "n": 11,
+          "new_first_deaths": 0
+        },
+        "TQ": {
+          "first_saved": 0,
+          "gained": 0,
+          "lost": 0,
+          "n": 7,
+          "new_first_deaths": 0
+        }
+      },
+      "ci95_pp": [
+        -11.073,
+        11.073
+      ],
+      "first_differences": {
+        "end_turn to play_card": 1,
+        "end_turn to use_potion": 2,
+        "play_card to end_turn": 3,
+        "play_card to play_card": 45,
+        "play_card to use_potion": 9,
+        "select_cards to select_cards": 2,
+        "use_potion to play_card": 5,
+        "use_potion to use_potion": 1
+      },
+      "forks_by_fight": {
+        "1": 67,
+        "2": 1
+      },
+      "gained": 3,
+      "interval": "simultaneous_exact",
+      "lost": 3,
+      "n": 80,
+      "net": 0,
+      "per_opening": {
+        "ci95_pp": [
+          -12.924,
+          12.924
+        ],
+        "gained": 3,
+        "interval": "simultaneous_exact",
+        "lost": 3,
+        "n": 68,
+        "net": 0,
+        "pp": 0.0
+      },
+      "pp": 0.0,
+      "shared": {
+        "base": {
+          "belt2": 45,
+          "belt_changed": 7,
+          "hp_changed": 20,
+          "median_hp1": 80.0,
+          "median_hp2": 64.5,
+          "n": 60,
+          "spent_first": 59,
+          "spent_second": 40,
+          "total_belt2": 77,
+          "total_cost": 1568,
+          "total_hp2": 3670,
+          "won": 42
+        },
+        "flips": 5,
+        "switch": {
+          "belt2": 40,
+          "belt_changed": 7,
+          "hp_changed": 19,
+          "median_hp1": 80.0,
+          "median_hp2": 63.5,
+          "n": 60,
+          "spent_first": 73,
+          "spent_second": 54,
+          "total_belt2": 64,
+          "total_cost": 1542,
+          "total_hp2": 3652,
+          "won": 41
+        },
+        "winner_healthier": 3,
+        "winner_more_potions": 2,
+        "winner_spent_less_hp": 3
+      },
+      "transitions": {
+        "00": 11,
+        "11": 6,
+        "1W": 1,
+        "21": 1,
+        "22": 16,
+        "2W": 2,
+        "CC": 1,
+        "W2": 3,
+        "WW": 39
+      }
+    }
+  },
+  "contributions": {
+    "first": {
+      "adverse": 13,
+      "ci95_pp": [
+        -8.125,
+        1.667
+      ],
+      "favorable": 8,
+      "pp": -3.125,
+      "win_equivalents": -2.5
+    },
+    "outside": {
+      "adverse": 15,
+      "ci95_pp": [
+        -5.833,
+        13.333
+      ],
+      "favorable": 18,
+      "pp": 3.75,
+      "win_equivalents": 3.0
+    },
+    "second": {
+      "adverse": 8,
+      "ci95_pp": [
+        -2.917,
+        4.375
+      ],
+      "favorable": 9,
+      "pp": 0.625,
+      "win_equivalents": 0.5
+    }
+  },
+  "controls": 160,
+  "forks": 533,
+  "n": 80,
+  "protocol": "3e07aefcafb4d72f3ae65aa602bde4fa5b489a5880fef9506d289bf0ea2c1cbc",
+  "range_inclusive": [
+    0,
+    79
+  ],
+  "records_sha256": "0bcf344b0ebee13af798fc558a765a3f09f331ffd516697526996575ae805984",
+  "scheduled_n": 192,
+  "status": "interim",
+  "versions": {
+    "A": 28836,
+    "B": 30208
+  }
+}

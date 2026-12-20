@@ -1,5 +1,9 @@
 # Silent A10 after the event ramp
 
+## First interim panel
+
+The scheduled v30528 EMA contained 25.90% weight from the full-coefficient period. Greedy tied v30208 at 96/192 with 28 wins gained and 28 lost (paired interval −7.81 to +7.81 points). First-boss arrivals fell from 160 to 155, deaths there fell from 18 to 10 and second-boss deaths rose from 46 to 49. Of those 49, 41 followed at least 25 HP of net cost against boss one. Sampled wins rose from 58 to 63. This observation precedes the planned endpoint. No extra evaluation was scheduled.
+
 ## Planned milestone
 
 This read-only follow-up to the [progress audit](progress.md) uses the **first scheduled 192-seed EMA result at or beyond v31166**. The first 256 updates after v30096 ramped the shared event features. At 98,304 decisions per update and a 40M-decision EMA half-life, v31166 is the first published-version threshold with two half-lives after v30352. At least three quarters of the moving average will then come from the full-coefficient period. Collection lags by one version. A different training contract or restart branch invalidates this timing calculation.
