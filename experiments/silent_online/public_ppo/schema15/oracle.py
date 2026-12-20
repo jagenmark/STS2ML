@@ -2,6 +2,11 @@
 
 from itertools import product
 
+if "." in __package__:
+    from .. import schema14_public as public
+else:
+    import schema14_public as public
+
 
 # Audited v0.114 GenerateMoveStateMachine successors. For deterministic cycles
 # we check the observed successor directly. Only these three species branch
@@ -105,18 +110,68 @@ def execute_witness(row, path):
     """Replay fixed-hand kill plans using only host commands and target previews."""
     s = row["state"]
     energy = s["energy"]
-    enemies = [e for e in s["enemies"] if e["hp"] > 0 and not e.get("is_reviving")]
-    life = [e["hp"] + e["block"] for e in enemies]
+    # This independent oracle proves only fixed previews and ordinary Block.
+    # Reject anything that can change the next payment, target set or damage.
+    if any(
+        p.get("visible", True)
+        and p["id"]
+        not in {
+            "POWER.SHRINK_POWER",
+            "POWER.STRENGTH_POWER",
+            "POWER.WEAK_POWER",
+        }
+        for p in s.get("player_powers") or ()
+    ):
+        return False
+    enemies = []
+    indices = []
+    for i, enemy in enumerate(s["enemies"]):
+        if enemy.get("is_reviving") or enemy.get("is_secondary"):
+            return False
+        if enemy["hp"] <= 0:
+            continue
+        if any(
+            p.get("visible", True) and p["id"] not in {"POWER.STRENGTH_POWER", "POWER.WEAK_POWER"}
+            for p in enemy.get("powers") or ()
+        ):
+            return False
+        try:
+            indices.append(public._index(enemy, i))
+        except ValueError:
+            return False
+        enemies.append(enemy)
+    if not enemies or len(set(indices)) != len(indices):
+        return False
+    life = [e["hp"] + e.get("block", 0) for e in enemies]
     legal = {
         (a["args"]["card_index"], a["args"].get("target_index"))
         for a in row["teacher"]["actions"]
         if a["kind"] == "play_card"
     }
-    remaining = {c.get("index", i): c for i, c in enumerate(s["hand"]) if c["can_play"]}
-    for step in path:
-        if not any(life) or step.cost > energy or step.hits != 1 or step.repeats != 1:
+    remaining = {}
+    for i, card in enumerate(s["hand"]):
+        if not card.get("can_play"):
+            continue
+        try:
+            index = public._index(card, i)
+        except ValueError:
             return False
-        if step.potion or step.stars or step.energy or step.x or any(step.grant):
+        if index in remaining or card.get("pre_waiver_cost", card.get("cost")) != card.get("cost"):
+            return False
+        remaining[index] = card
+    for step in path:
+        if not any(life) or not 0 <= step.cost <= energy or step.hits != 1 or step.repeats != 1:
+            return False
+        if (
+            step.potion
+            or step.stars
+            or step.energy
+            or step.x
+            or any(step.grant)
+            or step.replay
+            or step.shivs
+            or step.remove_block
+        ):
             return False
         target = None
         if step.targets:
@@ -125,21 +180,46 @@ def execute_witness(row, path):
             j = step.targets[0]
             if not life[j] or not enemies[j].get("targetable", True):
                 return False
-            target = enemies[j]["index"]
+            target = indices[j]
         for index, card in remaining.items():
-            if (index, target) not in legal or card["id"] != step.key or card["cost"] != step.cost:
+            if (
+                (index, target) not in legal
+                or card["id"] != step.key
+                or card.get("cost") != step.cost
+            ):
+                continue
+            if card["id"] not in {
+                "CARD.STRIKE_SILENT",
+                "CARD.NEUTRALIZE",
+                "CARD.SHIV",
+                "CARD.DEFEND_SILENT",
+                "CARD.DEFLECT",
+            }:
                 continue
             if card["type"] == "Attack":
-                if step.axis != 1 or target is None:
+                if (
+                    step.axis != 1
+                    or target is None
+                    or card.get("target_type", "AnyEnemy") != "AnyEnemy"
+                ):
                     continue
                 damage = next(
-                    (p["damage"] for p in card["damage_by_target"] if p["target_index"] == target),
+                    (
+                        p.get("damage")
+                        for p in card.get("damage_by_target") or ()
+                        if p.get("target_index") == target
+                    ),
                     None,
                 )
                 if damage is None or step.amounts != (damage,):
                     continue
                 life[j] = max(0, life[j] - damage)
-            elif step.axis or step.targets or step.amounts or step.block != card["stats"]["block"]:
+            elif (
+                step.axis
+                or step.targets
+                or step.amounts
+                or step.block != (card.get("stats") or {}).get("block", 0)
+            ):
                 continue
             energy -= card["cost"]
             del remaining[index]

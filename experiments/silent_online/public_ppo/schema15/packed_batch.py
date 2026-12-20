@@ -159,7 +159,15 @@ def _routes(domain):
 
 
 def collate(
-    decisions, *, choices=None, private=None, aux=None, targets=None, _forest=None, _roots=None
+    decisions,
+    *,
+    choices=None,
+    private=None,
+    aux=None,
+    targets=None,
+    validate=True,
+    _forest=None,
+    _roots=None,
 ):
     """Pack in binding order. Targets are [behavior_logp, advantage, return, continuation]."""
     decisions = tuple(decisions)
@@ -200,7 +208,8 @@ def collate(
                 score_source.append(seen.setdefault(key, len(actions)))
                 actions.append(action)
         else:
-            d.validate()
+            if validate:
+                d.validate()
             start = len(rows)
             roots = [visit(r, 2 if r.role == "enemy" else 5) for r in d.board]
             actions.extend(visit(r, 5) for r in d.menu)

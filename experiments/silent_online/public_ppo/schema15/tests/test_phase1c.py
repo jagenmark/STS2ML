@@ -212,6 +212,9 @@ def test_execution_sources_are_named_and_content_bound(tmp_path):
         "schema15_native.cpp",
         "fast_search.py",
         "accelerated.py",
+        "model.py",
+        "packed_batch.py",
+        "export.py",
     }
     assert required <= set(EXECUTION_FILES)
     for name in EXECUTION_FILES:
@@ -223,3 +226,41 @@ def test_execution_sources_are_named_and_content_bound(tmp_path):
             f.write(b"\n")
         assert execution_fingerprint(tmp_path) != expected
         shutil.copyfile(HERE / name, tmp_path / name)
+
+
+def test_fixed_witness_rejects_unsupported_mechanics_and_uses_public_offsets():
+    from ..oracle import execute_witness
+
+    strike = dict(
+        id="CARD.STRIKE_SILENT",
+        type="Attack",
+        cost=1,
+        can_play=True,
+        damage_by_target=[dict(target_index=1, damage=6)],
+    )
+    defend = dict(id="CARD.DEFEND_SILENT", type="Skill", cost=1, can_play=True)
+    enemy = dict(hp=6)
+    state = dict(energy=2, hand=[defend, strike], enemies=[dict(hp=0), enemy])
+    teacher = dict(
+        actions=[
+            dict(kind="play_card", args=dict(card_index=0)),
+            dict(kind="play_card", args=dict(card_index=1, target_index=1)),
+        ]
+    )
+    path = (Play(1, 0, key=defend["id"]), Play(1, 1, targets=(0,), amounts=(6,), key=strike["id"]))
+
+    def check(**changes):
+        return execute_witness(dict(state=state | changes, teacher=teacher), path)
+
+    assert check()
+    for power in ("BUFFER", "INTANGIBLE", "MINION", "THORNS"):
+        assert not check(
+            enemies=[dict(hp=0), dict(enemy, powers=[dict(id=f"POWER.{power}_POWER")])]
+        )
+    assert not check(enemies=[dict(hp=0), dict(enemy, is_secondary=True)])
+    assert not check(player_powers=[dict(id="POWER.FREE_SKILL_POWER")])
+    assert not check(hand=[defend, dict(strike, target_type="AllEnemies")])
+    assert not check(hand=[dict(defend, pre_waiver_cost=2), strike])
+    assert not check(hand=[defend, dict(strike, damage_by_target=None)])
+    assert not check(hand=[defend, dict(strike, index=-1)])
+    assert not check(enemies=[dict(hp=0), dict(enemy, index=None)])

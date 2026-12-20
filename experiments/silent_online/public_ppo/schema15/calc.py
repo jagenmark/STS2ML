@@ -606,6 +606,7 @@ def calculate_combat(decision, state, facts, fast=None):
             and not r.fields.get("can_play")
             and not r.fields.get("is_unplayable")
         )
+    burst_available = fight.burst > 0 or any(v.replay for vs in groups.values() for v in vs)
     if any(
         r.identity in CATALOG and "Unplayable" not in variant(r.identity, r.prior.level)["keywords"]
         for r in blocked
@@ -614,7 +615,7 @@ def calculate_combat(decision, state, facts, fast=None):
         or fight.nunchaku is not None
         and sum(
             max(
-                (v.repeats + int(v.axis == 0 and fight.burst > 0)) * (int(v.axis == 1) + v.shivs)
+                (v.repeats + int(v.axis == 0 and burst_available)) * (int(v.axis == 1) + v.shivs)
                 for v in vs
             )
             for vs in groups.values()

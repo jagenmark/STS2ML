@@ -455,3 +455,21 @@ def test_dp_block_survives_damage_guard(enemy):
     ctx = view(s, calculate=True, facts=Facts(search=limited)).board[0]
     assert "search_cap" in ctx.reasons and values(ctx)["calc.hand_max_block"] == 5
     assert "calc.hand_max_damage" not in values(ctx)
+
+
+def test_burst_in_hand_unlocks_nunchaku_with_blade_dance():
+    s = state(foe(0, 60, 10))
+    s.update(
+        energy=2,
+        player=dict(hp=5, relics=[dict(id="RELIC.NUNCHAKU", counter=5)]),
+        hand=[
+            dict(id="CARD.BURST", cost=1, target_type="Self", can_play=True),
+            dict(id="CARD.BLADE_DANCE", cost=1, target_type="Self", can_play=True),
+            dict(id="CARD.DEFEND_SILENT", cost=3, target_type="Self", can_play=False),
+        ],
+    )
+    d = view(s, calculate=True)
+    assert "future_legality" in d.board[0].reasons
+    assert "calc.hand_max_block" not in values(d.board[0])
+    s["hand"].pop(0)
+    assert "future_legality" not in view(s, calculate=True).board[0].reasons

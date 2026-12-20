@@ -1,6 +1,7 @@
 """One precommitted paired greedy screen with an optional second look. No PPO launch."""
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import math
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import numpy as np
 import torch
 
 from . import distill_shards as ds
-from .distill_collect import NAME, Teacher, session
+from .distill_collect import NAME, Teacher, Worker
 from .distill_train import DOMAINS, HEADS, SHAPES_BY_NAME
 from .native_actor import NativeActor
 from .trace import guard
@@ -100,7 +101,47 @@ def game(dual, student, seed, i):
     return bool(frame.won)
 
 
-def screen(root, shape, precision, expand):
+def initialize(root, teachers, path, checksum, dll):
+    global worker, student
+    worker = Worker(root, teachers)
+    if ds.sha(path) != checksum:
+        raise ValueError("Student changed during screen")
+    student = NativeActor(path.read_bytes())
+    if ds.sha(Path(student.dll._name)) != dll:
+        raise ValueError("Student DLL changed during screen")
+
+
+def paired(task):
+    i, seed = task
+    t, _ = worker.run(game, None, seed, 2 * i)
+    s, _ = worker.run(game, student, seed, 2 * i + 1)
+    return t, s
+
+
+def block(pool, out, lock, seeds, offset):
+    paths = [(out / f"pair-{i:03d}.json", seed) for i, seed in enumerate(seeds, offset)]
+    jobs = {}
+    try:
+        for i, (path, seed) in enumerate(paths, offset):
+            if not path.exists():
+                jobs[pool.submit(paired, (i, seed))] = path, seed
+        # Commit completed games immediately even if an earlier pair is slow.
+        for future in as_completed(jobs):
+            path, seed = jobs[future]
+            t, s = future.result()
+            ds.write_json(path, dict(lock=lock, seed=seed, teacher=t, student=s))
+    finally:
+        for future in jobs:
+            future.cancel()
+    for path, seed in paths:
+        item = ds.read(path)
+        if item["lock"] != lock or item["seed"] != seed:
+            raise ValueError("Wrong paired result")
+        yield item["teacher"], item["student"]
+
+
+def screen(root, shape, precision, expand, workers=8):
+    root = root.resolve()
     torch.set_num_threads(1)
     guard()
     if torch.version.cuda or torch.version.hip:
@@ -115,6 +156,7 @@ def screen(root, shape, precision, expand):
         or ds.sha(root / "seeds.json") != selected["seeds"]
         or selected["shape"] != shape
         or selected["contract"] != ds.contract()
+        or selected["trainer"] != ds.sha(Path(__file__).with_name("distill_train.py"))
         or selected["index"] != ds.sha(root / "fit" / "index.json")
         or set(selected["files"]) != {selected["checkpoint"], "actor-fp32.bin", "actor-bf16.bin"}
         or any(ds.sha(folder / name) != value for name, value in selected["files"].items())
@@ -141,32 +183,26 @@ def screen(root, shape, precision, expand):
         raise ValueError("Screen already frozen for a different selection or precision")
     look = None
     pairs = []
-    with session(root, teacher) as dual:
-        for i, seed in enumerate(panels["panels"]["block1"] + panels["panels"]["block2"]):
-            if i == 192 and (look["decision"] != "expand" or not expand):
+    path = folder / f"actor-{precision}.bin"
+    worker_args = (root, teacher.teachers, path, selected["files"][path.name], lock["dll"])
+    with ProcessPoolExecutor(workers, initializer=initialize, initargs=worker_args) as pool:
+        for name in ("block1", "block2"):
+            pairs.extend(block(pool, out, lock, panels["panels"][name], len(pairs)))
+            look = decision(pairs)
+            report = out / f"look-{len(pairs)}.json"
+            if not report.exists():
+                ds.write_json(report, look)
+            if ds.read(report) != dict(look, paired_95=list(look["paired_95"])):
+                raise ValueError("Paired results changed")
+            print(look, flush=True)
+            if look["decision"] != "expand" or not expand:
                 break
-            path = out / f"pair-{i:03d}.json"
-            if not path.exists():
-                t = game(dual, None, seed, 2 * i)
-                s = game(dual, student, seed, 2 * i + 1)
-                ds.write_json(path, dict(lock=lock, seed=seed, teacher=t, student=s))
-            item = ds.read(path)
-            if item["lock"] != lock or item["seed"] != seed:
-                raise ValueError("Wrong paired result")
-            pairs.append((item["teacher"], item["student"]))
-            if len(pairs) in (192, 384):
-                look = decision(pairs)
-                report = out / f"look-{len(pairs)}.json"
-                if not report.exists():
-                    ds.write_json(report, look)
-                if ds.read(report) != dict(look, paired_95=list(look["paired_95"])):
-                    raise ValueError("Paired results changed")
-                print(look, flush=True)
     return look
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--root", type=Path, default=ds.ROOT)
     parser.add_argument("--shape", choices=SHAPES_BY_NAME, default=ds.DEFAULT)
     parser.add_argument("--precision", choices=("bf16", "fp32"), default="bf16")
@@ -174,8 +210,11 @@ def main():
         "--expand", action="store_true", help="Allow block two only after a borderline first look"
     )
     args = parser.parse_args()
-    screen(args.root, args.shape, args.precision, args.expand)
+    look = screen(args.root, args.shape, args.precision, args.expand, args.workers)
+    if look["decision"] == "expand":
+        print("Borderline first look. Run with --expand for the second block.")
+    return {"pass": 0, "stop": 1, "expand": 2}[look["decision"]]
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

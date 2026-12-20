@@ -1,6 +1,12 @@
 """CPU-only Phase 3 tests. No live checkpoint, collection or paired games."""
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
+import json
+from pathlib import Path
+import sys
+import threading
 from dataclasses import replace
 import math
 from types import SimpleNamespace
@@ -331,6 +337,7 @@ def test_training_export_and_screen(tmp_path):
     )
     result = train.train(tmp_path, passes=1, effective=2, micro=1)
     assert result["steps"] == 2
+    assert result["trainer"] == ds.sha(Path(train.__file__))
     screen.check_offline(result["metrics"])
     out = tmp_path / ("student-" + ds.DEFAULT)
     for name, value in result["files"].items():
@@ -494,3 +501,181 @@ def test_all_offline_cells_required():
         bad[j if j < 2 else j + 8] += 1e-6
         with pytest.raises(ValueError):
             screen.check_offline(train.report(bad, counts))
+
+
+def test_journal_resume_torn_tail_and_shard_integrity(tmp_path, monkeypatch):
+    config = dict(workers=2, total=100)
+    calls = []
+
+    def fixture(job):
+        _, seed, episode, limit, restore = job
+        calls.append(episode)
+        n = min(10, limit)
+        ticket = None if restore else dict(digest=f"{episode:064x}", seed=seed)
+        return seed.encode(), n, dict(aligned_rows=n), ticket
+
+    monkeypatch.setattr(collect, "collect_episode", fixture)
+    journal = tmp_path / "journal.jsonl"
+    with ThreadPoolExecutor(2) as pool, journal.open("a+b") as log:
+        records = collect.recover(log, tmp_path, config)
+        collect.schedule(pool, tmp_path, log, records, [collect.fresh_jobs("SIZE", 2, 0, 40)])
+        assert sorted(calls) == [0, 2, 4, 6]
+        prefix = journal.read_bytes()
+        log.write(b'{"sha25')
+        log.flush()
+        records = collect.recover(log, tmp_path, config)
+        assert journal.read_bytes() == prefix
+        collect.schedule(
+            pool, tmp_path, log, records, [collect.fresh_jobs("SIZE", 2, i, 40) for i in range(2)]
+        )
+        assert sorted(calls) == list(range(8))
+        collect.schedule(
+            pool, tmp_path, log, records, collect.linked_lanes(records, "SIZE", 2, 100)
+        )
+        stats, items, openings = collect.summarize(records, "SIZE", 100)
+        assert stats["practice"] == 20 and stats["validation_practice_rows"] == 2
+        assert stats["aligned_rows"] == 100 and len(openings) == 8
+        assert len(set(calls)) == len(calls)
+        assert all(json.loads(line)["record"] for line in journal.read_bytes().splitlines())
+        assert collect.recover(log, tmp_path, config) == records
+        with pytest.raises(ValueError, match="configuration"):
+            collect.recover(log, tmp_path, dict(config, workers=3))
+        (tmp_path / items["train"][0]["name"]).write_bytes(b"bad")
+        with pytest.raises(ValueError, match="file mismatch"):
+            collect.recover(log, tmp_path, config)
+
+
+def test_opening_cap_and_split_preserving_fallback():
+    ticket = dict(seed=VAL, digest="1" * 64)
+    jobs = collect.linked_jobs("FIT", 12, 0, 100, [ticket], "validation")
+    job = next(jobs)
+    for _ in range(collect.MAX_REPEATS):
+        assert job[4] == ticket and job[1] == VAL
+        job = jobs.send(dict(item=dict(rows=1)))
+    assert job[4] is None and ds.split(job[1], job[1], "FIT") == "validation"
+    assert job[3] == 100 - collect.MAX_REPEATS
+
+
+def test_timeout_restarts_only_the_failed_episode(monkeypatch):
+    closed = []
+
+    @contextmanager
+    def host(*args):
+        try:
+            yield len(closed)
+        finally:
+            closed.append(True)
+
+    monkeypatch.setattr(collect, "session", host)
+    monkeypatch.setattr(collect, "guard", lambda: None)
+    worker = collect.Worker.__new__(collect.Worker)
+    worker.root = worker.teacher = worker.dual = None
+    with ExitStack() as worker.stack:
+
+        def run(dual, seed):
+            if dual == 0:
+                raise TimeoutError
+            return dual, seed
+
+        assert worker.run(run, TRAIN) == ((1, TRAIN), 1)
+        assert worker.run(run, VAL) == ((1, VAL), 0)
+        assert len(closed) == 1
+        with pytest.raises(ValueError):
+            worker.run(lambda _: int("alignment failure"))
+        assert len(closed) == 1
+
+        def timeout(_):
+            raise TimeoutError
+
+        with pytest.raises(TimeoutError):
+            worker.run(timeout)
+        assert len(closed) == 4
+
+
+def test_prefetch_order_errors_and_validation_boundary(monkeypatch):
+    row = example()
+    calls = []
+    consumer = threading.get_ident()
+
+    def load(folder, h, item):
+        assert threading.get_ident() != consumer
+        if item == 3:
+            raise ValueError("checksum")
+        return [item]
+
+    monkeypatch.setattr(ds, "load_shard", load)
+    it = train.prefetch(None, None, [1, 2, 3])
+    assert next(it) == [1] and next(it) == [2]
+    with pytest.raises(ValueError, match="checksum"):
+        next(it)
+    monkeypatch.setattr(type(row.decision), "validate", lambda d: calls.append(d))
+    train.pack([row], "cpu")
+    train.pack([row], "cpu", validate=False)
+    assert calls == [row.decision]
+
+
+@pytest.mark.parametrize("verdict,code", [("pass", 0), ("stop", 1), ("expand", 2)])
+def test_screen_cli_verdict(monkeypatch, verdict, code):
+    def fake(*args):
+        assert args[-1] == 12
+        return dict(decision=verdict)
+
+    monkeypatch.setattr(sys, "argv", ["screen", "--workers", "12"])
+    monkeypatch.setattr(screen, "screen", fake)
+    assert screen.main() == code
+
+
+def test_paired_workers_preserve_order_and_reuse_results(tmp_path, monkeypatch):
+    tasks = []
+
+    def paired(task):
+        tasks.append(task)
+        return task[0] % 2 == 0, False
+
+    monkeypatch.setattr(screen, "paired", paired)
+    seeds = ["one", "two", "three"]
+    with ThreadPoolExecutor(2) as pool:
+        for _ in range(2):
+            assert list(screen.block(pool, tmp_path, {}, seeds, 192)) == [
+                (True, False),
+                (False, False),
+                (True, False),
+            ]
+        assert sorted(tasks) == list(enumerate(seeds, 192))
+        with pytest.raises(ValueError, match="Wrong paired"):
+            list(screen.block(pool, tmp_path, {}, seeds[::-1], 192))
+
+
+def test_step_limit_is_not_a_loss(monkeypatch):
+    monkeypatch.setattr(collect, "guard", lambda: None)
+    row = example()
+    d = row.decision
+    start = SimpleNamespace(done=False, state={})
+    result = SimpleNamespace(done=True, step_limit=True, won=False)
+    teacher = SimpleNamespace(
+        actor=SimpleNamespace(forward=lambda _: dict(logits=np.zeros(len(d.menu), "f"))),
+        labels=lambda *args: row,
+    )
+    dual = SimpleNamespace(
+        teacher=teacher,
+        start=lambda *args: start,
+        observe=lambda _: (None, None, d),
+        control=SimpleNamespace(practice=SimpleNamespace(second=None)),
+        step=lambda _: result,
+    )
+    _, stats, _ = collect.episode_rows(dual, TRAIN, 0, None, 1)
+    assert stats["step_limits"] == 1 and not stats["losses"] and not stats["quota_cuts"]
+
+
+def test_native_export_rejects_probability_drift(monkeypatch):
+    row = example().decision
+    reference = SimpleNamespace(probabilities=torch.tensor([0.75, 0.25]))
+    native = SimpleNamespace(
+        legal=np.ones((1, 2), bool), logits=np.zeros((1, 2)), probabilities=np.array([[0.5, 0.5]])
+    )
+    monkeypatch.setattr(train, "load_actor", lambda _: lambda d: reference)
+    monkeypatch.setattr(
+        train, "NativeActor", lambda _: SimpleNamespace(bf16=True, predict=lambda ds: native)
+    )
+    with pytest.raises(AssertionError):
+        train.smoke(b"", [row], True)

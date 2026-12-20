@@ -65,7 +65,7 @@ def seed_manifest():
         excluded="All S14_EVAL_* seeds. Only the two fresh namespaces below are admissible.",
         fresh="S15_{SIZE|FIT}_{i:08d}, 0 <= i < 100000000",
         split="i % 20 == 0 is validation. Boss descendants retain the original seed and digest.",
-        rng="PCG64, seed 1532096, one T=1 draw per menu including forced decisions",
+        rng="PCG64 [1532096, episode], one T=1 draw per menu including forced decisions",
         panels={
             key: [f"S15_{key.upper()}_{i:07d}" for i in range(size)] for key, size in sizes.items()
         },

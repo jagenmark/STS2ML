@@ -491,7 +491,7 @@ def calculate(decision, state, source, facts, fast=None):
                         and any(
                             r.role == "shop_potion"
                             and r.fields.get("is_stocked")
-                            and r.fields.get("can_procure", True)
+                            and r.fields.get("can_procure") == 1
                             and r.fields["price"] <= gold
                             for r in board
                         )

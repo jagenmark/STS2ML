@@ -209,6 +209,7 @@ def sly_effects(combat, selected, out, reasons):
     hooks = any("ShouldPlay" in CATALOG.get(k, {}).get("hooks", ()) for k in powers)
     choker = next((r for r in player.get("relics", ()) if r["id"] == "RELIC.VELVET_CHOKER"), None)
     used = choker.get("counter") if choker else 0
+    autoplays = 0
     for row in selected:
         v = variant(row.identity, row.prior.level)
         if not row.fields.get("sly_this_turn", "Sly" in v["keywords"]):
@@ -226,6 +227,7 @@ def sly_effects(combat, selected, out, reasons):
                 out.pop("hand_delta", None)
             continue
         used += 1
+        autoplays += 1
         if row.identity == "CARD.TACTICIAN":
             out["energy_now"] += v["stats"]["energy"]
         elif row.identity == "CARD.REFLEX" and "POWER.NO_DRAW_POWER" not in powers:
@@ -243,8 +245,8 @@ def sly_effects(combat, selected, out, reasons):
                 reasons.add("draw_supply")
                 return
             available += combat.get(pile + "_count", len(combat.get(pile) or ()))
-        # The discarded Sly card itself is in the play pile while drawing.
-        out["hand_delta"] += min(slots, available + len(selected) - 1, out["draw"])
+        # Simultaneous Sly autoplays leave the discard supply before drawing.
+        out["hand_delta"] += min(slots, available + len(selected) - autoplays, out["draw"])
 
 
 def delta(source, selected, own, selection, *, combat=None):

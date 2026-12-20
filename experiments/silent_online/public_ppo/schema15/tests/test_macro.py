@@ -327,8 +327,9 @@ def test_shop_procurement_and_missing_gold():
     s["player"].update(potion_slots=[0], potions=[dict(id="POTION.FIRE_POTION", can_use=True)])
     s["cards"] = s["relics"] = []
     s["card_removal_available"] = False
-    for allowed in (True, False):
-        s["potions"][0]["can_procure"] = allowed
+    for allowed in (None, True, False):
+        if allowed is not None:
+            s["potions"][0]["can_procure"] = allowed
         d = view(s)
         # Inspect a legal discard independent of the host's gold-dependent menu builder.
         i = next(i for i, r in enumerate(d.menu) if r.role == "discard_potion")
@@ -339,5 +340,26 @@ def test_shop_procurement_and_missing_gold():
             raw = dict(s, player=dict(s["player"], gold=gold))
             row = calculate(d, raw, None, Facts()).menu[0]
             assert values(row)["shop.frees_slot_for_affordable_shop_potion"] == (
-                allowed and gold is not None
+                allowed is True and gold is not None
             )
+
+
+def test_simultaneous_sly_cards_are_not_draw_supply():
+    s = dict(
+        selector(2),
+        min_select=2,
+        selection_source=dict(id="CARD.SURVIVOR", entry="FromHandForDiscard"),
+        cards=[dict(id="CARD." + name, sly_this_turn=True) for name in ("REFLEX", "TACTICIAN")],
+        combat_state=dict(
+            player=dict(hp=20),
+            hand=[
+                dict(id="CARD.REFLEX", can_play=False),
+                dict(id="CARD.TACTICIAN", can_play=False),
+            ],
+            draw_pile_count=0,
+            discard_pile_count=0,
+        ),
+    )
+    result = values(view(s, calculate=True).menu[0])
+    assert result["selection.draw"] == 2 and result["selection.energy_now"] == 1
+    assert result["selection.hand_delta"] == -2

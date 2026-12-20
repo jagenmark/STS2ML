@@ -1,6 +1,7 @@
 """Streaming Phase 3 offline fit. Optimization and validation use separate seed lineages."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from itertools import islice
 import json
 import math
@@ -14,6 +15,7 @@ import torch
 from . import distill_shards as ds
 from .export import export_actor, load_actor
 from .model import SHAPES
+from .native_actor import NativeActor
 from .packed_batch import collate
 from .packed_model import PackedSchema15Model
 from .trace import guard
@@ -38,7 +40,7 @@ def counts(rows):
     return n
 
 
-def pack(rows, device):
+def pack(rows, device, *, validate=True):
     n = len(rows)
     width = max((len(r.private[0]) for r in rows if r.private), default=0)
     private = np.zeros((2, n, width), np.int64)
@@ -56,6 +58,7 @@ def pack(rows, device):
     batch = collate(
         [r.decision for r in rows],
         choices=[r.choice for r in rows],
+        validate=validate,
         private=tuple(torch.from_numpy(private)),
     )
     return batch.to(device), tuple(
@@ -150,6 +153,19 @@ def report(t, n):
     )
 
 
+def prefetch(folder, header, items):
+    """Overlap one verified decode with GPU work. Keep shuffling on the consumer."""
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = None
+        for item in items:
+            previous = pending
+            pending = pool.submit(ds.load_shard, folder, header, item)
+            if previous is not None:
+                yield previous.result()
+        if pending is not None:
+            yield pending.result()
+
+
 def batches(folder, index, part, size, epoch):
     items = list(index["items"][part])
     rng = random.Random(SEED + epoch)
@@ -158,8 +174,7 @@ def batches(folder, index, part, size, epoch):
 
     def stream():
         h = ds.header(index["teachers"], "FIT", part)
-        for item in items:
-            rows = ds.load_shard(folder, h, item)
+        for rows in prefetch(folder, h, items):
             if part == "train":
                 rng.shuffle(rows)
             for row in rows:
@@ -174,12 +189,12 @@ def batches(folder, index, part, size, epoch):
         yield rows
 
 
-def step(model, optimizer, rows, micro, device):
+def step(model, optimizer, rows, micro, device, *, verified=False):
     n = counts(rows)
     optimizer.zero_grad(set_to_none=True)
     total = 0.0
     for i in range(0, len(rows), micro):
-        t = terms(model, *pack(rows[i : i + micro], device))
+        t = terms(model, *pack(rows[i : i + micro], device, validate=not verified))
         loss = objective(t, n)
         loss.backward()
         total = total + loss.detach()
@@ -198,18 +213,34 @@ def validate(model, folder, index, micro, device):
     for i, rows in enumerate(batches(folder, index, "validation", micro, 0)):
         if i % 64 == 0:
             guard()
-        totals += terms(model, *pack(rows, device)).cpu().numpy()
+        totals += terms(model, *pack(rows, device, validate=False)).cpu().numpy()
         n += counts(rows)
     return report(totals, n)
 
 
-def export(folder, path, result):
+@torch.no_grad()
+def smoke(data, decisions, bf16):
+    reference = load_actor(data)
+    native = NativeActor(data)
+    if native.bf16 != bf16:
+        raise ValueError("Native precision mismatch")
+    for decision in decisions:
+        expected = reference(decision).probabilities.numpy()
+        pred = native.predict([decision])
+        if not pred.legal.all() or not np.isfinite(pred.logits).all():
+            raise ValueError("Invalid native export")
+        np.testing.assert_allclose(
+            pred.probabilities[0], expected, atol=0.001 if bf16 else 2e-5, rtol=0
+        )
+
+
+def export(folder, path, result, decisions):
     model = PackedSchema15Model(SHAPES_BY_NAME[result["shape"]])
     model.load_state_dict(torch.load(path, weights_only=True, map_location="cpu")["model"])
     paths = [path]
     for name in ("fp32", "bf16"):
         data = export_actor(model.actor, bf16=name == "bf16")
-        load_actor(data)
+        smoke(data, decisions, name == "bf16")
         out = folder / f"actor-{name}.bin"
         ds.publish(out, data)
         paths.append(out)
@@ -266,6 +297,7 @@ def train(root, *, shape=ds.DEFAULT, device="cpu", passes=3, effective=4096, mic
     config = dict(
         shape=shape,
         contract=ds.contract(),
+        trainer=ds.sha(Path(__file__)),
         seeds=index["seeds"],
         teachers=index["teachers"],
         index=ds.sha(folder / "index.json"),
@@ -282,7 +314,7 @@ def train(root, *, shape=ds.DEFAULT, device="cpu", passes=3, effective=4096, mic
         model.train()
         for rows in batches(folder, index, "train", effective, epoch):
             training_guard(root, device)
-            loss = step(model, optimizer, rows, micro, device)
+            loss = step(model, optimizer, rows, micro, device, verified=True)
             steps += 1
             if steps % 50 == 0:
                 print(dict(epoch=epoch, steps=steps, loss=loss), flush=True)
@@ -312,7 +344,16 @@ def train(root, *, shape=ds.DEFAULT, device="cpu", passes=3, effective=4096, mic
     _, path, result = best
     if ds.sha(path) != result["resume_sha256"]:
         raise ValueError("Selected resume checkpoint changed")
-    export(out, path, result)
+    probes = {}
+    for batch in batches(folder, index, "validation", micro, 0):
+        for row in batch:
+            if len(row.logp) > 1:
+                probes.setdefault(row.decision.macro, row.decision)
+        if len(probes) == 2:
+            break
+    if len(probes) != 2:
+        raise ValueError("Missing validation choice for native smoke check")
+    export(out, path, result, tuple(probes.values()))
     return result
 
 

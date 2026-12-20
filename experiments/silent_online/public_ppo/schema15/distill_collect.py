@@ -1,8 +1,12 @@
 """CPU-only v32096 EMA extraction, sizing and T=1 collection. No live-run writes."""
 
 import argparse
-from collections import Counter, deque
-from contextlib import closing, contextmanager
+from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from multiprocessing.util import Finalize
+import os
+import zlib
+from contextlib import ExitStack, closing, contextmanager
 import hashlib
 import json
 from pathlib import Path
@@ -238,8 +242,9 @@ class Dual:
         if entry is None:
             frame = env.reset(seed)
             # MapMemory remains enabled for ARCH-16. Keep independent student history.
-            env.route = RouteHistory()
-            env.route.observe(frame.state)
+            if env.route is None:
+                env.route = RouteHistory()
+                env.route.observe(frame.state)
             c._record = from_initial_save(
                 None if evaluate else env.initial_save(),
                 lane=c.lane,
@@ -319,69 +324,312 @@ def session(root, teacher):
         yield Dual(env, teacher)
 
 
-def generate(dual, stream, total, stats):
-    rng = np.random.default_rng(1532096)
-    banks = {key: deque(maxlen=128) for key in ("train", "validation")}
-    fresh = episode = 0
-    split_rows = Counter()
-    while stats["rows"] < total:
-        # Keep the 20% target separately within each split. Never cross-fill an empty bank.
-        due = [k for k in banks if banks[k] and split_rows[k] > 5 * split_rows[k + "-practice"]]
-        entry = None
-        if due:
-            part = due[0]
-            entry = banks[part][int(rng.integers(len(banks[part])))]
-            seed = entry["seed"]
-        else:
-            seed = f"S15_{stream}_{fresh:08d}"
-            fresh += 1
-        part = ds.split(seed, seed, stream)
-        opening = entry["digest"] if entry else None
-        frame = dual.start(seed, episode, entry)
-        stats[f"{part}_practice_starts" if entry else f"{part}_fresh_starts"] += 1
-        episode += 1
-        while not frame.done:
-            if stats["rows"] % 128 == 0:
-                guard()
-            obs, batch, d = dual.observe(frame)
-            result = dual.teacher.actor.forward(batch)
-            result["logits"] += np.asarray(d.event_bias, dtype="f")
-            choice, _ = _sample(result["logits"], rng)
-            row = dual.teacher.labels(result, obs, d, choice, seed, opening)
-            before = frame
-            second = dual.control.practice.second is not None
-            frame = dual.step(d.bindings[choice])
-            if not entry and not frame.done and not combat(before.state) and combat(frame.state):
-                ticket = dual.offer(frame)
+PARTS = ("train", "validation")
+MAX_REPEATS = 16
+
+
+class Worker:
+    """One frozen teacher and one replaceable host per process."""
+
+    def __init__(self, root, teachers):
+        torch.set_num_threads(1)
+        guard()
+        self.root = root
+        self.teacher = Teacher(root / "teacher" / NAME)
+        if self.teacher.teachers != teachers:
+            raise ValueError("Worker teacher changed")
+        self.stack = ExitStack()
+        self.dual = None
+        Finalize(None, self.stack.close, exitpriority=10)
+
+    def run(self, fn, *args):
+        for attempt in range(3):
+            guard()
+            try:
+                if self.dual is None:
+                    self.dual = self.stack.enter_context(session(self.root, self.teacher))
+                return fn(self.dual, *args), attempt
+            except TimeoutError:
+                self.stack.close()
+                self.dual = None
+                if attempt == 2:
+                    raise
+
+
+def initialize(root, teachers):
+    global worker
+    worker = Worker(root, teachers)
+
+
+def episode_rows(dual, seed, episode, entry, limit):
+    """Retry the complete uncommitted episode with the same draws after a timeout."""
+    rng = np.random.default_rng([1532096, episode])
+    frame = dual.start(seed, episode, entry)
+    opening = entry["digest"] if entry else None
+    stats = Counter()
+    rows = []
+    ticket = None
+    while not frame.done and len(rows) < limit:
+        if len(rows) % 128 == 0:
+            guard()
+        obs, batch, d = dual.observe(frame)
+        stats["aligned_rows"] += 1
+        result = dual.teacher.actor.forward(batch)
+        result["logits"] += np.asarray(d.event_bias, dtype="f")
+        choice, _ = _sample(result["logits"], rng)
+        rows.append(dual.teacher.labels(result, obs, d, choice, seed, opening))
+        before = frame
+        second = dual.control.practice.second is not None
+        frame = dual.step(d.bindings[choice])
+        if entry:
+            stats["boss2_rows"] += int(second)
+            stats["boss2_entries"] += int(not second and dual.control.practice.second is not None)
+        elif not frame.done and not combat(before.state) and combat(frame.state):
+            offered = dual.offer(frame)
+            if offered:
                 if ticket:
-                    banks[part].append(ticket)
-                    stats["openings"] += 1
-            stats["rows"] += 1
-            stats[f"{part}_rows"] += 1
-            split_rows[part] += 1
-            if entry:
-                split_rows[part + "-practice"] += 1
-                stats["practice"] += 1
-                stats["boss2_rows"] += int(second)
-                stats["boss2_entries"] += int(
-                    not second and dual.control.practice.second is not None
-                )
-            stats["private_rows"] += int(bool(row.private))
-            stats["macro"] += int(d.macro)
-            stats["choices"] += int(len(d.menu) > 1)
-            stats["macro_choices"] += int(d.macro and len(d.menu) > 1)
-            if frame.done:
-                stats["wins" if frame.won else "losses"] += 1
-            yield part, row
-            if stats["rows"] == total:
+                    raise ValueError("Duplicate boss-one opening")
+                ticket = offered
+        stats["private_rows"] += int(bool(rows[-1].private))
+        stats["macro"] += int(d.macro)
+        stats["choices"] += int(len(d.menu) > 1)
+        stats["macro_choices"] += int(d.macro and len(d.menu) > 1)
+    if frame.done:
+        stats["step_limits" if frame.step_limit else "wins" if frame.won else "losses"] += 1
+    else:
+        stats["quota_cuts"] += 1
+    return rows, stats, ticket
+
+
+def collect_episode(job):
+    stream, seed, episode, limit, restore = job
+    part = ds.split(seed, seed, stream)
+    entry = None
+    if restore:
+        data = (worker.root / stream.lower() / restore["name"]).read_bytes()
+        if hashlib.sha256(data).hexdigest() != restore["sha256"]:
+            raise ValueError("Corrupt opening")
+        entry = json.loads(zlib.decompress(data))
+        if entry["digest"] != restore["digest"]:
+            raise ValueError("Opening identity changed")
+    (rows, stats, ticket), retries = worker.run(episode_rows, seed, episode, entry, limit)
+    stats["timeout_retries"] = retries
+    h = ds.header(worker.teacher.teachers, stream, part)
+    return ds.encode(rows, h), len(rows), stats, ticket
+
+
+def publish_once(folder, name, data):
+    path = folder / name
+    checksum = hashlib.sha256(data).hexdigest()
+    if not path.exists():
+        ds.publish(path, data)
+    elif ds.sha(path) != checksum:
+        raise ValueError("Unjournaled file differs from deterministic replay")
+    return dict(name=name, bytes=len(data), sha256=checksum)
+
+
+def append(log, record):
+    data = json.dumps(record, sort_keys=True, allow_nan=False).encode()
+    log.write(
+        json.dumps(
+            dict(sha256=hashlib.sha256(data).hexdigest(), record=record), allow_nan=False
+        ).encode()
+        + b"\n"
+    )
+    log.flush()
+    os.fsync(log.fileno())
+
+
+def recover(log, folder, config):
+    log.seek(0)
+    records = {}
+    while True:
+        start = log.tell()
+        line = log.readline()
+        if not line:
+            break
+        if not line.endswith(b"\n"):
+            # A torn last write has no commit marker. Keep all completed lines.
+            log.truncate(start)
+            break
+        envelope = json.loads(line)
+        record = envelope["record"]
+        data = json.dumps(record, sort_keys=True, allow_nan=False).encode()
+        if hashlib.sha256(data).hexdigest() != envelope["sha256"]:
+            raise ValueError("Journal checksum failed")
+        if not start:
+            if record != config:
+                raise ValueError("Collection configuration changed")
+            continue
+        episode = record["job"][2]
+        if episode in records:
+            raise ValueError("Duplicate journal episode")
+        for item in (record["item"], record["ticket"]):
+            if item:
+                path = folder / item["name"]
+                if path.stat().st_size != item["bytes"] or ds.sha(path) != item["sha256"]:
+                    raise ValueError("Journal file mismatch")
+        records[episode] = record
+    if not start:
+        append(log, config)
+    return records
+
+
+def share(total, lanes, lane):
+    return total // lanes + int(lane < total % lanes)
+
+
+def fresh_jobs(stream, workers, lane, budget):
+    episode = lane
+    while budget:
+        seed = f"S15_{stream}_{episode:08d}"
+        result = yield [stream, seed, episode, budget, None]
+        budget -= result["item"]["rows"]
+        episode += workers
+
+
+def linked_jobs(stream, workers, lane, budget, tickets, part):
+    # Cycle once through each assigned opening before repeating. The cap applies
+    # to the whole collection because each digest belongs to exactly one lane.
+    offset = int(part == "validation")
+    for i in range(len(tickets) * MAX_REPEATS):
+        if not budget:
+            return
+        ticket = tickets[i % len(tickets)]
+        episode = 100_000_000 + (i * workers + lane) * 2 + offset
+        result = yield [stream, ticket["seed"], episode, budget, ticket]
+        budget -= result["item"]["rows"]
+    # No eligible opening left. Keep this split's budget on fresh seeds.
+    i = lane
+    while budget:
+        number = 50_000_000 + 20 * i + (1 - offset)
+        seed = f"S15_{stream}_{number:08d}"
+        result = yield [stream, seed, number, budget, None]
+        budget -= result["item"]["rows"]
+        i += workers
+
+
+def schedule(pool, folder, log, records, lanes):
+    pending = {}
+
+    def resume(lane, result=None):
+        while True:
+            try:
+                job = lane.send(result)
+            except StopIteration:
                 return
+            result = records.get(job[2])
+            if result is None:
+                pending[pool.submit(collect_episode, job)] = (lane, job)
+                return
+            if result["job"] != job:
+                raise ValueError("Journal task drift")
+
+    for lane in lanes:
+        resume(lane)
+    while pending:
+        for future in wait(pending, return_when=FIRST_COMPLETED).done:
+            lane, job = pending.pop(future)
+            stream, seed, episode, limit, _ = job
+            data, n, stats, entry = future.result()
+            if not 0 < n <= limit:
+                raise ValueError("Invalid episode length")
+            part = ds.split(seed, seed, stream)
+            item = publish_once(folder, f"{part}-{episode:09d}.s15", data)
+            item["rows"] = n
+            ticket = None
+            if entry:
+                payload = zlib.compress(json.dumps(entry, allow_nan=False).encode())
+                ticket = publish_once(folder, f"opening-{episode:09d}.z", payload)
+                ticket.update(seed=seed, digest=entry["digest"])
+            record = dict(job=job, item=item, stats=stats, ticket=ticket)
+            append(log, record)
+            records[episode] = record
+            if len(records) % 10 == 0:
+                print(
+                    "Committed",
+                    len(records),
+                    "episodes",
+                    sum(r["item"]["rows"] for r in records.values()),
+                    "rows",
+                    flush=True,
+                )
+            resume(lane, record)
 
 
-def collect(root, total, sizing):
+def linked_lanes(records, stream, workers, total):
+    banks = {k: [] for k in PARTS}
+    fresh = Counter()
+    seen = set()
+    for episode, record in sorted(records.items()):
+        if episode >= 50_000_000:
+            continue
+        seed = record["job"][1]
+        part = ds.split(seed, seed, stream)
+        fresh[part] += record["item"]["rows"]
+        ticket = record["ticket"]
+        if ticket:
+            if ticket["digest"] in seen or ticket["seed"] != seed:
+                raise ValueError("Duplicate or cross-lineage opening")
+            seen.add(ticket["digest"])
+            banks[part].append(ticket)
+    for part in PARTS:
+        budget = fresh[part] // 4 if part == "validation" else total // 5 - fresh["validation"] // 4
+        bank = banks[part]
+        count = min(workers, max(1, len(bank)))
+        for lane in range(count):
+            yield linked_jobs(
+                stream, workers, lane, share(budget, count, lane), bank[lane::count], part
+            )
+
+
+def summarize(records, stream, total):
+    stats = Counter(step_limits=0, losses=0, wins=0, practice=0, macro_choices=0)
+    items = {k: [] for k in PARTS}
+    openings = {}
+    uses = Counter()
+    for _, record in sorted(records.items()):
+        _, seed, _, _, restore = record["job"]
+        part = ds.split(seed, seed, stream)
+        item = record["item"]
+        items[part].append(item)
+        stats.update(record["stats"])
+        stats["rows"] += item["rows"]
+        stats[f"{part}_rows"] += item["rows"]
+        stats[f"{part}_practice_starts" if restore else f"{part}_fresh_starts"] += 1
+        if record["ticket"]:
+            openings[record["ticket"]["digest"]] = seed
+        if restore:
+            if openings.get(restore["digest"]) != seed:
+                raise ValueError("Unregistered opening lineage")
+            uses[restore["digest"]] += 1
+            stats["practice"] += item["rows"]
+            stats[f"{part}_practice_rows"] += item["rows"]
+    if stats["rows"] != total or max(uses.values(), default=0) > MAX_REPEATS:
+        raise ValueError("Invalid collection totals")
+    stats.update(
+        dict(
+            openings=len(openings),
+            unique_replayed=len(uses),
+            max_repeats=max(uses.values(), default=0),
+        )
+    )
+    stats["alignment_errors"] = total - stats["aligned_rows"]
+    stats["macro_share"] = stats["macro"] / total
+    stats["macro_choice_share"] = stats["macro_choices"] / max(1, stats["choices"])
+    stats["practice_share"] = stats["practice"] / total
+    return stats, items, openings
+
+
+def collect(root, total, sizing, workers=8):
+    started = time.perf_counter()
+    if workers < 1:
+        raise ValueError("Expected positive worker count")
     guard()
     torch.set_num_threads(1)
     if torch.version.cuda or torch.version.hip:
         raise RuntimeError("Use CPU Python for collection")
+    root = root.resolve()
     root.mkdir(exist_ok=True, parents=True)
     seeds = ds.freeze_seeds(root)
     teacher = Teacher(extract(root))
@@ -411,62 +659,55 @@ def collect(root, total, sizing):
         ds.reserve(
             root, int(ds.estimate(sample_items)["bytes_per_row"] * 10_000_000 * 1.1) + ds.GIB
         )
-    folder.mkdir()
-    stats = Counter()
-    parts = ("train", "validation")
-    buffers = {k: [] for k in parts}
-    items = {k: [] for k in parts}
-    openings = {}
-
-    def flush(k):
-        rows = buffers[k]
-        if rows:
-            h = ds.header(teacher.teachers, stream, k)
-            item = ds.save_shard(folder, h, len(items[k]), rows)
-            if not items[k]:
-                ds.load_shard(folder, h, item)
-            items[k].append(item)
-            rows.clear()
-
-    with session(root, teacher) as dual:
-        for part, row in generate(dual, stream, total, stats):
-            if row.opening is not None and openings.setdefault(row.opening, row.seed) != row.seed:
-                raise ValueError("Opening reused across seed lineages")
-            buffers[part].append(row)
-            if len(buffers[part]) >= 1024:
-                flush(part)
-            if stats["rows"] % 10000 == 0:
-                print(dict(stats), flush=True)
-    for k in parts:
-        flush(k)
-    estimate = ds.estimate(items["train"] + items["validation"])
-    stats["macro_share"] = stats["macro"] / total
-    stats["macro_choice_share"] = stats["macro_choices"] / max(1, stats["choices"])
-    stats["practice_share"] = stats["practice"] / total
-    ds.write_json(
-        folder / "index.json",
-        dict(
-            contract=ds.contract(),
-            seeds=seeds,
-            teachers=teacher.teachers,
-            stream=stream,
-            stats=stats,
-            estimate=estimate,
-            openings=openings,
-            items=items,
-        ),
+    folder.mkdir(exist_ok=True)
+    config = dict(
+        contract=ds.contract(),
+        seeds=seeds,
+        teachers=teacher.teachers,
+        stream=stream,
+        workers=workers,
+        total=total,
     )
-    print(stats, estimate)
+    kernels()
+    with (folder / "journal.jsonl").open("a+b") as log:
+        import msvcrt
+
+        log.seek(0)
+        msvcrt.locking(log.fileno(), msvcrt.LK_NBLCK, 1)
+        records = recover(log, folder, config)
+        with ProcessPoolExecutor(
+            workers, initializer=initialize, initargs=(root, teacher.teachers)
+        ) as pool:
+            lanes = (
+                fresh_jobs(stream, workers, i, share(total * 4 // 5, workers, i))
+                for i in range(workers)
+            )
+            schedule(pool, folder, log, records, lanes)
+            schedule(pool, folder, log, records, linked_lanes(records, stream, workers, total))
+    stats, items, openings = summarize(records, stream, total)
+    estimate = ds.estimate(items["train"] + items["validation"])
+    for part in PARTS:
+        if items[part]:
+            ds.load_shard(folder, ds.header(teacher.teachers, stream, part), items[part][0])
+    result = dict(**config, stats=stats, estimate=estimate, openings=openings, items=items)
+    index = folder / "index.json"
+    if index.exists():
+        if ds.read(index) != result:
+            raise ValueError("Published index changed")
+    else:
+        ds.write_json(index, result)
+    print(stats, estimate, "Elapsed seconds", time.perf_counter() - started, flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--root", type=Path, default=ds.ROOT)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--size-sample", type=int, choices=[50000])
     group.add_argument("--rows", type=int, choices=[5000000])
     args = parser.parse_args()
-    collect(args.root, args.size_sample or args.rows, bool(args.size_sample))
+    collect(args.root, args.size_sample or args.rows, bool(args.size_sample), args.workers)
 
 
 if __name__ == "__main__":
