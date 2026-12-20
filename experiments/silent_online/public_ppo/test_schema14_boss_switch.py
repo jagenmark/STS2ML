@@ -115,6 +115,27 @@ def test_branch_or_receipt_change_cannot_resume(tmp_path):
         s.read_game(path, "original", 2)
 
 
+def test_complete_records_need_no_simulator_or_lock(monkeypatch, tmp_path):
+    import schema14_eval as ev
+
+    monkeypatch.setattr(s, "RUN", tmp_path)
+    monkeypatch.setattr(s, "PANELS", tmp_path)
+    monkeypatch.setattr(s, "os", SimpleNamespace(name="nt", getenv=lambda key: None, link=s.os.link))
+    monkeypatch.setattr(ev, "budget", lambda: dict(ram=10))
+    (tmp_path / "watch-state.json").write_text('{"status":"healthy"}')
+    identity = {"version": 1}
+    row = {"index": 4}
+    s.write_once(tmp_path / "004.json", {"game": row, "digest": s.digest([s.digest(identity), row])})
+    until = s.time.time() + 10
+    s.collect(tmp_path, until, {}, identity, [4], None)
+    with pytest.raises(ValueError, match="Different study"):
+        s.collect(tmp_path, until, {}, {}, [4], None)
+    with pytest.raises(ValueError, match="seed IDs"):
+        s.collect(tmp_path, until, {}, identity, [4, 4], None)
+    with pytest.raises(ValueError, match="budget"):
+        s.collect(tmp_path, until - 11, {}, identity, [4], None)
+
+
 def test_identity_checks_both_hp_and_belt():
     expected = {"win": True}
     result = dict(receipt=expected, fights=[dict(hp=70, exit_hp=61, next_hp=61, next_belt=1),

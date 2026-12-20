@@ -285,6 +285,13 @@ def read_game(path, key, index):
 
 
 def run(folder, count, until):
+    require(1 <= count <= 192, "Invalid panel length")
+    reports = {k: read(PANELS / f"v{v}-192.json") for k, v in VERSIONS.items()}
+    collect(folder, until, reports, protocol(reports), range(count), game)
+
+
+def collect(folder, until, reports, identity, indices, play):
+    """Run one frozen diagnostic under the ordinary CPU lock and headroom checks."""
     import schema14_eval as ev
     from schema14_sequence_lane import SequenceLane
 
@@ -297,11 +304,10 @@ def run(folder, count, until):
         return ev.budget()
 
     require(os.name == "nt" and not os.getenv("STS2_S14_NATIVE_BF16"), "Use the Windows CPU evaluation shell")
-    require(1 <= count <= 192 and time.time() < until <= time.time() + 7200, "Invalid budget")
+    require(time.time() < until <= time.time() + 7200, "Invalid budget")
+    require(list(indices) == sorted(set(indices)) and set(indices) <= set(range(192)), "Invalid seed IDs")
     if check()["ram"] < 5.6:
         raise ev.Headroom("Waiting for CPU startup memory")
-    reports = {k: read(PANELS / f"v{v}-192.json") for k, v in VERSIONS.items()}
-    identity = protocol(reports)
     key = digest(identity)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "protocol.json"
@@ -309,7 +315,7 @@ def run(folder, count, until):
         write_once(path, identity)
     require(read(path) == identity, "Different study protocol")
     work = []
-    for i in range(count):
+    for i in indices:
         path = folder / f"{i:03}.json"
         if path.exists():
             read_game(path, key, i)
@@ -325,14 +331,15 @@ def run(folder, count, until):
             require(not (torch.version.cuda or torch.version.hip), "Use the CPU-only Torch environment")
             torch.set_num_threads(1)
             with torch.no_grad(), tempfile.TemporaryDirectory() as temp:
-                players = {k: Player(k, reports[k]) for k in VERSIONS}
+                players = {k: Player(k, reports[k]) for k in reports}
                 check()
                 with closing(SequenceLane.deployed(Path(temp), events=True)) as lane:
                     lane.macro_enabled = True
                     for i, path in work:
                         check()
                         started = time.monotonic()
-                        record = game(i, lane, players, reports, check)
+                        record = play(i, lane, players, reports, check)
+                        require(record["index"] == i, "Wrong seed index")
                         validated = dict(game=record, digest=digest([key, record]))
                         write_once(path, validated)
                         print(i, round(time.monotonic() - started, 2), len(record["splits"]), flush=True)
