@@ -6,6 +6,28 @@
 
 [AUX-02](schema14-aux234.md) Track how often the first boss falls inside the 256-decision guard. Revisit delayed outcomes if long chains are underrepresented.
 
+## S15 learning efficiency
+
+These are hypotheses for the [roadmap](roadmap.md#s15-learning-efficiency). The [SpireNet paper](https://arxiv.org/pdf/2612.14299#page=4) motivates longer traces and terminal supervision. Its label-retention measurements establish coverage gains. The effect on S15 wins remains open.
+
+### What signal reaches the actor?
+
+- **Strategic credit.** Keep combat and macro λ at 0.95 for the control. Measure uninterrupted macro decisions before [trace resets](../experiments/silent_online/public_ppo/schema10_credit.py) and compare advantage changes on identical trajectories. Schema 13 [REG-03](archive/schema13/credit_trial.md) found raw variance ratios of 2.54 and 2.94 for macro λ = 0.99. Use 0.99 as an offline reference only. Preselect a shorter extension or variance-controlled blend, holding combat fixed. On two new panels in opposite lag directions, require the upper paired 95% bound on the MSE change below zero for fresh macro decisions lacking direct labels, raw variance ratio ≤1.25 and no Act 1 multi-choice error increase. Score fitted blends on independent games. Keep control on inconclusive results.
+- **Terminal supervision.** Audit fresh label coverage by act, outcome, game length and update boundary. Check whether long wins are disproportionately missing. Test eventual victory from the [public actor context](../experiments/silent_online/public_ppo/schema15/packed_model.py), then remaining floors separately. Retain fight and boss targets. If labels arrive late, budget compact observation references and auxiliary-only replay. Exclude stale rows from PPO and keep practice and seed replay separate. Measure calibration, labelled rows/hour, memory, gradient scale and fresh wins.
+- **Strategic choices.** Separate combat, rewards, shops, upgrades, routing, events, potions, removals and transformations. Track frequency, forced choices, entropy, clipping, realized KL, advantage variance and critic calibration. Sample shared-encoder gradient norms and pairwise cosine similarities to distinguish rare updates from conflicting gradients. If a category consistently learns poorly, screen weights capped at 2× and check combat regressions and full-game transfer.
+
+### How should comparisons be judged?
+
+Predeclare the primary policy and endpoint. After 30M decisions the 40M EMA still carries 59.5% inherited weight. Use raw weights and a fixed 5–10M EMA for early diagnostics. A possible screen uses 30M decisions per arm and 384–512 paired development seeds. Report discordances and paired intervals. Size confirmation from observed discordance, considering 2,048+ fresh seeds, longer windows and independent training repeats. Report both fresh decision cost and elapsed time, including the starting teacher and distillation budget.
+
+Compare Adam with persistent, reset and half-decayed NorMuon momentum at matched realized start-policy KL. Track behavior KL, importance weights, retracing and clipping separately for combat and macro. Isolate one versus two PPO epochs from optimizer changes. The [packed learner](../experiments/silent_online/public_ppo/schema15/packed_learner.py) needs frozen start-policy probabilities for clipping and importance correction on every PPO row. Preserve them in any target-pass optimization.
+
+[PERF-13](evidence/perf13.md) measured 9.52 s mean overlap headroom per update at 2,590 decisions/s. Remeasure after [collector changes](evidence/perf14.md) before budgeting replay, extra value updates, a larger critic or a third epoch. Check end-to-end throughput, KL and clipping under contention.
+
+### When would more representation help?
+
+Defer S16 until repeated errors point to missing information. First probe incremental public afterstate deltas with uncertainty flags, marginal deck capability changes for acquisitions, removals and upgrades, or a chosen-action return head on contextualized candidates. Measure incremental prediction quality and collection cost separately. Reserve [counterfactual continuations](#counterfactual-learning-from-alternative-continuations) for cases where selected-action evidence cannot resolve alternatives.
+
 ## Deferred post-plateau ideas (open only after Phase 3 plateaus)
 
 - **No-Poison specialist + multi-teacher distillation:** Fork a mature checkpoint with pure poison cards masked out (keeping `Noxious Fumes`) to force PPO across the shiv synergy valley, then distill winning full-run trajectories (or best-value teacher per state, never 50/50 logit averaging) into a unified student before resuming PPO. *Cost:* separate GPU specialist run.
