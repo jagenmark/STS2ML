@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### PERF-14 · Qualify public route odds and fused combat projection in isolation
+
+Which native changes save time on the last worker with all 24 lanes and the actual GPU learner?
+
+**Expected** — Check exact recorded and differential parity, then compare the control, each port and both ports under balanced concurrent workloads.
+
+**Next** — Measure worker balance and reconcile isolated learner timings. Keep production and its original qualification unchanged.
+
+Reviewed 2026-12-21 · [route_replay](../../experiments/silent_online/public_ppo/schema15/route_replay.py) · [perf13](../../docs/evidence/perf13.md)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?

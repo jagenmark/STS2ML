@@ -2,6 +2,20 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "PERF-14",
+      "title": "Qualify public route odds and fused combat projection in isolation",
+      "status": "active",
+      "updated": "2026-12-21",
+      "why": "Which native changes save time on the last worker with all 24 lanes and the actual GPU learner?",
+      "result": null,
+      "expectation": "Check exact recorded and differential parity, then compare the control, each port and both ports under balanced concurrent workloads.",
+      "next": "Measure worker balance and reconcile isolated learner timings. Keep production and its original qualification unchanged.",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema15/route_replay.py",
+        "docs/evidence/perf13.md"
+      ]
+    },
+    {
       "id": "PERF-13",
       "title": "Measure Schema 15 production collection on the Ryzen 7 9800X3D",
       "status": "closed",
