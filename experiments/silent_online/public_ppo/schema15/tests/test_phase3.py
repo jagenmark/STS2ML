@@ -1,7 +1,7 @@
 """CPU-only Phase 3 tests. No live checkpoint, collection or paired games."""
 
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 import json
 from pathlib import Path
@@ -245,6 +245,11 @@ def test_exact_losses_counts_and_masks():
         )
     expected = (policy[0] + 2 * policy[1] + policy[3]) / 4 + 0.1 * sum(ce) / 3 + 0.1 * sum(mse) / 3
     torch.testing.assert_close(loss, expected)
+    for weight in (0.0, 0.5):
+        torch.testing.assert_close(
+            train.objective(t, counts, weight),
+            (policy[0] + 2 * policy[1] + policy[3]) / 4 + weight * (sum(ce) + sum(mse)) / 3,
+        )
     metrics = train.report(t.detach().numpy(), counts)
     for key, kl in zip(train.DOMAINS, ((policy[0] + policy[3]) / 2, policy[1]), strict=True):
         m = metrics["policy"][key]
@@ -298,6 +303,118 @@ def test_private_gradient_timing_and_microbatch_aggregation():
         assert out.fut_out.weight.grad.norm() > 0
         assert bool(pooled.grad.norm() > 0) == bool(i)
         opt.step()
+
+
+def test_forest_objective_and_all_gradients():
+    torch.manual_seed(42)
+    rows = [example(), example(True), example(single=True), example(valid=False)]
+    rows += [rows[0], example(True, valid=False)]
+    model = PackedSchema15Model(train.SHAPES_BY_NAME[ds.DEFAULT])
+
+    def run(forest):
+        model.zero_grad(set_to_none=True)
+        batch, labels = train.pack(rows, "cpu", forest=forest)
+        stats = train.terms(model, batch, labels)
+        loss = train.objective(stats, train.counts(rows), 0.5)
+        loss.backward()
+        grads = {k: v.grad for k, v in model.named_parameters() if v.grad is not None}
+        return stats.detach(), loss.detach(), grads
+
+    reference, loss, grads = run(False)
+    actual, packed_loss, packed_grads = run(True)
+    torch.testing.assert_close(actual, reference, atol=2e-6, rtol=2e-6)
+    torch.testing.assert_close(packed_loss, loss, atol=2e-6, rtol=2e-6)
+    torch.testing.assert_close(packed_grads, grads, atol=2e-6, rtol=2e-6)
+
+
+def test_cosine_and_constant_schedule():
+    rates = [train.learning_rate(i, 6, 1, 0.1, 2, "cosine") for i in range(1, 7)]
+    assert rates[:2] == [0.5, 1.0]
+    assert rates[3] == pytest.approx(0.55)
+    assert rates[-1] == pytest.approx(0.1)
+    assert rates[1:] == sorted(rates[1:], reverse=True)
+    assert train.learning_rate(1, 1, 1, 0, 0, "cosine") == 1
+    for i in range(1, 7):
+        assert train.learning_rate(i, 6, 1, 0.1, 0, "constant") == 1
+    assert train.learning_rate(6, 6, 1, 0.1, 0, "cosine") == pytest.approx(0.1)
+
+
+def test_worker_order_and_checksums(tmp_path):
+    h = ds.header(TEACHERS, "FIT", "train")
+    items = [
+        ds.save_shard(tmp_path, h, i, [example(j % 2 == 0) for j in range(3)]) for i in range(3)
+    ]
+    index = dict(teachers=TEACHERS, items=dict(train=items))
+    path = tmp_path / "index.json"
+    ds.write_json(path, index)
+    expected = list(train.batches(tmp_path, index, "train", 4, 1))
+    with ProcessPoolExecutor(
+        2, initializer=train.init_worker, initargs=(tmp_path, ds.sha(path))
+    ) as pool:
+        batches = train.prepared(tmp_path, index, "train", 4, 1, 2, pool, 2)
+        for rows, (counts, slices) in zip(expected, batches, strict=True):
+            np.testing.assert_array_equal(counts, train.counts(rows))
+            for i, (batch, labels) in enumerate(slices):
+                ref, targets = train.pack(rows[2 * i : 2 * i + 2], "cpu", forest=True)
+                torch.testing.assert_close(labels, targets, atol=0, rtol=0)
+                assert torch.equal(batch.public.sparse.layout_id, ref.public.sparse.layout_id)
+        items[0]["sha256"] = "0" * 64
+        with pytest.raises(ValueError, match="checksum"):
+            list(train.prepared(tmp_path, index, "train", 4, 1, 2, pool, 2))
+
+
+def test_export_best_cli(tmp_path, monkeypatch):
+    seeds = ds.freeze_seeds(tmp_path)
+    folder = tmp_path / "fit"
+    folder.mkdir()
+    items = {}
+    for part, seed in (("train", TRAIN), ("validation", VAL)):
+        rows = [example(macro, seed=seed) for macro in (True, False)]
+        items[part] = [ds.save_shard(folder, ds.header(TEACHERS, "FIT", part), 0, rows)]
+    ds.write_json(
+        folder / "index.json",
+        dict(
+            contract=ds.contract(),
+            seeds=seeds,
+            stream="FIT",
+            teachers=TEACHERS,
+            items=items,
+            stats=dict(rows=4),
+        ),
+    )
+    args = (
+        "train --passes 2 --micro 1 --effective 2 --lr 0.0005 --min-lr 0.00005 "
+        "--warmup-steps 1 --schedule cosine --value-weight 0.5 --export-best "
+        "--out-dir student-v2"
+    ).split()
+    monkeypatch.setattr(sys, "argv", [*args, "--root", str(tmp_path)])
+    train.main()
+    out = tmp_path / "student-v2"
+    selected = ds.read(out / "selected.json")
+    assert selected["export_best"] and selected["metrics"]["passed"] is False
+    assert selected["lr"] == 5e-4 and selected["min_lr"] == 5e-5
+    assert selected["value_weight"] == 0.5 and selected["effective"] == 2
+    assert selected["schedule"] == "cosine" and selected["warmup_steps"] == 1
+    assert selected["metrics"]["mean_kl"] == min(
+        ds.read(out / f"pass-{i}.json")["metrics"]["mean_kl"] for i in (1, 2)
+    )
+    assert set(selected["files"]) == {"actor-fp32.bin", "actor-bf16.bin", selected["checkpoint"]}
+    with pytest.raises(ValueError, match="Offline gates"):
+        screen.check_offline(selected["metrics"])
+    with pytest.raises(FileExistsError):
+        train.main()
+    with pytest.raises(ValueError):
+        train.student_path(tmp_path, ds.DEFAULT, "../outside")
+
+    def stop_before_games(path):
+        raise RuntimeError("verified selection")
+
+    monkeypatch.setattr(screen, "Teacher", stop_before_games)
+    monkeypatch.setattr(
+        sys, "argv", ["eval", "--root", str(tmp_path), "--student-dir", "student-v2"]
+    )
+    with pytest.raises(RuntimeError, match="verified selection"):
+        screen.main()
 
 
 def test_training_export_and_screen(tmp_path):

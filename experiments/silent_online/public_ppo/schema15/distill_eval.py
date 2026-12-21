@@ -10,7 +10,7 @@ import torch
 
 from . import distill_shards as ds
 from .distill_collect import NAME, Teacher, Worker
-from .distill_train import DOMAINS, HEADS, SHAPES_BY_NAME
+from .distill_train import DOMAINS, HEADS, SHAPES_BY_NAME, student_path
 from .native_actor import NativeActor
 from .trace import guard
 
@@ -140,15 +140,19 @@ def block(pool, out, lock, seeds, offset):
         yield item["teacher"], item["student"]
 
 
-def screen(root, shape, precision, expand, workers=8):
+def screen(root, shape, precision, expand, workers=8, *, student_dir=None):
     root = root.resolve()
     torch.set_num_threads(1)
     guard()
     if torch.version.cuda or torch.version.hip:
         raise RuntimeError("Use CPU Python for the paired screen")
-    folder = root / ("student-" + shape)
+    folder = student_path(root, shape, student_dir)
     selected = ds.read(folder / "selected.json")
-    check_offline(selected["metrics"])
+    diagnostic = selected.get("export_best") is True and selected["metrics"]["passed"] is False
+    if not diagnostic:
+        check_offline(selected["metrics"])
+    else:
+        print("Diagnostic games only. Offline gates failed.", flush=True)
     panels = ds.read(root / "seeds.json")
     if (
         selected != ds.read(folder / "rollback" / "selected.json")
@@ -168,7 +172,7 @@ def screen(root, shape, precision, expand, workers=8):
     student = NativeActor((folder / f"actor-{precision}.bin").read_bytes())
     if student.shape != SHAPES_BY_NAME[shape] or student.bf16 != (precision == "bf16"):
         raise ValueError("Wrong student ABI")
-    out = root / "screen"
+    out = (folder if student_dir is not None or diagnostic else root) / "screen"
     out.mkdir(exist_ok=True)
     lock = dict(
         selection=ds.sha(folder / "selected.json"),
@@ -189,6 +193,8 @@ def screen(root, shape, precision, expand, workers=8):
         for name in ("block1", "block2"):
             pairs.extend(block(pool, out, lock, panels["panels"][name], len(pairs)))
             look = decision(pairs)
+            if diagnostic:
+                look.update(diagnostic=True, offline_passed=False)
             report = out / f"look-{len(pairs)}.json"
             if not report.exists():
                 ds.write_json(report, look)
@@ -205,12 +211,14 @@ def main():
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--root", type=Path, default=ds.ROOT)
     parser.add_argument("--shape", choices=SHAPES_BY_NAME, default=ds.DEFAULT)
+    parser.add_argument("--student-dir", help="Student subdirectory name under root")
     parser.add_argument("--precision", choices=("bf16", "fp32"), default="bf16")
     parser.add_argument(
         "--expand", action="store_true", help="Allow block two only after a borderline first look"
     )
     args = parser.parse_args()
-    look = screen(args.root, args.shape, args.precision, args.expand, args.workers)
+    options = {} if args.student_dir is None else dict(student_dir=args.student_dir)
+    look = screen(args.root, args.shape, args.precision, args.expand, args.workers, **options)
     if look["decision"] == "expand":
         print("Borderline first look. Run with --expand for the second block.")
     return {"pass": 0, "stop": 1, "expand": 2}[look["decision"]]

@@ -1,13 +1,20 @@
 """Streaming Phase 3 offline fit. Optimization and validation use separate seed lineages."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from collections import deque
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from contextlib import nullcontext
+import gc
+import io
 from itertools import islice
 import json
 import math
+import multiprocessing
 from pathlib import Path
+import pickle
 import random
 import shutil
+from time import perf_counter
 
 import numpy as np
 import torch
@@ -17,6 +24,7 @@ from .export import export_actor, load_actor
 from .model import SHAPES
 from .native_actor import NativeActor
 from .packed_batch import collate
+from .packed_forest import PublicForest
 from .packed_model import PackedSchema15Model
 from .trace import guard
 
@@ -40,7 +48,7 @@ def counts(rows):
     return n
 
 
-def pack(rows, device, *, validate=True):
+def pack(rows, device, *, validate=True, forest=False):
     n = len(rows)
     width = max((len(r.private[0]) for r in rows if r.private), default=0)
     private = np.zeros((2, n, width), np.int64)
@@ -55,15 +63,24 @@ def pack(rows, device, *, validate=True):
             private[:, i, : len(r.private[0])] = r.private
             probs[i, : len(r.probs)] = r.probs
             privileged[i, : len(r.privileged)] = r.privileged
-    batch = collate(
-        [r.decision for r in rows],
+    decisions = [r.decision for r in rows]
+    sidecars = dict(
         choices=[r.choice for r in rows],
-        validate=validate,
         private=tuple(torch.from_numpy(private)),
     )
-    return batch.to(device), tuple(
-        torch.from_numpy(a).to(device) for a in (logp, public, probs, privileged)
+    batch = (
+        PublicForest(decisions).slice(range(n), **sidecars)
+        if forest
+        else collate(decisions, validate=validate, **sidecars)
     )
+    labels = tuple(torch.from_numpy(a) for a in (logp, public, probs, privileged))
+    return transfer(batch, labels, device)
+
+
+def transfer(batch, labels, device):
+    if device == "cpu":
+        return batch, labels
+    return batch.to(device), tuple(x.to(device, non_blocking=True) for x in labels)
 
 
 def terms(model, batch, labels):
@@ -106,7 +123,7 @@ def sums(logits, z, zero, centers, legal, macro, valid, labels):
     return torch.cat((ce, entropy, priv_ce, priv_h, public_sq, priv_sq))
 
 
-def objective(t, n):
+def objective(t, n, value_weight=0.1):
     """Normalize each microbatch contribution by the entire effective step."""
 
     def head_mean(values, sizes):
@@ -115,7 +132,22 @@ def objective(t, n):
 
     kl = t[:2] - t[2:4]
     policy = (kl[0] + 2 * kl[1]) / max(1, int(n[0] + 2 * n[1]))
-    return policy + 0.1 * head_mean(t[4:7], n[5:]) + 0.1 * head_mean(t[10:13], n[2:5])
+    return (
+        policy
+        + value_weight * head_mean(t[4:7], n[5:])
+        + value_weight * head_mean(t[10:13], n[2:5])
+    )
+
+
+def learning_rate(step, total, lr, min_lr, warmup_steps, schedule):
+    """One-based optimizer steps across all passes, including each short final batch."""
+    if step <= warmup_steps:
+        return lr * step / warmup_steps
+    if schedule == "constant" or total == 1:
+        return lr
+    start = max(1, warmup_steps)
+    progress = (step - start) / (total - start)
+    return min_lr + (lr - min_lr) * (1 + math.cos(math.pi * progress)) / 2
 
 
 def report(t, n):
@@ -166,21 +198,27 @@ def prefetch(folder, header, items):
             yield pending.result()
 
 
-def batches(folder, index, part, size, epoch):
+def batches(folder, index, part, size, epoch, *, plan=False):
+    """Shuffle either real rows or lightweight addresses with the same RNG stream."""
     items = list(index["items"][part])
     rng = random.Random(SEED + epoch)
     if part == "train":
         rng.shuffle(items)
 
+    h = ds.header(index["teachers"], "FIT", part)
+
     def stream():
-        h = ds.header(index["teachers"], "FIT", part)
-        for rows in prefetch(folder, h, items):
+        shards = (
+            ([(item, i) for i in range(item["rows"])] for item in items)
+            if plan
+            else prefetch(folder, h, items)
+        )
+        for rows in shards:
             if part == "train":
                 rng.shuffle(rows)
-            for row in rows:
-                if row.opening is not None and index["openings"].get(row.opening) != row.seed:
-                    raise ValueError("Unregistered opening lineage")
-                yield row
+            if not plan:
+                check_openings(rows, index.get("openings", {}))
+            yield from rows
 
     it = stream()
     while rows := list(islice(it, size)):
@@ -189,13 +227,76 @@ def batches(folder, index, part, size, epoch):
         yield rows
 
 
-def step(model, optimizer, rows, micro, device, *, verified=False):
-    n = counts(rows)
+def check_openings(rows, openings):
+    for row in rows:
+        if row.opening is not None and openings.get(row.opening) != row.seed:
+            raise ValueError("Unregistered opening lineage")
+
+
+def prepare(rows, micro):
+    return counts(rows), [
+        pack(rows[i : i + micro], "cpu", forest=True) for i in range(0, len(rows), micro)
+    ]
+
+
+def init_worker(folder, index_sha):
+    global registered
+    path = folder / "index.json"
+    if ds.sha(path) != index_sha:
+        raise ValueError("Shard manifest changed before worker startup")
+    registered = ds.read(path).get("openings", {})
+    torch.set_num_threads(1)
+    # Most decoded objects die as soon as the batch is packed. Avoid scanning
+    # large, still-live trees on each generation-zero collection.
+    gc.set_threshold(100000, 10, 10)
+
+
+def prepare_job(folder, header, plan, micro):
+    """Verify whole shards, including boundary shards shared by successive steps."""
+    shards = {}
+    rows = []
+    for item, i in plan:
+        name = item["name"]
+        if name not in shards:
+            shards[name] = ds.load_shard(folder, header, item)
+            check_openings(shards[name], registered)
+        rows.append(shards[name][i])
+    # Send one contiguous message per step. Avoid Windows shared-storage handles
+    # for hundreds of small tensors, including unsupported legacy uint16 storage.
+    buf = io.BytesIO()
+    writer = pickle.Pickler(buf, protocol=5)
+    writer.dispatch_table = {torch.Tensor: lambda x: (torch.from_numpy, (x.numpy(),))}
+    writer.dump(prepare(rows, micro))
+    return buf.getvalue()
+
+
+def prepared(folder, index, part, size, epoch, micro, pool, workers):
+    plans = batches(folder, index, part, size, epoch, plan=pool is not None)
+    if pool is None:
+        for rows in plans:
+            yield prepare(rows, micro)
+        return
+    header = ds.header(index["teachers"], "FIT", part)
+    pending = deque()
+    try:
+        for plan in plans:
+            pending.append(pool.submit(prepare_job, folder, header, plan, micro))
+            if len(pending) >= 2 * workers:
+                yield pickle.loads(pending.popleft().result())
+        while pending:
+            yield pickle.loads(pending.popleft().result())
+    finally:
+        for job in pending:
+            job.cancel()
+
+
+def step(model, optimizer, prepared_batch, device, value_weight=0.1):
+    n, slices = prepared_batch
     optimizer.zero_grad(set_to_none=True)
     total = 0.0
-    for i in range(0, len(rows), micro):
-        t = terms(model, *pack(rows[i : i + micro], device, validate=not verified))
-        loss = objective(t, n)
+    for batch, labels in slices:
+        t = terms(model, *transfer(batch, labels, device))
+        loss = objective(t, n, value_weight)
         loss.backward()
         total = total + loss.detach()
     if not torch.isfinite(total):
@@ -206,15 +307,16 @@ def step(model, optimizer, rows, micro, device, *, verified=False):
 
 
 @torch.no_grad()
-def validate(model, folder, index, micro, device):
+def validate(model, folder, index, micro, device, pool=None, workers=0):
     model.eval()
     totals = np.zeros(16)
     n = np.zeros(8, np.int64)
-    for i, rows in enumerate(batches(folder, index, "validation", micro, 0)):
+    stream = prepared(folder, index, "validation", micro, 0, micro, pool, workers)
+    for i, (sizes, slices) in enumerate(stream):
         if i % 64 == 0:
-            guard()
-        totals += terms(model, *pack(rows, device, validate=False)).cpu().numpy()
-        n += counts(rows)
+            training_guard(folder.parent, device)
+        totals += terms(model, *transfer(*slices[0], device)).cpu().numpy()
+        n += sizes
     return report(totals, n)
 
 
@@ -266,9 +368,43 @@ def training_guard(root, device):
         raise InterruptedError("Phase 3 stopped or Schema 14 no longer paused")
 
 
-def train(root, *, shape=ds.DEFAULT, device="cpu", passes=3, effective=4096, micro=128):
-    if not 1 <= passes <= 3 or min(micro, effective) < 1:
-        raise ValueError("Invalid pass count or batch size")
+def student_path(root, shape, name):
+    if name is None:
+        name = "student-" + shape
+    if not name or Path(name).name != name or name in (".", ".."):
+        raise ValueError("Expected a student subdirectory name")
+    return root / name
+
+
+def train(
+    root,
+    *,
+    shape=ds.DEFAULT,
+    device="cpu",
+    passes=3,
+    effective=4096,
+    micro=128,
+    lr=1e-4,
+    min_lr=5e-5,
+    warmup_steps=0,
+    schedule="constant",
+    value_weight=0.1,
+    out_dir=None,
+    export_best=False,
+    workers=None,
+    benchmark_steps=0,
+):
+    if workers is None:
+        workers = 6 if device == "cuda" else 0
+    if (
+        min(passes, micro, effective) < 1
+        or min(workers, benchmark_steps, warmup_steps, min_lr, value_weight) < 0
+        or not all(math.isfinite(x) for x in (lr, min_lr, value_weight))
+        or lr <= 0
+        or schedule not in ("constant", "cosine")
+        or (schedule == "cosine" and min_lr > lr)
+    ):
+        raise ValueError("Invalid distillation configuration")
     training_guard(root, device)
     ds.reserve(root, ds.GIB)
     torch.set_num_threads(1)
@@ -286,14 +422,19 @@ def train(root, *, shape=ds.DEFAULT, device="cpu", passes=3, effective=4096, mic
         or ds.sha(root / "seeds.json") != index["seeds"]
         or ds.read(root / "seeds.json") != ds.seed_manifest()
         or len({i["name"] for i in files}) != len(files)
+        or any(i["rows"] <= 0 for i in files)
         or sum(i["rows"] for i in files) != index["stats"]["rows"]
         or not all(index["items"][k] for k in ("train", "validation"))
     ):
         raise ValueError("Unverified dataset")
-    out = root / ("student-" + shape)
+    train_rows = sum(i["rows"] for i in index["items"]["train"])
+    total = passes * math.ceil(train_rows / effective)
+    if warmup_steps > total or benchmark_steps > math.ceil(train_rows / effective):
+        raise ValueError("Warmup exceeds training or benchmark exceeds one pass")
+    out = student_path(root, shape, out_dir)
     out.mkdir()
     model = PackedSchema15Model(SHAPES_BY_NAME[shape], bf16=device == "cuda").to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     config = dict(
         shape=shape,
         contract=ds.contract(),
@@ -305,20 +446,85 @@ def train(root, *, shape=ds.DEFAULT, device="cpu", passes=3, effective=4096, mic
         effective=effective,
         seed=SEED,
         bf16=device == "cuda",
-        lr=1e-4,
+        lr=lr,
+        min_lr=min_lr,
+        warmup_steps=warmup_steps,
+        schedule=schedule,
+        value_weight=value_weight,
+        export_best=export_best,
+        passes=passes,
+        total_steps=total,
+        workers=workers,
         clip=0.5,
     )
+    executor = (
+        ProcessPoolExecutor(
+            workers,
+            mp_context=multiprocessing.get_context("spawn"),
+            initializer=init_worker,
+            initargs=(folder, config["index"]),
+        )
+        if workers
+        else nullcontext()
+    )
+    with executor as pool:
+        return fit(model, optimizer, folder, index, out, config, device, pool, benchmark_steps)
+
+
+def fit(model, optimizer, folder, index, out, config, device, pool, benchmark_steps):
+    workers, micro = config["workers"], config["micro"]
     best = None
     steps = 0
-    for epoch in range(1, passes + 1):
+    seen = 0
+    start = last = perf_counter()
+    waiting = 0.0
+    for epoch in range(1, config["passes"] + 1):
         model.train()
-        for rows in batches(folder, index, "train", effective, epoch):
-            training_guard(root, device)
-            loss = step(model, optimizer, rows, micro, device, verified=True)
+        stream = prepared(folder, index, "train", config["effective"], epoch, micro, pool, workers)
+        for batch in stream:
+            if benchmark_steps:
+                waiting += perf_counter() - last
+            training_guard(folder.parent, device)
             steps += 1
+            rate = learning_rate(
+                steps,
+                config["total_steps"],
+                config["lr"],
+                config["min_lr"],
+                config["warmup_steps"],
+                config["schedule"],
+            )
+            for group in optimizer.param_groups:
+                group["lr"] = rate
+            loss = step(model, optimizer, batch, device, config["value_weight"])
+            if benchmark_steps:
+                seen += int(batch[0][2] + batch[0][3])
+                if device == "cuda":
+                    torch.cuda.synchronize()
+                last = perf_counter()
+                if steps == 1:
+                    warm, first, waiting = last, seen, 0.0
+                if steps == benchmark_steps:
+                    end = perf_counter()
+                    result = dict(
+                        steps=steps,
+                        rows=seen,
+                        seconds=end - start,
+                        rows_per_second=seen / (end - start),
+                        loss=loss,
+                    )
+                    if steps > 1:
+                        result.update(
+                            warm_rows_per_second=(seen - first) / (end - warm),
+                            warm_input_wait_seconds=waiting,
+                            first_step_seconds=warm - start,
+                        )
+                    print(json.dumps(result), flush=True)
+                    ds.write_json(out / "benchmark.json", result)
+                    return result
             if steps % 50 == 0:
-                print(dict(epoch=epoch, steps=steps, loss=loss), flush=True)
-        metrics = validate(model, folder, index, micro, device)
+                print(dict(epoch=epoch, steps=steps, loss=loss, lr=rate), flush=True)
+        metrics = validate(model, folder, index, micro, device, pool, workers)
         if ds.sha(folder / "index.json") != config["index"]:
             raise ValueError("Shard manifest changed during fit")
         result = dict(**config, epoch=epoch, steps=steps, metrics=metrics)
@@ -337,7 +543,8 @@ def train(root, *, shape=ds.DEFAULT, device="cpu", passes=3, effective=4096, mic
         result["resume_sha256"] = ds.sha(path)
         ds.write_json(path.with_suffix(".json"), result)
         score = metrics["mean_kl"]
-        if metrics["value_gate"] and score is not None and (best is None or score < best[0]):
+        eligible = config["export_best"] or metrics["value_gate"]
+        if eligible and score is not None and (best is None or score < best[0]):
             best = score, path, result
     if best is None:
         raise RuntimeError("No pass satisfies all value gates and both domain counts")
@@ -369,16 +576,31 @@ def main():
     parser.add_argument("--shape", choices=SHAPES_BY_NAME, default=ds.DEFAULT)
     parser.add_argument("--passes", type=int, default=3)
     parser.add_argument("--micro", type=int, default=128)
+    parser.add_argument("--effective", type=int, default=4096)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--min-lr", type=float, default=5e-5)
+    parser.add_argument("--warmup-steps", type=int, default=0)
+    parser.add_argument("--schedule", choices=("constant", "cosine"), default="constant")
+    parser.add_argument("--value-weight", type=float, default=0.1)
+    parser.add_argument("--out-dir", help="New student subdirectory name under root")
+    parser.add_argument(
+        "--export-best",
+        action="store_true",
+        help="Export lowest mean KL for diagnostic games even if gates fail",
+    )
+    parser.add_argument("--workers", type=int, help="CPU packing processes (ROCm 6, CPU 0)")
+    parser.add_argument(
+        "--benchmark-steps",
+        type=int,
+        default=0,
+        help="Stop after N optimizer steps without checkpoint or export",
+    )
     parser.add_argument("--exclusive-rocm", action="store_true")
     args = parser.parse_args()
-    result = train(
-        args.root,
-        shape=args.shape,
-        device="cuda" if args.exclusive_rocm else "cpu",
-        passes=args.passes,
-        micro=args.micro,
-    )
-    if not result["metrics"]["passed"]:
+    options = vars(args).copy()
+    device = "cuda" if options.pop("exclusive_rocm") else "cpu"
+    result = train(device=device, **options)
+    if not args.benchmark_steps and not args.export_best and not result["metrics"]["passed"]:
         raise SystemExit("Offline gates failed. Do not screen.")
 
 
