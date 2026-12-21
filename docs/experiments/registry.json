@@ -9,8 +9,10 @@
       "why": "Does reusing the immutable public deck pool above 64 rows save exposed time with the real learner?",
       "result": null,
       "expectation": "PERF-15 modeled 0.53 s saved per update. Compare route-only and route-plus-cache on the same recipe with paired interleaved controls.",
-      "next": "Check actor bytes, action and RNG replay in a private build. Wait for the current training job to release the machine before the 24-lane crossover.",
+      "next": "The private candidate passed differential tests, the actor gate and exact replay. Run the interleaved comparison once the machine is free.",
       "evidence": [
+        "docs/evidence/perf16.md",
+        "experiments/silent_online/public_ppo/schema15/deck_cache.h",
         "docs/evidence/perf15.md",
         "docs/evidence/perf15-stage.json"
       ]

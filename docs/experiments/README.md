@@ -12,9 +12,9 @@ Does reusing the immutable public deck pool above 64 rows save exposed time with
 
 **Expected** — PERF-15 modeled 0.53 s saved per update. Compare route-only and route-plus-cache on the same recipe with paired interleaved controls.
 
-**Next** — Check actor bytes, action and RNG replay in a private build. Wait for the current training job to release the machine before the 24-lane crossover.
+**Next** — The private candidate passed differential tests, the actor gate and exact replay. Run the interleaved comparison once the machine is free.
 
-Reviewed 2026-12-21 · [perf15](../../docs/evidence/perf15.md) · [perf15-stage](../../docs/evidence/perf15-stage.json)
+Reviewed 2026-12-21 · [perf16](../../docs/evidence/perf16.md) · [deck_cache](../../experiments/silent_online/public_ppo/schema15/deck_cache.h) · [perf15](../../docs/evidence/perf15.md) · [perf15-stage](../../docs/evidence/perf15-stage.json)
 
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
