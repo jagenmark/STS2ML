@@ -2,6 +2,21 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "PERF-13",
+      "title": "Measure Schema 15 production collection on the Ryzen 7 9800X3D",
+      "status": "active",
+      "updated": "2026-12-21",
+      "why": "Which remaining Python work delays the next update when all 24 lanes overlap the GPU learner?",
+      "result": null,
+      "expectation": "Measure the uninstrumented Phase 4 segment, worker variation, profiling cost and the learner ceiling before selecting native work.",
+      "next": "Use a bounded, isolated profiling window after the live segment releases the GPU. Keep the optimizer, actor, simulator and curriculum unchanged.",
+      "evidence": [
+        "docs/evidence/perf13.md",
+        "experiments/silent_online/public_ppo/schema15/collection_audit.py",
+        "experiments/silent_online/public_ppo/schema15/collection_report.py"
+      ]
+    },
+    {
       "id": "PERF-12",
       "title": "Measure BF16 parameter cast reuse and reload costs",
       "status": "closed",

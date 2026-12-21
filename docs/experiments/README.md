@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### PERF-13 · Measure Schema 15 production collection on the Ryzen 7 9800X3D
+
+Which remaining Python work delays the next update when all 24 lanes overlap the GPU learner?
+
+**Expected** — Measure the uninstrumented Phase 4 segment, worker variation, profiling cost and the learner ceiling before selecting native work.
+
+**Next** — Use a bounded, isolated profiling window after the live segment releases the GPU. Keep the optimizer, actor, simulator and curriculum unchanged.
+
+Reviewed 2026-12-21 · [perf13](../../docs/evidence/perf13.md) · [collection_audit](../../experiments/silent_online/public_ppo/schema15/collection_audit.py) · [collection_report](../../experiments/silent_online/public_ppo/schema15/collection_report.py)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?

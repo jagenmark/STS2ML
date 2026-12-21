@@ -13,7 +13,16 @@ import psutil
 from . import overlap_collect as oc
 
 
-class Profile:
+def Profile(stack, lanes, conn, path):
+    """Keep the original group profile unless the isolated audit opts in."""
+    if os.getenv("S15_PROFILE_AUDIT") == "1":
+        from .collection_probe import AuditProfile
+
+        return AuditProfile(stack, lanes, conn, path)
+    return GroupProfile(stack, lanes, conn, path)
+
+
+class GroupProfile:
     def __init__(self, stack, lanes, conn, path):
         self.path = path
         self.hosts = [psutil.Process(c.env._host._proc.pid) for c in lanes.values()]
