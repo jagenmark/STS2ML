@@ -3,7 +3,7 @@
 import pytest
 
 from ..perf16_benchmark import SCHEDULE
-from ..perf16_report import compare, pairs
+from ..perf16_report import compare, pairs, quiet_pairs
 
 
 def test_assignment_matches_overlapping_generation():
@@ -19,6 +19,16 @@ def test_assignment_matches_overlapping_generation():
         pairs(rows[1:3])
 
 
+def test_exclude_whole_pair_for_missing_or_contended_samples():
+    rows = [
+        dict(version=g, arm=arm, external_cores=value)
+        for g, (arm, value) in enumerate(
+            zip("ABBABA", (0.0, None, 0.1, 0.0, 0.101, 0.0), strict=True)
+        )
+    ]
+    assert quiet_pairs(rows) == [{"B": rows[2], "A": rows[3]}]
+
+
 def test_elapsed_throughput_uses_ratio_of_sums():
     def row(arm, generation, seconds):
         return dict(
@@ -32,6 +42,7 @@ def test_elapsed_throughput_uses_ratio_of_sums():
             fixed_s=0.1,
             arrival_s=[seconds - 1] * 8,
             main_cpu_us=200,
+            worker_cpu_s=[2] * 8,
             counts=[0] * 4 if arm == "A" else [9, 1, 9, 1],
             fresh_gap_s=0,
             max_mean_s=0,

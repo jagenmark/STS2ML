@@ -4,15 +4,18 @@
     {
       "id": "PERF-16",
       "title": "Cache one oversized S15 deck pool per lane",
-      "status": "active",
-      "updated": "2026-12-21",
+      "status": "closed",
+      "updated": "2026-12-22",
       "why": "Does reusing the immutable public deck pool above 64 rows save exposed time with the real learner?",
-      "result": null,
+      "result": "Exact replay and scored input bytes passed. The full 24-update crossover measured 2818 to 2855 decisions/s (+1.31%). Across 14 usable pairs including the interrupted journal, worker CPU fell 67.5 microseconds per decision but the +0.60% training estimate included zero in its paired interval. No deployment.",
       "expectation": "PERF-15 modeled 0.53 s saved per update. Compare route-only and route-plus-cache on the same recipe with paired interleaved controls.",
-      "next": "The private candidate passed differential tests, the actor gate and exact replay. Run the interleaved comparison once the machine is free.",
+      "next": "Keep the cache private. Require a reproducible wall-clock gain before release. Account for worker overlap when evaluating broader pipeline changes.",
       "evidence": [
         "docs/evidence/perf16.md",
+        "docs/evidence/perf16.json",
         "experiments/silent_online/public_ppo/schema15/deck_cache.h",
+        "experiments/silent_online/public_ppo/schema15/perf16_benchmark.py",
+        "experiments/silent_online/public_ppo/schema15/perf16_report.py",
         "docs/evidence/perf15.md",
         "docs/evidence/perf15-stage.json"
       ]

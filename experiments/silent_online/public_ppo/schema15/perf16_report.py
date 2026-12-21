@@ -13,8 +13,25 @@ from .perf14_results import arm_summary, balance
 from .perf15_report import other_cpu
 from .perf16_benchmark import SCHEDULE, TRANSCRIPT
 
-# Two-sided 95% Student critical values for 1 through 9 degrees of freedom.
-CRITICAL = (None, 12.7062, 4.3027, 3.1824, 2.7764, 2.5706, 2.4469, 2.3646, 2.306, 2.2622)
+# Two-sided 95% Student critical values for 1 through 15 degrees of freedom.
+CRITICAL = (
+    None,
+    12.7062,
+    4.3027,
+    3.1824,
+    2.7764,
+    2.5706,
+    2.4469,
+    2.3646,
+    2.306,
+    2.2622,
+    2.2281,
+    2.2010,
+    2.1788,
+    2.1604,
+    2.1448,
+    2.1314,
+)
 
 
 def digest(path):
@@ -45,6 +62,9 @@ def compare(blocks):
         result[arm] = dict(
             **arm_summary(rows),
             main_cpu_us=fmean(r["main_cpu_us"] for r in rows),
+            worker_cpu_s=[
+                fmean(column) for column in zip(*(r["worker_cpu_s"] for r in rows), strict=True)
+            ],
             csr_hits=hits,
             csr_stores=stores,
             parts_hits=part_hits,
@@ -98,7 +118,17 @@ def check_receipt(folder, version):
     return receipt
 
 
-def reduce_run(folder, build):
+def quiet_pairs(rows):
+    return [
+        block
+        for block in pairs(rows)
+        if all(
+            r["external_cores"] is not None and r["external_cores"] <= 0.1 for r in block.values()
+        )
+    ]
+
+
+def reduce_run(folder, build, *, stopped=False):
     journal = folder / "run.json"
     run = read(journal)
     updates = run["updates"]
@@ -124,13 +154,18 @@ def reduce_run(folder, build):
     receipts = jsonl(folder / "coordinator.jsonl")
     workers = [read(folder / f"deck-{i}.json") for i in range(8)]
     trace = jsonl(folder / "external.jsonl")
+    # Keep the first interrupted run distinct. Only admit its exact closed
+    # prefix, including the contaminated final pair for the exclusion audit.
+    schedule = SCHEDULE[:16] if stopped else SCHEDULE
+    segment = jsonl(folder / "segments.jsonl")[-1]
     require(
-        len(updates) == len(receipts) == len(SCHEDULE)
-        and all("".join(r["arm"] for r in worker) == SCHEDULE for worker in workers)
-        and jsonl(folder / "segments.jsonl")[-1]["reason"] == "complete",
+        len(updates) == len(receipts) == len(schedule) == segment["end_generation"]
+        and all("".join(r["arm"] for r in worker) == schedule for worker in workers)
+        and segment["reason"] == ("stop" if stopped else "complete")
+        and (not stopped or (folder / "STOP").is_file()),
         "Incomplete run",
     )
-    version = len(SCHEDULE)
+    version = len(schedule)
     checkpoint = check_receipt(folder, version)
     require(
         checkpoint == run["publication"]
@@ -187,16 +222,13 @@ def reduce_run(folder, build):
             **balance(receipt, row),
         )
     blocks = pairs(intervals)
-    quiet = [
-        b
-        for b in blocks
-        if all(r["external_cores"] is not None and r["external_cores"] <= 0.1 for r in b.values())
-    ]
+    quiet = quiet_pairs(intervals)
     return dict(
         journal_sha256=digest(journal),
         checkpoint_sha256=checkpoint["sha256"],
         protocol=protocol,
-        schedule=SCHEDULE,
+        schedule=schedule,
+        reason=segment["reason"],
         proof=proof,
         replay=replay,
         shadow=shadow(workers),
@@ -214,5 +246,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("build", type=Path)
+    parser.add_argument(
+        "--stopped", type=Path, help="Include the interrupted journal as a sensitivity check"
+    )
     args = parser.parse_args()
-    print(json.dumps(reduce_run(args.folder, args.build), indent=2, allow_nan=False))
+    result = reduce_run(args.folder, args.build)
+    if args.stopped:
+        interrupted = reduce_run(args.stopped, args.build, stopped=True)
+        result["stopped"] = interrupted
+        result["pooled_quiet"] = compare(
+            quiet_pairs(result["intervals"]) + quiet_pairs(interrupted["intervals"])
+        )
+    print(json.dumps(result, indent=2, allow_nan=False))

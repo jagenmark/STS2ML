@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### PERF-16 · Cache one oversized S15 deck pool per lane
-
-Does reusing the immutable public deck pool above 64 rows save exposed time with the real learner?
-
-**Expected** — PERF-15 modeled 0.53 s saved per update. Compare route-only and route-plus-cache on the same recipe with paired interleaved controls.
-
-**Next** — The private candidate passed differential tests, the actor gate and exact replay. Run the interleaved comparison once the machine is free.
-
-Reviewed 2026-12-21 · [perf16](../../docs/evidence/perf16.md) · [deck_cache](../../experiments/silent_online/public_ppo/schema15/deck_cache.h) · [perf15](../../docs/evidence/perf15.md) · [perf15-stage](../../docs/evidence/perf15-stage.json)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -531,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### PERF-16 · Cache one oversized S15 deck pool per lane
+
+Does reusing the immutable public deck pool above 64 rows save exposed time with the real learner?
+
+**Observed** — Exact replay and scored input bytes passed. The full 24-update crossover measured 2818 to 2855 decisions/s (+1.31%). Across 14 usable pairs including the interrupted journal, worker CPU fell 67.5 microseconds per decision but the +0.60% training estimate included zero in its paired interval. No deployment.
+
+**Expected** — PERF-15 modeled 0.53 s saved per update. Compare route-only and route-plus-cache on the same recipe with paired interleaved controls.
+
+**Next** — Keep the cache private. Require a reproducible wall-clock gain before release. Account for worker overlap when evaluating broader pipeline changes.
+
+Reviewed 2026-12-22 · [perf16](../../docs/evidence/perf16.md) · [perf16](../../docs/evidence/perf16.json) · [deck_cache](../../experiments/silent_online/public_ppo/schema15/deck_cache.h) · [perf16_benchmark](../../experiments/silent_online/public_ppo/schema15/perf16_benchmark.py) · [perf16_report](../../experiments/silent_online/public_ppo/schema15/perf16_report.py) · [perf15](../../docs/evidence/perf15.md) · [perf15-stage](../../docs/evidence/perf15-stage.json)
 
 ### PERF-15 · Measure redundant S15 collection work with native public odds
 
