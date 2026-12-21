@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### PERF-16 · Cache one oversized S15 deck pool per lane
+
+Does reusing the immutable public deck pool above 64 rows save exposed time with the real learner?
+
+**Expected** — PERF-15 modeled 0.53 s saved per update. Compare route-only and route-plus-cache on the same recipe with paired interleaved controls.
+
+**Next** — Check actor bytes, action and RNG replay in a private build. Wait for the current training job to release the machine before the 24-lane crossover.
+
+Reviewed 2026-12-21 · [perf15](../../docs/evidence/perf15.md) · [perf15-stage](../../docs/evidence/perf15-stage.json)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
