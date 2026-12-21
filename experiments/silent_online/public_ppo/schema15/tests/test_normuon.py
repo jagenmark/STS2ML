@@ -9,7 +9,7 @@ from schema14_curriculum import Bank
 
 from .. import overlap_runner as run
 from ..kickstart import STUDENT, initialize
-from ..normuon import Hybrid, normalize, orthogonalize, partition
+from ..normuon import BETA, Hybrid, normalize, orthogonalize, partition, rms_scale
 from ..packed_batch import collate
 from ..packed_learner import Learner
 from ..packed_model import PackedSchema15Model
@@ -65,7 +65,7 @@ def test_rms(shape):
 
 def test_split_qkv_and_kv():
     m = model()
-    opt = Hybrid(m, 5e-4)
+    opt = Hybrid(m, 5e-5)
     for p, n in (
         (m.actor.blocks[0].attn.qkv.weight, 3),
         (m.actor.sibling.qkv.weight, 3),
@@ -75,13 +75,34 @@ def test_split_qkv_and_kv():
         before = p.detach().clone()
         p.grad = torch.randn_like(p)
         p.grad.chunk(n)[1].zero_()
+        rows, cols = p.size(0) // n, p.size(1)
         expected = []
         for grad in p.grad.chunk(n):
-            x = orthogonalize(grad.lerp(grad * 0.05, 0.95))
+            x = orthogonalize(grad.lerp(grad * (1 - BETA), BETA))
             expected.append(normalize(x, torch.zeros_like(x[:, :1])))
         opt.step()
-        torch.testing.assert_close(p, before - 1e-4 * torch.cat(expected), atol=1e-7, rtol=1e-6)
+        torch.testing.assert_close(
+            p, before - 1e-5 * rms_scale(rows, cols) * torch.cat(expected), atol=1e-7, rtol=1e-6
+        )
         assert torch.equal(p.chunk(n)[1], before.chunk(n)[1])
+
+
+def test_reset_momentum_keeps_variance_and_adam():
+    m = model()
+    learner = Learner(m, optimizer="normuon", normuon_lr=5e-5)
+    for p in m.parameters():
+        p.grad = torch.randn_like(p)
+    learner.optimizer.step()
+    adam_params, hidden = partition(m)
+    variances = {p: learner.optimizer.state[p]["variance"].clone() for p in hidden}
+    adam_exp = {p: learner.optimizer.state[p]["exp_avg"].clone() for p in adam_params}
+    assert any(learner.optimizer.state[p]["momentum"].count_nonzero() for p in hidden)
+    learner.begin_update()
+    assert all(not learner.optimizer.state[p]["momentum"].count_nonzero() for p in hidden)
+    for p, v in variances.items():
+        torch.testing.assert_close(learner.optimizer.state[p]["variance"], v)
+    for p, e in adam_exp.items():
+        torch.testing.assert_close(learner.optimizer.state[p]["exp_avg"], e)
 
 
 def test_restore_bit_exact(tmp_path):
@@ -135,7 +156,7 @@ def test_student_and_warmups():
         assert aux == run.state_fingerprint(m.aux_heads.state_dict())
         assert not learner.controller.control.microbatches
     learner.begin_update()
-    assert [g["lr"] for g in learner.optimizer.param_groups] == pytest.approx([1e-5, 1e-4])
+    assert [g["lr"] for g in learner.optimizer.param_groups] == pytest.approx([1e-5, 1e-5])
     learner.step([batch])
     learner.end_update()
     assert learner.version == 3 and learner.controller.completed == 1
@@ -143,7 +164,7 @@ def test_student_and_warmups():
     assert all(int(learner.optimizer.state[p]["step"]) == 1 for p in partition(m)[1])
     learner.controller.completed = 63
     learner.begin_update()
-    assert [g["lr"] for g in learner.optimizer.param_groups] == pytest.approx([5e-5, 5e-4])
+    assert [g["lr"] for g in learner.optimizer.param_groups] == pytest.approx([5e-5, 5e-5])
 
 
 @pytest.mark.parametrize("v", [0, 2, 51])

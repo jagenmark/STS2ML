@@ -590,7 +590,7 @@ def run(
     *,
     preflight=None,
     optimizer="adam",
-    normuon_lr=5e-4,
+    normuon_lr=5e-5,
     init_from_student=None,
     live=False,
 ):

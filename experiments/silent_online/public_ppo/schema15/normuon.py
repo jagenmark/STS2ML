@@ -6,6 +6,14 @@ import math
 import torch
 
 
+BETA = 0.8
+
+
+def rms_scale(rows, cols):
+    """Match Adam's ~0.2 elementwise RMS step size independent of matrix aspect ratio."""
+    return 0.2 * math.sqrt(max(rows, cols))
+
+
 def partition(model):
     a = model.actor
     hidden = {
@@ -69,11 +77,20 @@ class Hybrid(torch.optim.Optimizer):
                     splits=list(hidden.values()),
                     lr_scale=self.scale,
                     lr=self.scale * 1e-5,
+                    beta=BETA,
+                    rms_matched=True,
                 ),
             ],
             {},
         )
         self.adam.state = self.state
+
+    def reset_momentum(self):
+        """Clear NorMuon velocity between PPO updates while keeping neuron RMS variance."""
+        for p in self.param_groups[1]["params"]:
+            state = self.state.get(p)
+            if state and "momentum" in state:
+                state["momentum"].zero_()
 
     def load_state_dict(self, state_dict):
         groups = state_dict["param_groups"]
@@ -81,6 +98,8 @@ class Hybrid(torch.optim.Optimizer):
             len(groups) != 2
             or groups[1]["lr_scale"] != self.scale
             or groups[1]["splits"] != self.param_groups[1]["splits"]
+            or groups[1].get("beta") != BETA
+            or not groups[1].get("rms_matched")
         ):
             raise ValueError("Incompatible NorMuon groups")
         super().load_state_dict(state_dict)
@@ -91,6 +110,7 @@ class Hybrid(torch.optim.Optimizer):
     def step(self, closure=None):
         loss = self.adam.step(closure)
         group = self.param_groups[1]
+        beta = group["beta"]
         buckets = defaultdict(list)
         for p, split in zip(group["params"], group["splits"], strict=True):
             if p.grad is None:
@@ -107,12 +127,12 @@ class Hybrid(torch.optim.Optimizer):
         for (rows, cols, split), params in buckets.items():
             momentum = [self.state[p]["momentum"] for p in params]
             grads = [p.grad for p in params]
-            torch._foreach_lerp_(momentum, grads, 0.05)
-            directions = torch._foreach_lerp(grads, momentum, 0.95)
+            torch._foreach_lerp_(momentum, grads, 1 - beta)
+            directions = torch._foreach_lerp(grads, momentum, beta)
             x = orthogonalize(torch.stack(directions).view(-1, rows, cols))
             buffers = [self.state[p]["variance"] for p in params]
             variance = torch.cat(buffers)
             delta = normalize(x, variance).view(len(params), split * rows, cols)
             torch._foreach_copy_(buffers, variance.split(split))
-            torch._foreach_add_(params, delta.unbind(), alpha=-group["lr"])
+            torch._foreach_add_(params, delta.unbind(), alpha=-group["lr"] * rms_scale(rows, cols))
         return loss

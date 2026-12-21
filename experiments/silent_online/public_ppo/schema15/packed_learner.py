@@ -106,7 +106,7 @@ def untimed(name):
 class Learner:
     """One controller clock per completed update, one clip per effective batch."""
 
-    def __init__(self, model, *, seed=15, optimizer="adam", normuon_lr=5e-4, kickstart=False):
+    def __init__(self, model, *, seed=15, optimizer="adam", normuon_lr=5e-5, kickstart=False):
         self.model = model
         self.probe_params = tuple(
             getattr(model.actor, "trunk", model.actor).final_norm.parameters()
@@ -136,6 +136,8 @@ class Learner:
         self.diagnostics, self.losses, self.norms = [], [], []
         if not self.warming:
             self.controller.begin_update()
+            if hasattr(self.optimizer, "reset_momentum"):
+                self.optimizer.reset_momentum()
         for group in self.optimizer.param_groups:
             group["lr"] = group.get("lr_scale", 1) * (
                 1e-5 + 4e-5 * min(1, self.controller.completed / 63)
