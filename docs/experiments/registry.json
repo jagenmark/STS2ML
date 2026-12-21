@@ -4,13 +4,19 @@
     {
       "id": "PERF-14",
       "title": "Qualify public route odds and fused combat projection in isolation",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-21",
       "why": "Which native changes save time on the last worker with all 24 lanes and the actual GPU learner?",
-      "result": null,
+      "result": "Seven 24-lane crossover blocks measured 2589 decisions/s for control, 2848 with native odds, 2612 with combat fusion and 2877 with both. Exact recorded replay and shadow checks passed. The separate 24-update stress test completed, but an earlier ROCm assertion remains unexplained. No deployment.",
       "expectation": "Check exact recorded and differential parity, then compare the control, each port and both ports under balanced concurrent workloads.",
-      "next": "Measure worker balance and reconcile isolated learner timings. Keep production and its original qualification unchanged.",
+      "next": "Prioritize odds for release qualification after investigating the ROCm assertion. Keep the existing lane assignment. Combat fusion has no reliable incremental gain. Defer lower-return work.",
       "evidence": [
+        "docs/evidence/perf14.md",
+        "docs/evidence/perf14.json",
+        "docs/evidence/perf14-balance.md",
+        "docs/evidence/perf14-learner.md",
+        "experiments/silent_online/public_ppo/schema15/perf14_benchmark.py",
+        "experiments/silent_online/public_ppo/schema15/perf14_results.py",
         "experiments/silent_online/public_ppo/schema15/route_replay.py",
         "docs/evidence/perf13.md"
       ]

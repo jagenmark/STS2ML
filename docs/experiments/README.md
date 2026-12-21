@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### PERF-14 · Qualify public route odds and fused combat projection in isolation
-
-Which native changes save time on the last worker with all 24 lanes and the actual GPU learner?
-
-**Expected** — Check exact recorded and differential parity, then compare the control, each port and both ports under balanced concurrent workloads.
-
-**Next** — Measure worker balance and reconcile isolated learner timings. Keep production and its original qualification unchanged.
-
-Reviewed 2026-12-21 · [route_replay](../../experiments/silent_online/public_ppo/schema15/route_replay.py) · [perf13](../../docs/evidence/perf13.md)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -531,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### PERF-14 · Qualify public route odds and fused combat projection in isolation
+
+Which native changes save time on the last worker with all 24 lanes and the actual GPU learner?
+
+**Observed** — Seven 24-lane crossover blocks measured 2589 decisions/s for control, 2848 with native odds, 2612 with combat fusion and 2877 with both. Exact recorded replay and shadow checks passed. The separate 24-update stress test completed, but an earlier ROCm assertion remains unexplained. No deployment.
+
+**Expected** — Check exact recorded and differential parity, then compare the control, each port and both ports under balanced concurrent workloads.
+
+**Next** — Prioritize odds for release qualification after investigating the ROCm assertion. Keep the existing lane assignment. Combat fusion has no reliable incremental gain. Defer lower-return work.
+
+Reviewed 2026-12-21 · [perf14](../../docs/evidence/perf14.md) · [perf14](../../docs/evidence/perf14.json) · [perf14-balance](../../docs/evidence/perf14-balance.md) · [perf14-learner](../../docs/evidence/perf14-learner.md) · [perf14_benchmark](../../experiments/silent_online/public_ppo/schema15/perf14_benchmark.py) · [perf14_results](../../experiments/silent_online/public_ppo/schema15/perf14_results.py) · [route_replay](../../experiments/silent_online/public_ppo/schema15/route_replay.py) · [perf13](../../docs/evidence/perf13.md)
 
 ### PERF-13 · Measure Schema 15 production collection on the Ryzen 7 9800X3D
 

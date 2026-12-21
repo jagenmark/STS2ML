@@ -15,7 +15,7 @@
 
 [REG-10](schema14-hl-gauss.md) reduces the initial gradient through the old scalar by design. On identical frozen batches, compare a scalar control with reduced value weight to isolate the contribution of the distributional representation. Reject lower clipping at the cost of worse held-out return calibration.
 
-[PERF-13](evidence/perf13.md) found that fresh-only Schema 15 workers arrived last in three of four timed windows. Public route summaries entered Python on 252 of 273 sampled calls. Test the known-odds case in the existing route kernel before fusing combat projection. Compare exact ordered public output and replay, then remeasure which worker finishes last. The [measured ledger](evidence/perf13.json) leaves little current headroom in transport or the native solver.
+[PERF-14](evidence/perf14.md) traced the [PERF-13](evidence/perf13.md) route fallback to the missing-odds guard. In a full public shadow batch, 87.6% of known-odds calls reused every conditional suffix despite changing roots. Native odds raised measured training throughput 10.0%. The fresh-only groups finished last in six of seven controls and zero of seven route-only windows. Keep lane ownership fixed. The [paired measurements](evidence/perf14.json) leave the incremental benefit of combat fusion uncertain. Guard any release against the unresolved device assertion.
 
 [PERF-11 and PERF-12](perf11.md) found a 242 MiB GPU allocation reduction with no clear throughput gain. Cast reuse matched step gradients on CPU but needs GPU timing. Measure staged restore latency separately from the [PERF-10](perf10.md) backward costs and [PERF-09](perf09.md) dispatch counts.
 
