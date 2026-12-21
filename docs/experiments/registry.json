@@ -4,15 +4,20 @@
     {
       "id": "PERF-15",
       "title": "Measure redundant S15 collection work with native public odds",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-21",
       "why": "Which repeated public rows, feature construction and pre-attention computations still consume exposed time after the route optimization?",
-      "result": null,
+      "result": "Three quiet route-only controls measured 2761 decisions/s and a conditional 3483/s learner ceiling. Across 24251 same-lane pairs, 68.8% of gathered tokens and 88.3% of base rows repeated, with zero identical full boards. Above 64 rows both staging caches bypassed every deck pool. A bounded cache models a 1.51% training gain. Exact pinned replay passed. No deployment.",
       "expectation": "Compare consecutive within-lane public and packed inputs, count actual cache reuse and measure remaining CPU work under 24-lane learner overlap.",
-      "next": "Rank the recoverable work after accounting for existing caches, inference stalls, worker balance and learner overlap. No production changes.",
+      "next": "If continuing, test bounded per-lane deck-pool staging in isolation with exact differential replay and repeated interleaved controls. Preserve production flags and lane assignment.",
       "evidence": [
-        "docs/evidence/perf14.md",
-        "experiments/silent_online/public_ppo/schema15/route_odds.py"
+        "docs/evidence/perf15.md",
+        "docs/evidence/perf15.json",
+        "docs/evidence/perf15-stage.json",
+        "docs/evidence/perf15-hot.json",
+        "docs/evidence/perf15-actor.md",
+        "docs/evidence/perf15-actor.json",
+        "experiments/silent_online/public_ppo/schema15/perf15_report.py"
       ]
     },
     {

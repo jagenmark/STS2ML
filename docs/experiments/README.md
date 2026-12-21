@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### PERF-15 · Measure redundant S15 collection work with native public odds
-
-Which repeated public rows, feature construction and pre-attention computations still consume exposed time after the route optimization?
-
-**Expected** — Compare consecutive within-lane public and packed inputs, count actual cache reuse and measure remaining CPU work under 24-lane learner overlap.
-
-**Next** — Rank the recoverable work after accounting for existing caches, inference stalls, worker balance and learner overlap. No production changes.
-
-Reviewed 2026-12-21 · [perf14](../../docs/evidence/perf14.md) · [route_odds](../../experiments/silent_online/public_ppo/schema15/route_odds.py)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -531,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### PERF-15 · Measure redundant S15 collection work with native public odds
+
+Which repeated public rows, feature construction and pre-attention computations still consume exposed time after the route optimization?
+
+**Observed** — Three quiet route-only controls measured 2761 decisions/s and a conditional 3483/s learner ceiling. Across 24251 same-lane pairs, 68.8% of gathered tokens and 88.3% of base rows repeated, with zero identical full boards. Above 64 rows both staging caches bypassed every deck pool. A bounded cache models a 1.51% training gain. Exact pinned replay passed. No deployment.
+
+**Expected** — Compare consecutive within-lane public and packed inputs, count actual cache reuse and measure remaining CPU work under 24-lane learner overlap.
+
+**Next** — If continuing, test bounded per-lane deck-pool staging in isolation with exact differential replay and repeated interleaved controls. Preserve production flags and lane assignment.
+
+Reviewed 2026-12-21 · [perf15](../../docs/evidence/perf15.md) · [perf15](../../docs/evidence/perf15.json) · [perf15-stage](../../docs/evidence/perf15-stage.json) · [perf15-hot](../../docs/evidence/perf15-hot.json) · [perf15-actor](../../docs/evidence/perf15-actor.md) · [perf15-actor](../../docs/evidence/perf15-actor.json) · [perf15_report](../../experiments/silent_online/public_ppo/schema15/perf15_report.py)
 
 ### PERF-14 · Qualify public route odds and fused combat projection in isolation
 

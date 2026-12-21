@@ -1,0 +1,746 @@
+{
+  "preflight": [
+    [
+      16.526737213134766,
+      34.43342590332031,
+      20.79256820678711
+    ],
+    [
+      16.57038116455078,
+      34.44487380981445,
+      20.792491912841797
+    ],
+    [
+      16.564830780029297,
+      34.426212310791016,
+      20.792144775390625
+    ],
+    [
+      16.568077087402344,
+      34.442535400390625,
+      20.792247772216797
+    ]
+  ],
+  "seconds": 41.322694399859756,
+  "shard_bytes": 337877344,
+  "native": "cec653f3f5242350e0608e7c923ac2eda7612b086d19e4350e2c480016dda61a",
+  "fingerprint": "c664f9fe944d36843cf3e89a44267b8219c66951891dd127fb96f1dd8e5859e0",
+  "min_free_gib": [
+    10.760494232177734,
+    28.43465805053711,
+    20.776885986328125
+  ],
+  "metrics": {
+    "bank_empty": 47,
+    "gap_explore_rows": 24576
+  },
+  "workers": [
+    {
+      "totals": {
+        "cycles": 15796721510,
+        "scores": 10825,
+        "validate_cycles": 204815648,
+        "pack_cycles": 5963672333,
+        "prior_hit": 725766,
+        "prior_miss": 518519,
+        "validate_hit": 2033223,
+        "validate_miss": 576254,
+        "csr_hit": 374664,
+        "csr_miss": 204436,
+        "parts_hit": 375139,
+        "parts_miss": 203961,
+        "large_csr_cycles": 2143779915,
+        "large_parts_cycles": 2348414535,
+        "large_rows": 751941,
+        "large_roots": 7272,
+        "board_roots": 579100,
+        "board_rows": 3813917,
+        "csr_hit_rows": 2048523,
+        "parts_hit_rows": 2050807,
+        "large_pool_rows": 751941,
+        "large_pool_csr_cycles": 2143779915,
+        "large_pool_parts_cycles": 2348414535,
+        "cold_clock_cycles": 19638403,
+        "parts_cycles": 7823996497
+      },
+      "large": {
+        "deck_pool": {
+          "roots": 7272,
+          "rows": 751941,
+          "repeated": 667584
+        }
+      },
+      "wire": {
+        "deck": {
+          "definition": 7733,
+          "hit": 249607,
+          "inline": 8577
+        },
+        "relics": {
+          "definition": 4807,
+          "hit": 88786,
+          "inline": 2
+        },
+        "draw_pile": {
+          "definition": 530,
+          "hit": 82743,
+          "inline": 5286
+        },
+        "discard_pile": {
+          "hit": 61910,
+          "definition": 438,
+          "inline": 4908
+        },
+        "play_pile": {
+          "definition": 18,
+          "hit": 429,
+          "inline": 19
+        },
+        "exhaust_pile": {
+          "definition": 118,
+          "hit": 15499,
+          "inline": 1723
+        },
+        "public_combat_history": {
+          "definition": 2294,
+          "hit": 39638,
+          "inline": 4
+        }
+      },
+      "clone": {
+        "lookups": {},
+        "resets": {},
+        "times": {
+          "clone": {
+            "calls": 554550,
+            "bytes": 0,
+            "wall_ns": 796414900.0,
+            "cpu_ns": 796414900.0,
+            "raw_wall_ns": 851869900,
+            "raw_cpu_ns": 1221930292.3980074
+          }
+        },
+        "clock_wall_ns": 100.0,
+        "clock_cpu_ns": 593.425684891869
+      }
+    },
+    {
+      "totals": {
+        "cycles": 15945182771,
+        "scores": 10868,
+        "validate_cycles": 205042193,
+        "pack_cycles": 6022791161,
+        "prior_hit": 791052,
+        "prior_miss": 479551,
+        "validate_hit": 2085006,
+        "validate_miss": 576635,
+        "csr_hit": 387113,
+        "csr_miss": 204958,
+        "parts_hit": 387591,
+        "parts_miss": 204480,
+        "large_csr_cycles": 2119738101,
+        "large_parts_cycles": 2320869418,
+        "large_rows": 771155,
+        "large_roots": 7634,
+        "board_roots": 592071,
+        "board_rows": 3936435,
+        "csr_hit_rows": 2136626,
+        "parts_hit_rows": 2139138,
+        "large_pool_rows": 771155,
+        "large_pool_csr_cycles": 2119738101,
+        "large_pool_parts_cycles": 2320869418,
+        "cold_clock_cycles": 19860334,
+        "parts_cycles": 7858120700
+      },
+      "large": {
+        "deck_pool": {
+          "roots": 7634,
+          "rows": 771155,
+          "repeated": 688057
+        }
+      },
+      "wire": {
+        "deck": {
+          "definition": 12487,
+          "hit": 261726,
+          "inline": 5428
+        },
+        "relics": {
+          "definition": 4586,
+          "hit": 96847,
+          "inline": 1
+        },
+        "draw_pile": {
+          "definition": 729,
+          "hit": 86231,
+          "inline": 3988
+        },
+        "discard_pile": {
+          "hit": 65534,
+          "definition": 612,
+          "inline": 3377
+        },
+        "play_pile": {
+          "definition": 18,
+          "hit": 426,
+          "inline": 33
+        },
+        "exhaust_pile": {
+          "definition": 320,
+          "hit": 23226,
+          "inline": 1463
+        },
+        "public_combat_history": {
+          "definition": 2239,
+          "hit": 42673,
+          "inline": 4
+        }
+      },
+      "clone": {
+        "lookups": {},
+        "resets": {},
+        "times": {
+          "clone": {
+            "calls": 597654,
+            "bytes": 0,
+            "wall_ns": 868621500.0,
+            "cpu_ns": 868621500.0,
+            "raw_wall_ns": 928386900,
+            "raw_cpu_ns": 1327974011.6181314
+          }
+        },
+        "clock_wall_ns": 100.0,
+        "clock_cpu_ns": 600.7179332203513
+      }
+    },
+    {
+      "totals": {
+        "cycles": 15838198979,
+        "scores": 10880,
+        "validate_cycles": 203613843,
+        "pack_cycles": 5922408200,
+        "prior_hit": 768907,
+        "prior_miss": 512887,
+        "validate_hit": 2069206,
+        "validate_miss": 569484,
+        "csr_hit": 384544,
+        "csr_miss": 202438,
+        "parts_hit": 385014,
+        "parts_miss": 201968,
+        "large_csr_cycles": 2103982960,
+        "large_parts_cycles": 2300319629,
+        "large_rows": 752409,
+        "large_roots": 7338,
+        "board_roots": 586982,
+        "board_rows": 3893738,
+        "csr_hit_rows": 2129365,
+        "parts_hit_rows": 2131879,
+        "large_pool_rows": 752409,
+        "large_pool_csr_cycles": 2103982960,
+        "large_pool_parts_cycles": 2300319629,
+        "cold_clock_cycles": 19828795,
+        "parts_cycles": 7875421220
+      },
+      "large": {
+        "deck_pool": {
+          "roots": 7338,
+          "rows": 752409,
+          "repeated": 673168
+        }
+      },
+      "wire": {
+        "deck": {
+          "definition": 7232,
+          "hit": 261111,
+          "inline": 3951
+        },
+        "relics": {
+          "definition": 4217,
+          "hit": 92483,
+          "inline": 1
+        },
+        "draw_pile": {
+          "definition": 597,
+          "hit": 86011,
+          "inline": 4090
+        },
+        "discard_pile": {
+          "hit": 66467,
+          "definition": 459,
+          "inline": 3868
+        },
+        "play_pile": {
+          "hit": 424,
+          "definition": 18,
+          "inline": 39
+        },
+        "exhaust_pile": {
+          "definition": 377,
+          "hit": 21386,
+          "inline": 1448
+        },
+        "public_combat_history": {
+          "definition": 2104,
+          "hit": 38301,
+          "inline": 3
+        }
+      },
+      "clone": {
+        "lookups": {},
+        "resets": {},
+        "times": {
+          "clone": {
+            "calls": 581187,
+            "bytes": 0,
+            "wall_ns": 1290948700.0,
+            "cpu_ns": 1290948700.0,
+            "raw_wall_ns": 1349067400,
+            "raw_cpu_ns": 1717375653.1622717
+          }
+        },
+        "clock_wall_ns": 100.0,
+        "clock_cpu_ns": 605.6674728584247
+      }
+    },
+    {
+      "totals": {
+        "cycles": 15935632428,
+        "scores": 10748,
+        "validate_cycles": 210621187,
+        "pack_cycles": 5957686612,
+        "prior_hit": 788019,
+        "prior_miss": 491968,
+        "validate_hit": 2078562,
+        "validate_miss": 574947,
+        "csr_hit": 382686,
+        "csr_miss": 201870,
+        "parts_hit": 383181,
+        "parts_miss": 201375,
+        "large_csr_cycles": 2117540932,
+        "large_parts_cycles": 2394597912,
+        "large_rows": 800051,
+        "large_roots": 7666,
+        "board_roots": 584556,
+        "board_rows": 3902830,
+        "csr_hit_rows": 2104804,
+        "parts_hit_rows": 2107368,
+        "large_pool_rows": 800051,
+        "large_pool_csr_cycles": 2117540932,
+        "large_pool_parts_cycles": 2394597912,
+        "cold_clock_cycles": 19746787,
+        "parts_cycles": 7934647132
+      },
+      "large": {
+        "deck_pool": {
+          "roots": 7666,
+          "rows": 800051,
+          "repeated": 704436
+        }
+      },
+      "wire": {
+        "deck": {
+          "definition": 7292,
+          "hit": 269874,
+          "inline": 3904
+        },
+        "relics": {
+          "definition": 2872,
+          "hit": 100296
+        },
+        "draw_pile": {
+          "definition": 790,
+          "hit": 86173,
+          "inline": 3367
+        },
+        "discard_pile": {
+          "hit": 66024,
+          "definition": 504,
+          "inline": 3449
+        },
+        "play_pile": {
+          "definition": 11,
+          "hit": 472,
+          "inline": 30
+        },
+        "exhaust_pile": {
+          "definition": 348,
+          "hit": 19452,
+          "inline": 2850
+        },
+        "public_combat_history": {
+          "definition": 2140,
+          "hit": 40575
+        }
+      },
+      "clone": {
+        "lookups": {},
+        "resets": {},
+        "times": {
+          "clone": {
+            "calls": 596823,
+            "bytes": 0,
+            "wall_ns": 859122300.0,
+            "cpu_ns": 859122300.0,
+            "raw_wall_ns": 918804600,
+            "raw_cpu_ns": 1312349794.9052217
+          }
+        },
+        "clock_wall_ns": 100.0,
+        "clock_cpu_ns": 599.4528441403467
+      }
+    },
+    {
+      "totals": {
+        "cycles": 16167567725,
+        "scores": 10792,
+        "validate_cycles": 201349889,
+        "pack_cycles": 6098386808,
+        "prior_hit": 760574,
+        "prior_miss": 529387,
+        "validate_hit": 2085107,
+        "validate_miss": 568159,
+        "csr_hit": 384879,
+        "csr_miss": 203621,
+        "parts_hit": 385350,
+        "parts_miss": 203150,
+        "large_csr_cycles": 2233077781,
+        "large_parts_cycles": 2406367147,
+        "large_rows": 800361,
+        "large_roots": 7411,
+        "board_roots": 588500,
+        "board_rows": 3974645,
+        "csr_hit_rows": 2159148,
+        "parts_hit_rows": 2161605,
+        "large_pool_rows": 800361,
+        "large_pool_csr_cycles": 2233077781,
+        "large_pool_parts_cycles": 2406367147,
+        "cold_clock_cycles": 19601765,
+        "parts_cycles": 8030812044
+      },
+      "large": {
+        "deck_pool": {
+          "roots": 7411,
+          "rows": 800361,
+          "repeated": 715395
+        }
+      },
+      "wire": {
+        "deck": {
+          "definition": 7747,
+          "hit": 257849,
+          "inline": 6078
+        },
+        "relics": {
+          "definition": 2815,
+          "hit": 97522
+        },
+        "draw_pile": {
+          "definition": 971,
+          "hit": 82863,
+          "inline": 3798
+        },
+        "discard_pile": {
+          "hit": 66951,
+          "definition": 888,
+          "inline": 4278
+        },
+        "play_pile": {
+          "definition": 19,
+          "hit": 507,
+          "inline": 21
+        },
+        "exhaust_pile": {
+          "definition": 1141,
+          "hit": 20592,
+          "inline": 656
+        },
+        "public_combat_history": {
+          "definition": 2199,
+          "hit": 42886,
+          "inline": 2
+        }
+      },
+      "clone": {
+        "lookups": {},
+        "resets": {},
+        "times": {
+          "clone": {
+            "calls": 584950,
+            "bytes": 0,
+            "wall_ns": 865455400.0,
+            "cpu_ns": 865455400.0,
+            "raw_wall_ns": 923950400,
+            "raw_cpu_ns": 1294343167.12157
+          }
+        },
+        "clock_wall_ns": 100.0,
+        "clock_cpu_ns": 592.5053235162895
+      }
+    },
+    {
+      "totals": {
+        "cycles": 15313626149,
+        "scores": 10713,
+        "validate_cycles": 201114921,
+        "pack_cycles": 5818234631,
+        "prior_hit": 749230,
+        "prior_miss": 453791,
+        "validate_hit": 2017163,
+        "validate_miss": 589512,
+        "csr_hit": 364041,
+        "csr_miss": 208818,
+        "parts_hit": 364483,
+        "parts_miss": 208376,
+        "large_csr_cycles": 2017101343,
+        "large_parts_cycles": 2175547359,
+        "large_rows": 741329,
+        "large_roots": 7224,
+        "board_roots": 572859,
+        "board_rows": 3805348,
+        "csr_hit_rows": 2034139,
+        "parts_hit_rows": 2036284,
+        "large_pool_rows": 741329,
+        "large_pool_csr_cycles": 2017101343,
+        "large_pool_parts_cycles": 2175547359,
+        "cold_clock_cycles": 19473240,
+        "parts_cycles": 7508875627
+      },
+      "large": {
+        "deck_pool": {
+          "roots": 7224,
+          "rows": 741329,
+          "repeated": 643415
+        }
+      },
+      "wire": {
+        "deck": {
+          "definition": 8331,
+          "hit": 256674,
+          "inline": 4184
+        },
+        "relics": {
+          "definition": 3810,
+          "hit": 90733,
+          "inline": 2
+        },
+        "draw_pile": {
+          "definition": 503,
+          "hit": 85317,
+          "inline": 3128
+        },
+        "discard_pile": {
+          "hit": 65758,
+          "definition": 269,
+          "inline": 2427
+        },
+        "play_pile": {
+          "definition": 20,
+          "hit": 491,
+          "inline": 15
+        },
+        "exhaust_pile": {
+          "definition": 74,
+          "hit": 16585,
+          "inline": 1446
+        },
+        "public_combat_history": {
+          "definition": 2247,
+          "hit": 42459,
+          "inline": 3
+        }
+      },
+      "clone": {
+        "lookups": {},
+        "resets": {},
+        "times": {
+          "clone": {
+            "calls": 573271,
+            "bytes": 0,
+            "wall_ns": 817304900.0,
+            "cpu_ns": 817304900.0,
+            "raw_wall_ns": 874632000,
+            "raw_cpu_ns": 1279602918.9823825
+          }
+        },
+        "clock_wall_ns": 100.0,
+        "clock_cpu_ns": 699.8296053393777
+      }
+    },
+    {
+      "totals": {
+        "cycles": 16480193087,
+        "scores": 10796,
+        "validate_cycles": 209584967,
+        "pack_cycles": 6090768448,
+        "prior_hit": 778372,
+        "prior_miss": 549773,
+        "validate_hit": 2173327,
+        "validate_miss": 577172,
+        "csr_hit": 407198,
+        "csr_miss": 203977,
+        "parts_hit": 407656,
+        "parts_miss": 203519,
+        "large_csr_cycles": 2193074388,
+        "large_parts_cycles": 2457906195,
+        "large_rows": 812017,
+        "large_roots": 7838,
+        "board_roots": 611175,
+        "board_rows": 4005273,
+        "csr_hit_rows": 2189154,
+        "parts_hit_rows": 2191337,
+        "large_pool_rows": 812017,
+        "large_pool_csr_cycles": 2193074388,
+        "large_pool_parts_cycles": 2457906195,
+        "cold_clock_cycles": 19560996,
+        "parts_cycles": 8286511859
+      },
+      "large": {
+        "deck_pool": {
+          "roots": 7838,
+          "rows": 812017,
+          "repeated": 724920
+        }
+      },
+      "wire": {
+        "deck": {
+          "definition": 8309,
+          "hit": 269854,
+          "inline": 8166
+        },
+        "relics": {
+          "definition": 4119,
+          "hit": 109287
+        },
+        "draw_pile": {
+          "definition": 590,
+          "hit": 89075,
+          "inline": 4567
+        },
+        "discard_pile": {
+          "hit": 68601,
+          "definition": 492,
+          "inline": 4026
+        },
+        "play_pile": {
+          "definition": 18,
+          "hit": 440,
+          "inline": 15
+        },
+        "exhaust_pile": {
+          "definition": 165,
+          "hit": 20144,
+          "inline": 2295
+        },
+        "public_combat_history": {
+          "definition": 2232,
+          "hit": 43451,
+          "inline": 3
+        }
+      },
+      "clone": {
+        "lookups": {},
+        "resets": {},
+        "times": {
+          "clone": {
+            "calls": 616777,
+            "bytes": 0,
+            "wall_ns": 871867600.0,
+            "cpu_ns": 871867600.0,
+            "raw_wall_ns": 933545300,
+            "raw_cpu_ns": 1383761067.154525
+          }
+        },
+        "clock_wall_ns": 100.0,
+        "clock_cpu_ns": 820.7676485379767
+      }
+    },
+    {
+      "totals": {
+        "cycles": 16165031870,
+        "scores": 10725,
+        "validate_cycles": 199676612,
+        "pack_cycles": 6052486514,
+        "prior_hit": 754864,
+        "prior_miss": 520616,
+        "validate_hit": 2121977,
+        "validate_miss": 568272,
+        "csr_hit": 389616,
+        "csr_miss": 200544,
+        "parts_hit": 390026,
+        "parts_miss": 200134,
+        "large_csr_cycles": 2229595268,
+        "large_parts_cycles": 2413774717,
+        "large_rows": 782123,
+        "large_roots": 7592,
+        "board_roots": 590160,
+        "board_rows": 3897423,
+        "csr_hit_rows": 2119358,
+        "parts_hit_rows": 2121399,
+        "large_pool_rows": 782123,
+        "large_pool_csr_cycles": 2229595268,
+        "large_pool_parts_cycles": 2413774717,
+        "cold_clock_cycles": 19543177,
+        "parts_cycles": 8059728674
+      },
+      "large": {
+        "deck_pool": {
+          "roots": 7592,
+          "rows": 782123,
+          "repeated": 692088
+        }
+      },
+      "wire": {
+        "deck": {
+          "definition": 9461,
+          "hit": 266263,
+          "inline": 4811
+        },
+        "relics": {
+          "definition": 3090,
+          "hit": 101026,
+          "inline": 1
+        },
+        "draw_pile": {
+          "definition": 492,
+          "hit": 87528,
+          "inline": 4393
+        },
+        "discard_pile": {
+          "definition": 263,
+          "hit": 66594,
+          "inline": 3355
+        },
+        "play_pile": {
+          "definition": 15,
+          "hit": 486,
+          "inline": 16
+        },
+        "exhaust_pile": {
+          "hit": 18774,
+          "definition": 89,
+          "inline": 629
+        },
+        "public_combat_history": {
+          "definition": 2171,
+          "hit": 40130
+        }
+      },
+      "clone": {
+        "lookups": {},
+        "resets": {},
+        "times": {
+          "clone": {
+            "calls": 596382,
+            "bytes": 0,
+            "wall_ns": 1345211300.0,
+            "cpu_ns": 1323194328.1364439,
+            "raw_wall_ns": 1404849500,
+            "raw_cpu_ns": 1737553111.9199228
+          }
+        },
+        "clock_wall_ns": 100.0,
+        "clock_cpu_ns": 694.7875418498195
+      }
+    }
+  ]
+}

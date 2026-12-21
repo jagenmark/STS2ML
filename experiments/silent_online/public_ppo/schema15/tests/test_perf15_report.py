@@ -2,7 +2,15 @@
 
 import pytest
 
-from ..perf15_report import adjust_shares, exposure, other_cpu, stage, staging, wait_budget
+from ..perf15_report import (
+    adjust_shares,
+    exposure,
+    other_cpu,
+    reference_cost,
+    stage,
+    staging,
+    wait_budget,
+)
 from ..perf15_actor import MATRICES, PHASES, sizes
 
 
@@ -48,6 +56,8 @@ def test_actor_savings_capped_once_per_score_and_by_cpu():
 def test_cpu_samples_clipped_to_concurrent_window():
     trace = [{"clock": t, "processes": [dict(pid=3, cpu=t * 0.8)]} for t in (0, 5, 10)]
     assert other_cpu(trace, 4, 8) == pytest.approx(0.8)
+    assert other_cpu(trace, 4, 11) is None
+    assert other_cpu(trace[1:], 4, 8) is None
     trace[1]["processes"] = []
     assert other_cpu(trace, 4, 8) == 0
 
@@ -62,6 +72,17 @@ def test_no_actor_reweighting_for_identical_workload():
     shares, scale = adjust_shares(ledger, shapes)
     assert scale == pytest.approx(1)
     assert shares == pytest.approx(ledger["shares"])
+
+
+def test_wire_references_exclude_inline_rows_and_first_definitions():
+    worker = dict(
+        wire=dict(deck=dict(hit=3, definition=1, inline=5)),
+        clone=dict(times=dict(clone=dict(calls=4, cpu_ns=1000000000))),
+    )
+    assert reference_cost(worker) == 0.75
+    worker["wire"]["deck"]["hit"] = 4
+    with pytest.raises(ValueError):
+        reference_cost(worker)
 
 
 def test_native_savings_are_weighted_by_repeated_rows():

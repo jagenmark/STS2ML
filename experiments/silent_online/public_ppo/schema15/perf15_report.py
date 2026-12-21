@@ -42,6 +42,8 @@ def exposure(intervals, cuts):
 
 def other_cpu(trace, start, end):
     """Lower bound on competing Python CPU time from independent five-second samples."""
+    if len(trace) < 2 or trace[0]["clock"] > start or trace[-1]["clock"] < end:
+        return None
     spent = 0
     for a, b in zip(trace, trace[1:]):
         seconds = min(end, b["clock"]) - max(start, a["clock"])
@@ -322,7 +324,15 @@ def summarize_times(rows):
     return by_worker
 
 
-def candidates(windows, time, detail, keys, actor, observed, sections, native):
+def reference_cost(worker):
+    """Price only clones of repeated wire IDs. Assume equal cost per invocation."""
+    counts = sum((Counter(v) for v in worker["wire"].values()), Counter())
+    stats = worker["clone"]["times"]["clone"]
+    require(stats["calls"] == counts["hit"] + counts["definition"] > 0, "Unpaired clones")
+    return stats["cpu_ns"] * 1e-9 * counts["hit"] / stats["calls"]
+
+
+def candidates(windows, time, detail, keys, actor, observed, sections, native, shadow):
     """Single changes. Fractions below are sensitivity assumptions, never observed speedups."""
     out = {}
     budgets = {}
@@ -371,6 +381,14 @@ def candidates(windows, time, detail, keys, actor, observed, sections, native):
         )
         for name, (budget, factor) in b.items():
             budgets.setdefault(name, []).append((budget, budget * available, factor))
+
+        # A reference still produces an independent mutable result. Bound this
+        # scenario by the observed consumer, and never charge it to JSON decode.
+        consume = t["row_consume"]
+        refs = min(consume["cpu"], reference_cost(shadow[i]))
+        budgets.setdefault("reference_clones", []).append(
+            (refs, refs * consume["eligible"] / consume["cpu"], 0.50)
+        )
 
         for name, ratio in (
             ("large_pool", native["pool_repeat_fraction"]),
@@ -428,6 +446,11 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def evidence_digest(path):
+    """Hash tracked evidence with the same LF endings as the Git index."""
+    return sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def staging(source, dll):
     require(len(source["workers"]) == GROUPS and source["native"] == dll, "Unexpected stage run")
     total = combined(source["workers"], "totals")
@@ -466,7 +489,7 @@ def staging(source, dll):
     )
 
 
-def summarize(folder, build, evidence, repeat):
+def summarize(folder, build, evidence, repeat, stage_build):
     from . import perf15_cache, perf15_reuse
 
     ledger = read(evidence / "perf15-actor.json")
@@ -483,6 +506,16 @@ def summarize(folder, build, evidence, repeat):
     controls_run, control_data, clocks, new_learner = load_run(repeat, proof, expected=9)
     require(clocks["sha256"] == probes["sha256"], "Probe builds differ")
     require(clocks["first_batch_bytes"] == probes["first_batch_bytes"], "Different first payload")
+    common = list(zip(read(folder / "run.json")["updates"], read(repeat / "run.json")["updates"]))
+    cross_run = [
+        dict(
+            version=a["version"],
+            loss_delta=b["loss"] - a["loss"],
+            shard_bytes_delta=b["shard_bytes"] - a["shard_bytes"],
+            same_panel_counts=a["panel_choice_counts"] == b["panel_choice_counts"],
+        )
+        for a, b in common
+    ]
     for name, value in probes["sha256"].items():
         require(value == digest(build / "schema15" / name), "Probe changed")
     by_mode = {name: [r for r in intervals if r["mode"] == name] for name in data}
@@ -520,7 +553,10 @@ def summarize(folder, build, evidence, repeat):
     timed_groups, main = stages(timed)
     detailed_groups, detail = stages(details)
     reuse = perf15_reuse.aggregate(r["reuse"] for r in data["reuse"])
+    for metric in ("equal_boards", "scored_equal_boards"):
+        reuse["counts"].setdefault(metric, 0)
     sections = combined(data["reuse"], "sections")
+    sections.setdefault("all", 0)
     sections["decisions"] = reuse["counts"]["decisions"]
     actor = actor_report(ledger, data["reuse"], reuse)
     require(reuse["counts"]["decisions"] == len(data["reuse"]) * LOCAL // 8, "Unexpected sampling")
@@ -552,10 +588,28 @@ def summarize(folder, build, evidence, repeat):
             )
         )
     stage_run = read(evidence / "perf15-stage.json")
+    stage_parity = read(stage_build / "parity.json")
+    require(
+        stage_parity
+        == dict(
+            parity, replay=dict(parity["replay"], execution_fingerprint=stage_run["fingerprint"])
+        ),
+        "Instrumented stage replay changed",
+    )
+    hot = read(evidence / "perf15-hot.json")
+    require(hot["transcript_sha256"] == parity["replay"]["transcript_sha256"], "Hot replay")
     require(stage_run["shard_bytes"] == probes["first_batch_bytes"], "Different shadow payload")
     native = staging(stage_run, ledger["dll_sha256"])
     models = candidates(
-        basis, timed_groups, detailed_groups, group_cache, actor, timed, sections, native
+        basis,
+        timed_groups,
+        detailed_groups,
+        group_cache,
+        actor,
+        timed,
+        sections,
+        native,
+        stage_run["workers"],
     )
     for model in models.values():
         scale = fmean(r["c"] for r in previous) / fmean(r["c"] for r in basis)
@@ -564,6 +618,10 @@ def summarize(folder, build, evidence, repeat):
         probe=probes,
         repeat=clocks,
         repeat_intervals=controls_run,
+        stage_parity=stage_parity,
+        hot_sha256=evidence_digest(evidence / "perf15-hot.json"),
+        stage_sha256=evidence_digest(evidence / "perf15-stage.json"),
+        cross_run=cross_run,
         busy_workers=summarize_times(data["time"]),
         fingerprint=proof["execution_fingerprint"],
         parity=parity,
@@ -600,11 +658,12 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("build", type=Path)
     parser.add_argument("repeat", type=Path)
+    parser.add_argument("stage_build", type=Path)
     parser.add_argument("--evidence", type=Path, default=Path("docs/evidence"))
     args = parser.parse_args()
     print(
         json.dumps(
-            summarize(args.folder, args.build, args.evidence, args.repeat),
+            summarize(args.folder, args.build, args.evidence, args.repeat, args.stage_build),
             indent=2,
             allow_nan=False,
             sort_keys=True,

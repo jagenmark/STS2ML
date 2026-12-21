@@ -23,6 +23,9 @@ from .route_odds import RouteRows
 
 # All access occurs under the GIL inside a worker-local extension.
 COUNTERS = """
+// windows.h defines legacy pointer macros that collide with the route summary.
+#undef near
+#undef far
 using ClockWord = unsigned long long;
 static ClockWord meter[32]{};
 static ClockWord ticks() {
