@@ -793,7 +793,7 @@ def run(
                         break
                     if not pending and age < updates:
                         actor = snapshot(model, shape, version + 1)
-                        batch = groups.collect(version + 1, actor, PER_LANE, 2 * micro)
+                        batch = groups.collect(version + 1, actor, PER_LANE, 2 * micro, temperature)
                 else:
                     reason = "safety" if live and learner.version == 51 else "complete"
     except BaseException as exc:

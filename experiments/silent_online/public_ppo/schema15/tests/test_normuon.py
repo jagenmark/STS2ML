@@ -295,3 +295,34 @@ def test_decoupled_ppo_equivalence_and_diagnostics():
         temperature=0.5,
     )
     torch.testing.assert_close(ratio_t, torch.ones(2), atol=1e-6, rtol=1e-6)
+
+
+def test_overlap_runner_forwards_temperature_on_every_collect():
+    import ast
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[1] / "overlap_runner.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    calls = []
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "collect"
+        ):
+            calls.append(node)
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "submit"
+            and node.args
+            and isinstance(node.args[0], ast.Attribute)
+            and node.args[0].attr == "collect"
+        ):
+            calls.append(node)
+    assert len(calls) == 3, f"Expected 3 collect sites (initial, overlap, sync drain), got {len(calls)}"
+    for call in calls:
+        names = [a.id for a in call.args if isinstance(a, ast.Name)] + [
+            kw.arg for kw in call.keywords if kw.arg
+        ]
+        assert "temperature" in names, f"Missing temperature forwarding at line {call.lineno}"
