@@ -301,7 +301,8 @@ def test_credit_and_panel():
         [True, False, False],
         [1, 2],
     )
-    torch.testing.assert_close(t[:, 2:], torch.tensor([[5.0, 0.0], [6.0, 4.0]]))
+    torch.testing.assert_close(t[:, 2:4], torch.tensor([[5.0, 0.0], [6.0, 4.0]]))
+    torch.testing.assert_close(t[:, 4:], torch.tensor([[0.0, 2.0], [0.0, 3.0]]))
     with pytest.raises(ValueError):
         targets(
             predicted,

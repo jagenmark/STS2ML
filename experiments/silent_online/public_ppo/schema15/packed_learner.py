@@ -47,7 +47,7 @@ def targets(predictions, behavior, rewards, terminal, cuts, macro, successor):
         or behavior.shape != (n,)
     ):
         raise ValueError("Invalid trajectory or missing cut bootstrap")
-    _, v, c = predictions.cpu().numpy().T
+    start_logp, v, c = predictions.cpu().numpy().T
     combat = ~macro
     advantage, remaining = split_advantages(
         rewards,
@@ -60,28 +60,97 @@ def targets(predictions, behavior, rewards, terminal, cuts, macro, successor):
         c[:n],
         np.where(terminal, 0, c[successor]),
     )
-    arrays = np.stack((standardize(advantage, combat[:n]), v[:n] + advantage, remaining), 1)
+    arrays = np.stack(
+        (standardize(advantage, combat[:n]), v[:n] + advantage, remaining, start_logp[:n], v[:n]),
+        1,
+    )
     result = torch.cat((behavior[:, None], torch.from_numpy(arrays).to(predictions.device)), 1)
-    if not (torch.isfinite(predictions).all() & torch.isfinite(result).all()):
-        raise ValueError("Nonfinite target pass")
+    iw = (result[:, 4] - result[:, 0]).double().exp()
+    if not (
+        torch.isfinite(predictions).all()
+        & torch.isfinite(result).all()
+        & (result[:, 0] <= 1e-5).all()
+        & (result[:, 4] <= 1e-5).all()
+        & torch.isfinite(iw).all()
+        & (iw > 0).all()
+    ):
+        raise ValueError("Nonfinite target pass or invalid importance weights")
+    return result
+
+
+def importance_stats(start_logp, behavior, macro):
+    """Pre-step importance weight distribution, tails and relative ESS per domain."""
+    w = (start_logp.double() - behavior.double()).exp()
+    if not (torch.isfinite(w).all() and (w > 0).all()):
+        raise ValueError("Invalid importance weights")
+    result = {}
+    for name, mask in (("all", None), ("combat", ~macro), ("macro", macro)):
+        sub = w if mask is None else w[mask]
+        if not len(sub):
+            result[name] = None
+            continue
+        mean = sub.mean()
+        ess = (mean * mean / sub.square().mean()).item()
+        result[name] = dict(
+            count=int(len(sub)),
+            mean=mean.item(),
+            p99=torch.quantile(sub, 0.99).item(),
+            max=sub.max().item(),
+            ess=ess,
+            outside_20pct=float(((sub - 1).abs() > 0.2).double().mean().item()),
+        )
     return result
 
 
 def ppo_loss(critic, logits, distributions, macro, choices, labels, diagnostics=None, warmup=False):
-    behavior, adv, returns, remaining = labels.unbind(1)
+    if labels.size(1) == 6:
+        behavior, adv, returns, remaining, start_logp, start_v = labels.unbind(1)
+    elif labels.size(1) == 4:
+        behavior, adv, returns, remaining = labels.unbind(1)
+        start_logp, start_v = behavior, returns
+    else:
+        raise ValueError("Unexpected target columns")
     logs = logits.log_softmax(1)
+    chosen = logs.gather(1, choices[:, None]).squeeze(1)
     entropy = -(logs.exp() * logs.masked_fill(logits.isneginf(), 0)).sum(1)
-    log_ratio = logs.gather(1, choices[:, None]).squeeze(1) - behavior
+    # Hilton, Cobbe & Schulman (NeurIPS 2022): proximal ratio centered at frozen start_logp,
+    # importance weight applied to the full clipped surrogate after advantage standardization.
+    log_ratio = chosen - start_logp
     ratio = log_ratio.exp()
+    weight = (start_logp - behavior).exp()
+    w_adv = weight * adv
     if diagnostics is not None:
         with torch.no_grad():
-            kl = ratio - 1 - log_ratio
-            clipped = (ratio - 1).abs() > 0.2
-            values = torch.stack((torch.ones_like(kl), entropy, kl, clipped), 1)
+            choice = (logits.isfinite().sum(1) > 1).double()
+            delta = (chosen - behavior).double()
+            drift = log_ratio.double()
+            w64 = (start_logp - behavior).double().exp()
+            behavior_kl = delta.expm1() - delta
+            large = drift > 1
+            small = drift.masked_fill(large, 0)
+            start_kl = torch.where(
+                large, delta.exp() - w64 * (1 + drift), w64 * (small.expm1() - small)
+            )
+            prox_clipped = ((ratio - 1).abs() > 0.2).double()
+            beh_clipped = ((delta.exp() - 1).abs() > 0.2).double()
+            value_drift = (critic.expectation(distributions[0]).detach() - start_v).abs().double()
+            values = torch.stack(
+                (
+                    torch.ones_like(choice),
+                    choice,
+                    entropy.double() * choice,
+                    start_kl * choice,
+                    behavior_kl * choice,
+                    prox_clipped * choice,
+                    beh_clipped * choice,
+                    value_drift,
+                ),
+                1,
+            )
             total = values.sum(0)
-            domain = (values * macro[:, None]).sum(0)
+            domain = (values * macro[:, None].double()).sum(0)
             diagnostics.append(torch.stack((total, total - domain, domain)))
-    surrogate = torch.minimum(ratio * adv, ratio.clamp(0.8, 1.2) * adv)
+    surrogate = torch.minimum(ratio * w_adv, ratio.clamp(0.8, 1.2) * w_adv)
     y = critic.labels(torch.cat((returns, remaining)))
     main, cont = (-(y * torch.cat(distributions).log_softmax(1)).sum(1)).chunk(2)
     if warmup:
@@ -198,15 +267,28 @@ class Learner:
             loss=torch.stack(self.losses).mean().item(),
             gradient_norm_max=torch.stack(self.norms).max().item(),
         )
-        for prefix, (count, ent, kl, clipped) in zip(
+        for prefix, (
+            rows,
+            choices,
+            ent,
+            start_kl,
+            beh_kl,
+            prox_clip,
+            beh_clip,
+            v_drift,
+        ) in zip(
             ("", "combat_", "macro_"), torch.stack(self.diagnostics).sum(0).tolist(), strict=True
         ):
             for key, value in (
                 ("entropy", ent),
-                ("approximate_kl", kl),
-                ("clip_fraction", clipped),
+                ("approximate_kl", start_kl),
+                ("sampled_start_kl", start_kl),
+                ("sampled_behavior_kl", beh_kl),
+                ("clip_fraction", prox_clip),
+                ("behavior_clip_fraction", beh_clip),
             ):
-                result[prefix + key] = value / count if count else None
+                result[prefix + key] = value / choices if choices else None
+            result[prefix + "value_drift"] = v_drift / rows if rows else None
         return result
 
     def end_update(self):
@@ -303,4 +385,40 @@ class FixedPanel:
                 self.counts
             )
             result[key] = dict(combat=means[0], macro=means[1], combined=overall)
+        p_beh = self.behavior.exp()
+        p_str = self.start.exp()
+        p_now = now.exp()
+        tv_bs = 0.5 * (p_beh - p_str).abs().sum(1)
+        tv_sn = 0.5 * (p_str - p_now).abs().sum(1)
+        tv_bn = 0.5 * (p_beh - p_now).abs().sum(1)
+        retraced = 0.5 * (tv_bs + tv_sn - tv_bn)
+        total_n = sum(self.counts)
+        for key, vec in (
+            ("tv_behavior", tv_bn),
+            ("tv_start", tv_sn),
+            ("retraced_tv", retraced),
+        ):
+            means = [
+                vec[self.public.macro == bool(i)].mean().item() if n else None
+                for i, n in enumerate(self.counts)
+            ]
+            overall = sum((v or 0.0) * n for v, n in zip(means, self.counts, strict=True)) / total_n
+            result[key] = dict(combat=means[0], macro=means[1], combined=overall)
+        shares = []
+        num_all = den_all = 0.0
+        for i, n in enumerate(self.counts):
+            if not n:
+                shares.append(None)
+                continue
+            mask = self.public.macro == bool(i)
+            num = retraced[mask].mean().item() * n
+            den = tv_bs[mask].mean().item() * n
+            num_all += num
+            den_all += den
+            shares.append(num / den if den > 1e-12 else None)
+        result["retraced_share"] = dict(
+            combat=shares[0],
+            macro=shares[1],
+            combined=num_all / den_all if den_all > 1e-12 else None,
+        )
         return result

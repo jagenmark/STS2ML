@@ -75,6 +75,7 @@ class Segment:
             ffn=768,
             optimizer=optimizer,
             normuon_lr=normuon_lr if optimizer == "normuon" else None,
+            ppo_reference="start",
             student_sha256=SHA256,
             warmups=2,
             manifest=manifest_hash(),

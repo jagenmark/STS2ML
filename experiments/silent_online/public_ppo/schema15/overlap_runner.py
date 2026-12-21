@@ -428,7 +428,7 @@ def successors(terminal, count):
 
 def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
     import torch
-    from .packed_learner import targets, target_pass
+    from .packed_learner import importance_stats, targets, target_pass
     from .gpu_benchmark import storage_bytes
 
     start = perf_counter()
@@ -479,15 +479,17 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
     if len(predicted) != n + np.count_nonzero(cuts & ~terminal):
         raise ValueError("Missing or extra cut predictions")
     behavior = torch.from_numpy(batch.join("logp")).to(device)
+    macro_all = torch.cat(macro)
     labels = targets(
         predicted,
         behavior,
         batch.join("reward"),
         terminal,
         cuts,
-        torch.cat(macro).cpu().numpy(),
+        macro_all.cpu().numpy(),
         successor,
     )
+    iw_stats = importance_stats(predicted[:n, 0], behavior, macro_all[:n])
     staging = perf_counter() - start
     training = [replace(b, targets=t) for b, t in zip(training, labels.split(micro), strict=True)]
     rng = random.Random(15 + version)
@@ -552,6 +554,8 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
         panel=scores,
         panel_bytes=storage_bytes(fixed),
         sampled_start_log_ratio=float((predicted[:n, 0] - behavior).mean()),
+        ppo_reference="start",
+        importance_weights=iw_stats,
         aux=stats,
         lr=learner.optimizer.param_groups[0]["lr"],
         stage_and_target_s=staging,

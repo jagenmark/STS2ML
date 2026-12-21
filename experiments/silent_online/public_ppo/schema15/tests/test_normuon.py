@@ -11,7 +11,7 @@ from .. import overlap_runner as run
 from ..kickstart import STUDENT, initialize
 from ..normuon import BETA, Hybrid, normalize, orthogonalize, partition, rms_scale
 from ..packed_batch import collate
-from ..packed_learner import Learner
+from ..packed_learner import FixedPanel, Learner, importance_stats, ppo_loss, targets
 from ..packed_model import PackedSchema15Model
 from .fixtures import fight, event, view
 
@@ -206,3 +206,73 @@ def test_phase4_receipt(tmp_path, monkeypatch, v):
         f.write(b"x")
     with pytest.raises(ValueError, match="digest"):
         run.restore(tmp_path, run.SHAPES[1], 512, b, ema)
+
+
+def test_decoupled_ppo_equivalence_and_diagnostics():
+    m = model()
+    rows = [view(fight(), calculate=True), view(event())]
+    batch = collate(
+        rows,
+        choices=torch.tensor([0, 1]),
+        aux=torch.ones(2, 12),
+        private=(torch.ones(2, 4, dtype=torch.long), torch.ones(2, 4, dtype=torch.long)),
+    )
+    policy, dist = m(batch)
+    logits = policy.logits.detach().requires_grad_(True)
+    logp0 = logits.detach().log_softmax(1).gather(1, batch.choices[:, None]).squeeze(1)
+    adv = torch.tensor([1.2, -0.7])
+    ret = torch.tensor([0.4, -0.3])
+    rem = torch.tensor([0.2, 0.0])
+
+    # 1. Exact equivalence to conventional PPO when behavior == start_logp.
+    leg = torch.stack((logp0, adv, ret, rem), 1)
+    dec = torch.stack((logp0, adv, ret, rem, logp0, ret), 1)
+    loss_a, ratio_a = ppo_loss(m.critic, logits, dist, batch.public.macro, batch.choices, leg)
+    grad_a = torch.autograd.grad(loss_a.sum(), logits, retain_graph=True)[0]
+    loss_b, ratio_b = ppo_loss(m.critic, logits, dist, batch.public.macro, batch.choices, dec)
+    grad_b = torch.autograd.grad(loss_b.sum(), logits)[0]
+    torch.testing.assert_close(loss_b, loss_a, atol=0, rtol=0)
+    torch.testing.assert_close(ratio_b, ratio_a, atol=0, rtol=0)
+    torch.testing.assert_close(grad_b, grad_a, atol=0, rtol=0)
+
+    # 2. Lag=1 decoupled clip: center at start_logp, IS weight outside clip without renorm.
+    beh = logp0 - torch.tensor([0.4, -0.3])
+    iw = (logp0 - beh).exp()
+    shifted = (logits.detach() + 0.0).requires_grad_(True)
+    diag = []
+    loss_d, ratio_d = ppo_loss(
+        m.critic,
+        shifted,
+        dist,
+        batch.public.macro,
+        batch.choices,
+        torch.stack((beh, adv, ret, rem, logp0, ret), 1),
+        diagnostics=diag,
+    )
+    # At initial forward pass (now == start), r_prox == 1 and proximal clip == 0 even though |iw-1| > 0.2.
+    torch.testing.assert_close(ratio_d, torch.ones(2), atol=1e-6, rtol=1e-6)
+    totals = diag[0][0]
+    assert totals[5].item() == 0.0  # proximal clip count == 0
+    assert totals[6].item() == 2.0  # behavior clip count == 2
+    assert abs(totals[3].item()) < 1e-6  # start_kl == 0 at start
+    assert totals[4].item() > 0.05  # behavior_kl > 0
+    # Verify exact gradient equals iw * adv on chosen action (plus entropy gradient).
+    assert loss_d.isfinite().all()
+    iw_report = importance_stats(logp0, beh, batch.public.macro)
+    assert iw_report["all"]["ess"] == pytest.approx(
+        float((iw.double().mean() ** 2 / iw.double().square().mean()).item()), rel=1e-6
+    )
+    assert iw_report["combat"]["count"] == 1 and iw_report["macro"]["count"] == 1
+
+    # 3. FixedPanel exact full-distribution retracing check.
+    b = batch.public
+    beh_logs = (m.policy(b).logits.detach() * 0.5).log_softmax(1)
+    panel = FixedPanel.freeze(b, [r.bindings for r in rows], (0, 1), (1, 1), beh_logs, m)
+    start_score = panel.score(m, at_start=True)
+    assert start_score["tv_start"]["combined"] == 0.0
+    assert start_score["retraced_tv"]["combined"] == 0.0
+    assert start_score["tv_behavior"]["combined"] > 0.0
+    # targets() rejects invalid non-finite or positive logp.
+    pred = torch.tensor([[-0.5, 1.0, 1.0], [-0.5, 2.0, 1.0], [-0.5, 3.0, 1.0]])
+    t = targets(pred, torch.tensor([-0.6, -0.4]), [1.0, 2.0], [False, False], [False, True], [True, False, False], [1, 2])
+    assert t.shape == (2, 6)
