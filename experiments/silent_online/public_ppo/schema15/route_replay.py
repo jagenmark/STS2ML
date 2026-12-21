@@ -11,6 +11,7 @@ import numpy as np
 from schema14_collect import _sample
 from schema14_env import _canonical, _codec
 from . import coverage_gate, kickstart, routes
+from . import overlap_collect
 from .accelerated import FastRows, kernels
 from .calc import Facts
 from .fast_search import Native
@@ -18,14 +19,14 @@ from .manifest import execution_fingerprint
 from .native_actor import NativeActor, Staged
 from .overlap_collect import project_student, student_event
 from .trace import SEEDS
+from .route_odds import RouteRows
 
 
 def check_fields(expected, actual, location):
-    # Insertion order within a dict is internal. Compare projected feature order below.
     if tuple(expected) != tuple(actual):
         raise ValueError(f"Different route order at {location}")
     for root, values in expected.items():
-        if values.keys() != actual[root].keys():
+        if tuple(values) != tuple(actual[root]):
             raise ValueError(f"Different route fields at {location}, {root}")
         for field, a in values.items():
             b = actual[root][field]
@@ -42,12 +43,13 @@ class Reference(FastRows):
         return routes.summaries(self.graph, roots, memory)
 
 
-class Checked(FastRows):
+class Checked(RouteRows):
     def summaries(self, roots, memory):
         expected = routes.summaries(self.graph, roots, memory)
+        previous = self.topology
         with (
             patch.object(routes, "summaries", wraps=routes.summaries) as fallback,
-            patch.object(self.native, "routes", wraps=self.native.routes) as kernel,
+            patch.object(self.native, "route_odds", wraps=self.native.route_odds) as kernel,
         ):
             actual = super().summaries(roots, memory)
         check_fields(expected, actual, self.location)
@@ -57,6 +59,10 @@ class Checked(FastRows):
             if fallback.called or not kernel.called:
                 raise ValueError(f"Known odds bypassed the native path at {self.location}")
             self.route_counts["known_odds"] += 1
+            self.route_counts["topology_reused"] += int(previous is self.topology)
+            self.route_counts["suffix_hits"] += self.route_hits
+            self.route_counts["suffix_misses"] += self.route_misses
+            self.route_counts["fully_reused"] += int(self.route_misses == 0)
         self.route_counts["nodes"] += len(self.graph)
         self.route_counts["roots"] += len(roots)
         self.route_counts["fields"] += sum(map(len, actual.values()))
@@ -93,7 +99,7 @@ def actor_from_student():
     return NativeActor(snapshot(model, SHAPES[1], 0))
 
 
-def replay():
+def replay(combat=False):
     """Teacher picks advance the trace. Matched independent PCG64 draws test the policy."""
     rows = coverage_gate.panel()
     actor = actor_from_student()
@@ -102,6 +108,8 @@ def replay():
     counts = Counter()
     calls = []
     transcript = sha256()
+    if combat:
+        from .combat_projection import project as fused
     for lane, seed in enumerate(SEEDS):
         history = routes.RouteHistory()
         caches = Reference(_codec().json.encode), Checked(_codec().json.encode)
@@ -128,14 +136,16 @@ def replay():
             view = student_event(row["state"]) if phase == "event_choice" else row["state"]
             pair = []
             for cache, rng in zip(caches, rngs, strict=True):
-                decision = project_student(
-                    view,
-                    row["actions"],
-                    selection_source=row["source"],
-                    calculate=True,
-                    facts=facts,
-                    cache=cache,
-                )
+                project = fused if combat and cache is caches[1] else overlap_collect.project
+                with patch.object(overlap_collect, "project", project):
+                    decision = project_student(
+                        view,
+                        row["actions"],
+                        selection_source=row["source"],
+                        calculate=True,
+                        facts=facts,
+                        cache=cache,
+                    )
                 if any(a is not b for a, b in zip(decision.bindings, row["actions"], strict=True)):
                     raise ValueError(f"Binding identity changed at {location}")
                 packed = Staged.accelerated(decision, cache)
@@ -174,6 +184,7 @@ def replay():
         raise ValueError(f"Incomplete public map coverage {counts}")
     return dict(
         corpus=coverage_gate.CORPUS,
+        combat=combat,
         student=kickstart.SHA256,
         execution_fingerprint=execution_fingerprint(),
         seeds=SEEDS,
@@ -184,4 +195,8 @@ def replay():
 
 
 if __name__ == "__main__":
-    print(json.dumps(replay(), indent=2))
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--combat", action="store_true")
+    print(json.dumps(replay(parser.parse_args().combat), indent=2))
