@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### PERF-15 · Measure redundant S15 collection work with native public odds
+
+Which repeated public rows, feature construction and pre-attention computations still consume exposed time after the route optimization?
+
+**Expected** — Compare consecutive within-lane public and packed inputs, count actual cache reuse and measure remaining CPU work under 24-lane learner overlap.
+
+**Next** — Rank the recoverable work after accounting for existing caches, inference stalls, worker balance and learner overlap. No production changes.
+
+Reviewed 2026-12-21 · [perf14](../../docs/evidence/perf14.md) · [route_odds](../../experiments/silent_online/public_ppo/schema15/route_odds.py)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?

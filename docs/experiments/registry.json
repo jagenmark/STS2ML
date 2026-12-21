@@ -2,6 +2,20 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "PERF-15",
+      "title": "Measure redundant S15 collection work with native public odds",
+      "status": "active",
+      "updated": "2026-12-21",
+      "why": "Which repeated public rows, feature construction and pre-attention computations still consume exposed time after the route optimization?",
+      "result": null,
+      "expectation": "Compare consecutive within-lane public and packed inputs, count actual cache reuse and measure remaining CPU work under 24-lane learner overlap.",
+      "next": "Rank the recoverable work after accounting for existing caches, inference stalls, worker balance and learner overlap. No production changes.",
+      "evidence": [
+        "docs/evidence/perf14.md",
+        "experiments/silent_online/public_ppo/schema15/route_odds.py"
+      ]
+    },
+    {
       "id": "PERF-14",
       "title": "Qualify public route odds and fused combat projection in isolation",
       "status": "closed",
