@@ -72,6 +72,6 @@ Legacy Schema 11–13, PIMC, and `sts2rl` test suites remain runnable offline; s
 
 1. **Single GPU job:** Never run two GPU training or GPU evaluation jobs simultaneously (the RX 9070 XT runs the live learner).
 2. **Graceful stops only:** Always pause or stop active Schema 14 training by creating `artifacts/public-ppo-schema14-v114-main/STOP`, never by hard-killing the supervisor unless hung.
-3. **No unrequested pushes:** Commit locally on `main`; never run `git push` unless explicitly asked by the user.
+3. **Automatic pushes to main:** Agents may push verified commits from local `main` to `origin/main` without asking the user. Fetch first, review all outgoing commits, and use only a fast-forward push (`git push --no-follow-tags origin refs/heads/main:refs/heads/main`). If the branches diverge, stop and report the conflict. Never force-push. Other branches, tags, and remotes require explicit user approval.
 4. **Windows NTFS junctions:** Runtime directories under `artifacts/` contain junctions pointing into `artifacts/tools/` and `artifacts/upstreams/sts2-cli/`. Never recursively delete directories with tools that follow junctions; remove reparse points without descending into them.
 5. **Storage & experiment closeout:** Reserve at least **10 GiB** free on the training volume and follow [windows-workstation.md](docs/windows-workstation.md#experiment-closeout) before/after storage-heavy runs. Check concurrent timing windows before heavy CPU tests, compression, or bulk file operations.
