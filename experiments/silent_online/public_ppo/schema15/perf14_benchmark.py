@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 from contextlib import ExitStack
+from functools import partial
 import json
 import os
 from time import perf_counter_ns as now
@@ -22,7 +23,9 @@ from .s15_main import exclusive
 # Williams square twice, then separate lane and learner probes with ABBA order.
 ARMS = "ABDCBCADCDBADACB"
 SCHEDULE = "SAAA" + ARMS * 2 + "ADDA"
-PROBE = len(SCHEDULE) - 4
+# Flip the combat factor at every timed position. Also check the first
+# generation after both warmups, when the practice bank has filled.
+CONFIRM = "SASA" + ARMS.translate(str.maketrans("ABCD", "CDAB")) + "DAAD"
 
 
 def append(path, record):
@@ -35,7 +38,7 @@ class SwitchRows(RouteRows):
 
 
 class Shadow:
-    """Compare every projection on generation 0 without a second simulator step or RNG draw."""
+    """Compare both projections without a second simulator step or RNG draw."""
 
     def __init__(self, stack):
         counts = self.counts = Counter()
@@ -134,7 +137,7 @@ def lane_probes(stack):
     return clock
 
 
-def worker(conn, cancel, folder, group, shape, streams):
+def worker(conn, cancel, folder, group, shape, streams, *, schedule):
     with ExitStack() as stack:
         replace(stack, oc, "FastRows", SwitchRows)
         hooks = stack.enter_context(ExitStack())
@@ -147,13 +150,13 @@ def worker(conn, cancel, folder, group, shape, streams):
             if isinstance(job, tuple) and len(job) == 6:
                 hooks.close()
                 generation = job[1]
-                arm = SCHEDULE[generation]
+                arm = schedule[generation]
                 SwitchRows.summaries = RouteRows.summaries if arm in "BD" else FastRows.summaries
                 oc.project = combat_projection.project if arm in "CD" else projection.project
                 if arm == "S":
                     shadow = Shadow(hooks)
                     oc.project = shadow.project
-                if generation >= PROBE:
+                if generation >= len(schedule) - 4:
                     clock = lane_probes(hooks)
             return job
 
@@ -174,7 +177,7 @@ def worker(conn, cancel, folder, group, shape, streams):
         oc.worker(Overlay(conn, recv=receive, send=send), cancel, folder, group, shape, streams)
 
 
-def coordinator(stack, folder):
+def coordinator(stack, folder, schedule):
     original_collect = runner.Groups.collect
     original_receive = runner.Groups.receive
     arrivals = {}
@@ -205,7 +208,7 @@ def coordinator(stack, folder):
             folder / "coordinator.jsonl",
             dict(
                 generation=generation,
-                arm=SCHEDULE[generation],
+                arm=schedule[generation],
                 start_ns=start,
                 end_ns=now(),
                 receipts=arrivals,
@@ -218,23 +221,48 @@ def coordinator(stack, folder):
     replace(stack, runner.Groups, "receive", receive)
 
 
-def learner_probes(stack, folder):
-    import torch
-    from . import packed_learner
+def learner_probes(stack, folder, probe):
+    import numpy as np
+    from . import packed_batch, packed_learner
+
+    transfer = packed_batch.PackedBatch.to
+    counts = Counter()
+
+    def checked_transfer(batch, device):
+        public = batch.public
+        tables = (
+            (public.sparse.offsets, public.sparse.values.numel()),
+            (public.memory.offsets, public.memory.total),
+        )
+        for tensor, expected in tables:
+            offsets = tensor.numpy()
+            if offsets[0] != 0 or offsets[-1] != expected or np.any(offsets[1:] < offsets[:-1]):
+                raise ValueError("Invalid host offsets before learner transfer")
+        counts["checked"] += 1
+        result = transfer(batch, device)
+        if counts["audit_device"]:
+            for (cpu, _), gpu in zip(
+                tables, (result.public.sparse.offsets, result.public.memory.offsets), strict=True
+            ):
+                if not np.array_equal(cpu.numpy(), gpu.cpu().numpy()):
+                    raise ValueError("Device offset mismatch")
+            counts["device"] += 1
+        return result
+
+    replace(stack, packed_batch.PackedBatch, "to", checked_transfer)
 
     original = runner.update
 
     def update(batch, learner, *args, **kwargs):
         version = learner.version + 1
-        if version < PROBE:
+        if version < probe:
             return original(batch, learner, *args, **kwargs)
-        # Timestamp boundaries in the existing stream. No extra synchronization.
+        # Host clocks only. Check device copies separately on the final drain.
+        counts["audit_device"] = int(version == probe + 4)
         samples = []
 
         def mark(section):
-            event = torch.cuda.Event(enable_timing=True)
-            event.record()
-            samples.append((section, now(), event))
+            samples.append((section, now()))
 
         with ExitStack() as hooks:
 
@@ -257,17 +285,16 @@ def learner_probes(stack, folder):
             mark("panel")
             row = original(batch, learner, *args, **kwargs)
         host = Counter()
-        stream = Counter()
-        for (section, ts, event), (_, ts2, event2) in zip(samples, samples[1:]):
+        for (section, ts), (_, ts2) in zip(samples, samples[1:]):
             host[section] += (ts2 - ts) * 1e-9
-            stream[section] += event.elapsed_time(event2) * 1e-3
-        append(folder / "learner.jsonl", dict(version=version, host_s=host, stream_s=stream))
+        append(folder / "learner.jsonl", dict(version=version, host_s=host, transfers=counts))
         return row
 
     replace(stack, runner, "update", update)
 
 
-def launch(name):
+def launch(name, confirm=False):
+    schedule = CONFIRM if confirm else SCHEDULE
     if HERE.resolve().parent.parent != runner.ROOT.resolve() or not hasattr(
         kernels(), "combat_project"
     ):
@@ -278,9 +305,9 @@ def launch(name):
             raise RuntimeError("Live learner active or intentionally paused")
         preflight = runner.restart_gate()
         replace(stack, runner, "LIVE", folder)
-        replace(stack, runner, "worker", worker)
-        coordinator(stack, folder)
-        learner_probes(stack, folder)
+        replace(stack, runner, "worker", partial(worker, schedule=schedule))
+        coordinator(stack, folder, schedule)
+        learner_probes(stack, folder, len(schedule) - 4)
         with patch.dict(
             os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", S15_PROFILE_GROUPS="0"
         ):
@@ -288,7 +315,7 @@ def launch(name):
                 folder,
                 runner.SHAPES[1],
                 512,
-                len(SCHEDULE),
+                len(schedule),
                 preflight=preflight,
                 optimizer="normuon",
                 normuon_lr=5e-5,
@@ -300,4 +327,6 @@ def launch(name):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name")
-    launch(parser.parse_args().name)
+    parser.add_argument("--confirm", action="store_true")
+    args = parser.parse_args()
+    launch(args.name, args.confirm)

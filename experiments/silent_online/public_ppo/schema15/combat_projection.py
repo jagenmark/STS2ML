@@ -74,6 +74,7 @@ def project(
     if (
         not isinstance(cache, FastRows)
         or type(state) is not dict
+        or type(state.get("player")) is not dict
         or state.get("decision") != "combat_play"
         or state.get("combat_state")
         or state.get("known_draw")

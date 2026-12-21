@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 import shutil
 import sys
+from types import MappingProxyType
 from unittest.mock import patch
 
 import pytest
@@ -131,6 +132,38 @@ def test_custom_hooks_and_nested_dispatch(paths):
             assert current.get() is outer
     finally:
         current.reset(token)
+
+
+def test_non_dict_player_uses_generic_projection(paths):
+    state = fight()
+    actions = commands(state)
+    state["player"] = MappingProxyType(state["player"])
+    with patch.object(kernels(), "combat_project", side_effect=AssertionError):
+        baseline, candidate = [fn(state, actions, cache=cache) for fn, cache in paths]
+    assert baseline == candidate
+
+
+def test_inventory_rebases_when_an_inactive_enemy_is_added(paths):
+    state = fight()
+    original = compare(paths, state)
+    # Preserve both target addresses but shift the inventory offset by one.
+    state["enemies"].append(dict(state["enemies"][0], hp=0, index=30))
+    shifted = compare(paths, state)
+    assert len(shifted.board) == len(original.board) + 1
+    assert compare(paths, fight()) == original
+
+
+def test_context_cache_invalidations(paths):
+    state = fight()
+    initial = compare(paths, state)
+    state["energy"] = 0
+    state["play_pile"] = []
+    assert compare(paths, state).board[0].fields["play_pile_count"] == 0
+    state.update(play_pile_count=1, play_pile=[state["draw_pile"][0]])
+    assert compare(paths, state).board[0].fields["play_pile_count"] == 1
+    state["context"]["boss"]["id"] = "QUEEN_BOSS"
+    compare(paths, state)
+    assert compare(paths, fight()) == initial
 
 
 @pytest.mark.parametrize(

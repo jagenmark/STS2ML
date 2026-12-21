@@ -92,7 +92,8 @@ void enemies(Obj fast, Obj state, Obj spec, Obj records, Obj encode, Obj board, 
             save(records,key,made);
             row = made;
         }
-        Ref live(ATTR(row,live)), pairs(ATTR(live.x,pairs));
+        // The index resolver can re-enter Python before the board owns this row.
+        Ref owner(Py_NewRef(row)), live(ATTR(row,live)), pairs(ATTR(live.x,pairs));
         bool seen = false;
         for (Py_ssize_t j=0; j<size(pairs); ++j) {
             Obj pair = at(pairs,j);

@@ -140,3 +140,31 @@ def test_bad_public_edges_rejected(fast, target):
         routes.summaries(fast.graph, roots, routes.Memory())
     with pytest.raises(ValueError):
         fast.summaries(roots, routes.Memory())
+
+
+def test_memo_limit_preserves_iterator_and_unknown_roots(fast, monkeypatch):
+    fast.graph = {(1, 0): ("Unknown", [(2, 0)]), (2, 0): ("Boss", [])}
+    roots = [(2, 0), (1, 0), (9, 0)]
+    expected = routes.summaries(fast.graph, roots, routes.Memory())
+    monkeypatch.setattr(fast.native, "route_odds", lambda *args: None)
+    assert fast.summaries(iter(roots), routes.Memory()) == expected
+
+
+def test_invalid_fire_does_not_alias_true(fast):
+    fast.graph = {(1, 0): ("Boss", [])}
+    for fn in (fast.summaries, lambda r, m: routes.summaries(fast.graph, r, m)):
+        with pytest.raises(KeyError):
+            fn([(1, 0)], routes.Memory(fire=2))
+
+
+def test_incremental_reuse_and_in_place_topology_change(fast):
+    edges = [(2, 0)]
+    fast.graph = {(1, 0): ("Unknown", edges), (2, 0): ("Boss", []), (2, 1): ("Boss", [])}
+    compare(fast, [(1, 0)], routes.Memory())
+    plan = fast.topology
+    after = routes.Memory().advance("Unknown", "Event")
+    compare(fast, [(2, 0)], after)
+    assert fast.topology is plan and fast.route_misses == 0
+    edges.append((2, 1))
+    compare(fast, [(1, 0)], routes.Memory())
+    assert fast.topology is not plan and fast.route_misses > 0

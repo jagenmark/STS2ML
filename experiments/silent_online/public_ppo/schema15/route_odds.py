@@ -85,6 +85,7 @@ class RouteRows(FastRows):
             return super().summaries(roots, memory)
         if (
             type(memory) is not routes.Memory
+            or (memory.fire is not None and type(memory.fire) is not bool)
             or routes.BASE != (10, 2, 3)
             or len(self.graph) > 256
             or (
@@ -122,4 +123,6 @@ class RouteRows(FastRows):
                     for point, i, suffix in zip(points, ids, suffixes, strict=True)
                     if suffix is not None
                 }
+            # The bounded memo can decline a query after consuming a one-shot iterator.
+            return routes.summaries(self.graph, points, memory)
         return routes.summaries(self.graph, roots, memory)
