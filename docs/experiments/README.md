@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### PERF-13 · Measure Schema 15 production collection on the Ryzen 7 9800X3D
-
-Which remaining Python work delays the next update when all 24 lanes overlap the GPU learner?
-
-**Expected** — Measure the uninstrumented Phase 4 segment, worker variation, profiling cost and the learner ceiling before selecting native work.
-
-**Next** — Use a bounded, isolated profiling window after the live segment releases the GPU. Keep the optimizer, actor, simulator and curriculum unchanged.
-
-Reviewed 2026-12-21 · [perf13](../../docs/evidence/perf13.md) · [collection_audit](../../experiments/silent_online/public_ppo/schema15/collection_audit.py) · [collection_report](../../experiments/silent_online/public_ppo/schema15/collection_report.py)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -531,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### PERF-13 · Measure Schema 15 production collection on the Ryzen 7 9800X3D
+
+Which remaining Python work delays the next update when all 24 lanes overlap the GPU learner?
+
+**Observed** — 47 warm intervals averaged 2590 decisions/s. Collection finished last in all 47, exposing 9.52 s/update. The fixed-learner ceiling is 3458/s. Timers added 4.72% versus internal controls. Public route odds and combat projection lead the modeled gains.
+
+**Expected** — Measure the uninstrumented Phase 4 segment, worker variation, profiling cost and the learner ceiling before selecting native work.
+
+**Next** — If selected, time known-odds route summaries directly, verify public replay parity and remeasure uninstrumented full overlap before considering combat fusion. No optimization deployed.
+
+Reviewed 2026-12-21 · [perf13](../../docs/evidence/perf13.md) · [perf13](../../docs/evidence/perf13.json) · [collection_audit](../../experiments/silent_online/public_ppo/schema15/collection_audit.py) · [collection_report](../../experiments/silent_online/public_ppo/schema15/collection_report.py)
 
 ### PERF-12 · Measure BF16 parameter cast reuse and reload costs
 

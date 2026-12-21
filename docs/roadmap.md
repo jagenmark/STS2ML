@@ -6,6 +6,8 @@
 
 [EVENT-01](event-sensitivity.md) closed the input sensitivity check. [EVENT-02](ranwid.md) found no net win difference between potion and relic in 15 paired Ranwid games. [EVENT-03](event-audit.md) identified a potion collision. [EVENT-04](event-projection.md) implements option effects across all families in a separate contract. [EVENT-05](event-projection.md) checked shared IDs and offline exploration. [EVENT-06](event-projection.md) restarted at v30096 with item transfer only after [frozen shift instability](event-projection.md#live-instability-after-v30096). The [full ramp](evidence/phase3/progress.md) had zero large-drift rows. Check combined progress at the first routine EMA panel at or beyond v31166 if the schedule holds. Test target choice on costly cards and evaluate strategic gains on held-out routes after learning.
 
+[PERF-13](evidence/perf13.md) measured Schema 15 at 2,590 decisions/s with 9.52 s/update exposed collection. If implementation is selected, compare public route odds first, then fused combat projection and forest owner construction. Recheck full learner overlap near 30 s collection. The 3,458/s ceiling assumes the measured learner speed holds.
+
 [PERF-12](perf11.md) left BF16 reuse offline. Compare verified restore overlap and GPU projection costs separately. Preserve the memory limits and all replay checks.
 
 [PERF-08](perf08.md) measures memory through saves and supervisor rotations in each requested mode. Keep main training and its recovery owner ahead of optional tests.

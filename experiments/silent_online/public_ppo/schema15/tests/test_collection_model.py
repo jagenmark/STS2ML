@@ -5,7 +5,7 @@ import json
 import pytest
 
 from ..collection_model import ROWS, baseline, predict
-from ..collection_report import saving
+from ..collection_report import combined, saving
 
 
 @pytest.fixture
@@ -103,3 +103,20 @@ def test_exposed_work_can_switch_the_last_group():
     assert saving(workers, ["stage"], 0.5, waits=True) == 5
     assert saving(workers, ["stage"], 1, sensitivity=True) == 12
     assert saving(workers, ["missing"], 1) == 0
+
+
+def test_joint_savings_are_computed_before_the_worker_maximum(run):
+    workers = [
+        dict(
+            arrival_ns=100,
+            self_ns={key: 20},
+            self_cpu_ns={key: 20},
+            before_stall_ns={},
+        )
+        for key in ("other_post", "combat_projection")
+    ]
+    # Neither edit alone can improve a tie. Combined, each worker saves ten.
+    assert saving(workers, ["other_post"], 0.5) == 0
+    result = combined(baseline(run), [workers], 100)["combat_projection"]
+    assert result["central"]["collection_factor"] == pytest.approx(100 / 90)
+    assert result["half"]["collection_factor"] == pytest.approx(100 / 95)

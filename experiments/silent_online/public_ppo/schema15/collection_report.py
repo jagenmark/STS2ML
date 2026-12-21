@@ -51,8 +51,22 @@ def samples(folder, key, generations):
     )
     require(count > 0, "No sampled projections")
     native = [(t, n, k) for t, n, k, *_ in items if "_s15." in k]
+    # Cumulative times within a single call tree are nested. Compare the Python
+    # route fallback only with its enclosing non-combat calculator.
+    routes = {}
+    if key == "calc":
+        for (file, _, name), (outer, n, _, cumulative, _) in stats.items():
+            if (file, name) in {
+                ("calc_macro.py", "calculate"),
+                ("accelerated.py", "summaries"),
+                ("routes.py", "summaries"),
+                ("routes.py", "expected"),
+                ("routes.py", "advance"),
+            }:
+                routes[f"{file}.{name}"] = dict(outer=outer, calls=n, cumulative_s=cumulative)
     return dict(
         samples=count,
+        routes=routes,
         extension_calls=sum(n for _, n, _ in native),
         json_calls=sum(n for _, n, k, *_ in items if "json_encode" in k),
         extension_fraction=sum(s for s, _, _ in native) / total,
@@ -99,6 +113,9 @@ CANDIDATES = {
     ),
     "fallback": ("fallback", 0.50),
     "direct_resolution": ("play end_projection outcome additive", 0.50),
+    "solve_native": ("solve_native", 0.50),
+    "forecast": ("forecast", 0.50),
+    "other_post": ("other_post", 0.50),
     "forest_owners": ("history owner_loop owner_arrays", 0.67),
     "forest_public": ("public_forest public_arrays", 0.50),
     "sample": ("sample", 0.50),
@@ -109,26 +126,31 @@ CANDIDATES = {
     "pipe_wait": ("pipe_*", 0.10),
     "other_projection": ("other_projection", 0.33),
     "frame": ("frame", 0.33),
+    "receive": ("receive decode", 0.33),
+    "native_pack": ("pack_native", 0.20),
     "pack_glue": ("pack", 0.50),
     "loop": ("loop_other ready submit", 0.33),
 }
 
 
-def saving(group, keys, fraction, *, sensitivity=False, waits=False):
+def saving(group, keys, fraction, *, sensitivity=False, waits=False, extra=()):
     """Discount work before a blocking score wait. Recompute the worker maximum."""
 
-    def available(w):
-        wall = total(w, keys)
-        cpu = min(wall, total(w, keys, "self_cpu_ns"))
+    def available(w, labels):
+        wall = total(w, labels)
+        cpu = min(wall, total(w, labels, "self_cpu_ns"))
         if sensitivity:
             return wall
         if waits:
             return wall - cpu
-        hidden = total(w, keys, "before_stall_ns")
+        hidden = total(w, labels, "before_stall_ns")
         return cpu * (1 - hidden / wall) if wall else 0
 
     return max(w["arrival_ns"] for w in group) - max(
-        w["arrival_ns"] - fraction * available(w) for w in group
+        w["arrival_ns"]
+        - fraction * available(w, keys)
+        - sum(f * available(w, other) for other, f in extra)
+        for w in group
     )
 
 
@@ -139,7 +161,8 @@ def candidates(base, groups, collect_ns, learner, stages):
             labels.split() if labels != "pipe_*" else [k for k in stages if k.startswith("pipe_")]
         )
         waits = name in ("scheduling", "pipe_wait")
-        saved = sum(saving(group, keys, fraction, waits=waits) for group in groups)
+        by_window = [saving(group, keys, fraction, waits=waits) / 1e9 for group in groups]
+        saved = sum(by_window) * 1e9
         cap = sum(saving(group, keys, 1, sensitivity=True) for group in groups)
         saved_l = (
             fraction * fmean(total(r, ["copy", "loads"]) for r in learner) / 1e9
@@ -153,11 +176,31 @@ def candidates(base, groups, collect_ns, learner, stages):
         out[name] = dict(
             keys=keys,
             local_removed=fraction,
+            timed_savings_s=by_window,
             **estimate,
             all_wall_saved_s=optimistic["saved_s"],
             full_removal_s=ceiling["saved_s"],
             full_removal_factor=ceiling["collection_factor"],
         )
+    return out
+
+
+def combined(base, groups, collect_ns):
+    """Recompute the gate per worker for disjoint candidate sets, including half the gain."""
+    out = {}
+    chosen = []
+    for name in ("other_post", "combat_projection", "forest_owners", "calc"):
+        keys, fraction = CANDIDATES[name]
+        chosen.append((keys.split(), fraction))
+        if len(chosen) == 1:
+            continue
+        keys_seen = [key for labels, _ in chosen for key in labels]
+        require(len(set(keys_seen)) == len(keys_seen), "Overlapping scenarios")
+        out[name] = {}
+        for tag, scale in (("central", 1.0), ("half", 0.5)):
+            parts = [(labels, f * scale) for labels, f in chosen]
+            saved = sum(saving(group, *parts[0], extra=parts[1:]) for group in groups)
+            out[name][tag] = predict(base["intervals"], collect_ns / (collect_ns - saved))
     return out
 
 
@@ -180,7 +223,8 @@ def worker_stats(groups, coordinator, learner, base):
             last_us=us(last, [key]),
             group_min_us=min(per_group),
             group_max_us=max(per_group),
-            calls=sum(total(w, [key], "calls") for w in flat),
+            # Direct clock switches (e.g. post-projection) have no callable.
+            calls=sum(total(w, [key], "calls") for w in flat) or None,
         )
     ledger = []
     for group, c in zip(groups, coordinator, strict=True):
@@ -190,6 +234,10 @@ def worker_stats(groups, coordinator, learner, base):
                 generation=c["generation"],
                 collection_s=duration(c) / 1e9,
                 start_delay_s=(min(w["start_ns"] for w in group) - c["start_ns"]) / 1e9,
+                worker_start_s=[(w["start_ns"] - c["start_ns"]) / 1e9 for w in group],
+                previous_cleanup_s=[
+                    max(0, w["previous_finish_ns"] - c["start_ns"]) / 1e9 for w in group
+                ],
                 arrival_s=[(a - c["start_ns"]) / 1e9 for a in arrivals],
                 last_group=arrivals.index(max(arrivals)),
                 max_minus_median_s=(max(arrivals) - median(arrivals)) / 1e9,
@@ -249,6 +297,7 @@ def worker_stats(groups, coordinator, learner, base):
         arrivals=ledger,
         learner_transfer=transfer,
         candidates=candidates(base, groups, sum(map(duration, coordinator)), learner, stages),
+        combined=combined(base, groups, sum(map(duration, coordinator))),
     )
 
 
@@ -276,6 +325,35 @@ def report(production, audit):
         require(a == b, "Different initial state")
     provenance["protocol"] = read(audit / "train/protocol.json")
     provenance["initial_hashes"] = read(audit / "train/v0.json")["contract"]["hashes"]
+    for folder, run in ((production, live), (audit, diagnostic)):
+        end = jsonl(folder / "segments.jsonl")[-1]
+        require(
+            end["event"] == "end"
+            and end["start_generation"] == 0
+            and end["reason"] in ("safety", "complete")
+            and end["end_generation"] == len(run["updates"]),
+            "Expected a closed segment from v0",
+        )
+        provenance[folder.name + "_end"] = end
+    comparison = (
+        "gap",
+        "terminal",
+        "practice",
+        "fresh",
+        "seed_replay",
+        "per_decision",
+        "macro_decisions",
+        "panel_choice_counts",
+        "shard_bytes",
+    )
+    provenance["batch_comparison"] = [
+        dict(
+            generation=g,
+            differences=[k for k in comparison if a[k] != b[k]],
+            loss_delta=b["loss"] - a["loss"],
+        )
+        for g, (a, b) in enumerate(zip(live["updates"], diagnostic["updates"]))
+    ]
     provenance["run_sha256"] = {
         f.name: hashlib.sha256((f / "run.json").read_bytes()).hexdigest()
         for f in (production, audit)
@@ -309,6 +387,7 @@ def report(production, audit):
         group = [w[g] for w in workers]
         for w in group:
             w["arrival_ns"] = coord[g]["receipts"][str(w["group"])]["received_ns"]
+            w["previous_finish_ns"] = workers[w["group"]][g - 1]["finish_ns"]
             require(
                 sum(w["self_ns"].values()) == duration(w)
                 and abs(sum(w["self_cpu_ns"].values()) - w["cpu_ns"]) < 1
@@ -363,6 +442,7 @@ def report(production, audit):
         audit_intervals=observed["intervals"],
         memory=diagnostic["memory"],
         sampled={k: samples(audit, k, modes["sample"]) for k in ("combat", "other", "calc")},
+        route_samples={g: samples(audit, "calc", [g])["routes"] for g in modes["sample"]},
         allocations=allocations([w[g] for w in workers for g in modes["alloc"]]),
         **worker_stats(
             groups, [coord[g] for g in modes["time"]], [learn[g] for g in modes["time"]], base
