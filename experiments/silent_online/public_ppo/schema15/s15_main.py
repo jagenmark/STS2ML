@@ -1,7 +1,8 @@
-"""Run one isolated benchmark arm through a supervisor."""
+"""Supervise a qualification arm or a bounded Phase 4 segment."""
 
 import argparse
 import os
+from pathlib import Path
 from contextlib import contextmanager
 from .overlap_runner import ROOT, SHAPES, run, restart_gate, isolated
 
@@ -26,12 +27,34 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--arm", type=int, choices=range(4))
     mode.add_argument("--qualify", action="store_true")
-    parser.add_argument("--name", required=True)
+    mode.add_argument("--live", type=Path)
+    parser.add_argument("--name")
+    parser.add_argument("--init-from-student", type=Path)
+    parser.add_argument("--optimizer", choices=("adam", "normuon"), default="adam")
+    parser.add_argument("--normuon-lr", type=float, default=5e-4)
     parser.add_argument("--micro", type=int, choices=(256, 512), default=512)
     parser.add_argument("--updates", type=int, default=34)
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
-    if not args.name.isidentifier() or not 1 <= args.updates <= 256:
+    if args.live:
+        from .kickstart import LIVE
+
+        if args.live.resolve() != LIVE or args.name or bool(args.init_from_student) == args.resume:
+            parser.error(
+                "Use the Phase 4 live path and exactly one of --init-from-student or --resume"
+            )
+        if (LIVE / "STOP").exists():
+            parser.error("Live training paused")
+        args.live = LIVE
+        args.arm = 1
+    elif (
+        args.init_from_student
+        or not args.name
+        or not args.name.isidentifier()
+        or (args.optimizer != "adam" and (args.qualify or args.arm == 3))
+    ):
+        parser.error("Expected an isolated run name and supported optimizer")
+    if not 1 <= args.updates <= 256:
         parser.error("Expected an isolated run name and 1-256 updates")
     os.environ.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
     if args.qualify:
@@ -43,12 +66,16 @@ def main():
         preflight = restart_gate()
         print("Preflight", preflight, flush=True)
         run(
-            ROOT / args.name,
+            args.live or ROOT / args.name,
             (*SHAPES, None)[args.arm],
             args.micro,
             args.updates,
             args.resume,
             preflight=preflight,
+            optimizer=args.optimizer,
+            normuon_lr=args.normuon_lr,
+            init_from_student=args.init_from_student,
+            live=bool(args.live),
         )
 
 

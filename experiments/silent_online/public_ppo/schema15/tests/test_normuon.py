@@ -1,0 +1,187 @@
+"""CPU optimizer, kickstart and Phase 4 publication contracts."""
+
+from copy import deepcopy
+from types import SimpleNamespace
+
+import pytest
+import torch
+from schema14_curriculum import Bank
+
+from .. import overlap_runner as run
+from ..kickstart import STUDENT, initialize
+from ..normuon import Hybrid, normalize, orthogonalize, partition
+from ..packed_batch import collate
+from ..packed_learner import Learner
+from ..packed_model import PackedSchema15Model
+from .fixtures import fight, event, view
+
+
+@pytest.fixture(autouse=True)
+def cpu():
+    previous = torch.get_num_threads()
+    torch.set_num_threads(1)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(515)
+        yield
+    torch.set_num_threads(previous)
+
+
+def model():
+    return PackedSchema15Model(run.SHAPES[1])
+
+
+def test_partition():
+    m = model()
+    adam, hidden = partition(m)
+    expected = {
+        "actor." + name + ".weight"
+        for name in ("query", "kv", "read", "sibling.qkv", "sibling.proj")
+    }
+    expected.update(
+        f"actor.blocks.{i}.{name}.weight"
+        for i in range(4)
+        for name in ("attn.qkv", "attn.proj", "fc1", "fc2")
+    )
+    assert {k for k, p in m.named_parameters() if p in hidden} == expected
+    assert set(adam).isdisjoint(hidden)
+    assert len(adam) + len(hidden) == len(set(m.parameters()))
+    assert set(adam).union(hidden) == set(m.parameters())
+    assert isinstance(Learner(m).optimizer, torch.optim.Adam)
+    assert Hybrid(m, 5e-4).param_groups[0]["eps"] == 1e-5
+
+
+@pytest.mark.parametrize("shape", [(3, 8, 4), (2, 4, 8), (3, 4, 4)])
+def test_rms(shape):
+    x = torch.randn(shape)
+    axis = -1 if shape[1] >= shape[2] else -2
+    variance = torch.zeros_like(x.mean(axis, keepdim=True))
+    y = normalize(x, variance)
+    torch.testing.assert_close(variance, x.square().mean(axis, keepdim=True) * 0.05)
+    rms = y.square().mean(axis)
+    torch.testing.assert_close(rms, rms[:, :1].expand_as(rms))
+    torch.testing.assert_close(y.norm(dim=(1, 2)), x.norm(dim=(1, 2)))
+    assert not orthogonalize(torch.zeros_like(x)).count_nonzero()
+
+
+def test_split_qkv_and_kv():
+    m = model()
+    opt = Hybrid(m, 5e-4)
+    for p, n in (
+        (m.actor.blocks[0].attn.qkv.weight, 3),
+        (m.actor.sibling.qkv.weight, 3),
+        (m.actor.kv.weight, 2),
+    ):
+        opt.zero_grad()
+        before = p.detach().clone()
+        p.grad = torch.randn_like(p)
+        p.grad.chunk(n)[1].zero_()
+        expected = []
+        for grad in p.grad.chunk(n):
+            x = orthogonalize(grad.lerp(grad * 0.05, 0.95))
+            expected.append(normalize(x, torch.zeros_like(x[:, :1])))
+        opt.step()
+        torch.testing.assert_close(p, before - 1e-4 * torch.cat(expected), atol=1e-7, rtol=1e-6)
+        assert torch.equal(p.chunk(n)[1], before.chunk(n)[1])
+
+
+def test_restore_bit_exact(tmp_path):
+    a = model()
+    opt = Hybrid(a, 5e-4)
+    for p in a.parameters():
+        p.grad = torch.randn_like(p)
+    opt.step()
+    path = tmp_path / "optimizer.pt"
+    torch.save(opt.state_dict(), path)
+    b = deepcopy(a)
+    restored = Hybrid(b, 5e-4)
+    restored.load_state_dict(torch.load(path, weights_only=True))
+    for p, q in zip(a.parameters(), b.parameters(), strict=True):
+        p.grad = q.grad = torch.randn_like(p)
+    opt.step()
+    restored.step()
+    assert run.state_fingerprint(opt.state_dict()) == run.state_fingerprint(restored.state_dict())
+    assert run.state_fingerprint(a.state_dict()) == run.state_fingerprint(b.state_dict())
+    with pytest.raises(ValueError):
+        Hybrid(b, 1e-3).load_state_dict(opt.state_dict())
+
+
+def test_student_and_warmups():
+    m = model()
+    aux = run.state_fingerprint(m.aux_heads.state_dict())
+    if STUDENT.is_file():
+        initialize(m, STUDENT)
+        assert aux == run.state_fingerprint(m.aux_heads.state_dict())
+    learner = Learner(m, optimizer="normuon", kickstart=True)
+    assert learner.controller.control.weights == (0.01,) * 3
+    assert not learner.optimizer.state
+    batch = collate(
+        [view(fight(), calculate=True), view(event())],
+        choices=torch.tensor([0, 1]),
+        aux=torch.ones(2, 12),
+        private=(torch.ones(2, 4, dtype=torch.long), torch.ones(2, 4, dtype=torch.long)),
+        targets=torch.tensor([[-1.0, 1.0, 0.4, 1.0], [-0.8, -1.0, -0.7, 0.0]]),
+    )
+    before = m.policy(batch.public).logits.detach()
+    actor = run.state_fingerprint(m.actor.state_dict())
+    for version in (1, 2):
+        learner.begin_update()
+        learner.step([batch])
+        learner.end_update()
+        assert learner.version == version and learner.controller.completed == 0
+        assert torch.equal(m.policy(batch.public).logits, before)
+        assert set(learner.optimizer.state) == set(m.critic.parameters())
+        assert all(int(s["step"]) == version for s in learner.optimizer.state.values())
+        assert actor == run.state_fingerprint(m.actor.state_dict())
+        assert aux == run.state_fingerprint(m.aux_heads.state_dict())
+        assert not learner.controller.control.microbatches
+    learner.begin_update()
+    assert [g["lr"] for g in learner.optimizer.param_groups] == pytest.approx([1e-5, 1e-4])
+    learner.step([batch])
+    learner.end_update()
+    assert learner.version == 3 and learner.controller.completed == 1
+    assert all(int(learner.optimizer.state[p]["step"]) == 3 for p in m.critic.parameters())
+    assert all(int(learner.optimizer.state[p]["step"]) == 1 for p in partition(m)[1])
+    learner.controller.completed = 63
+    learner.begin_update()
+    assert [g["lr"] for g in learner.optimizer.param_groups] == pytest.approx([5e-5, 5e-4])
+
+
+@pytest.mark.parametrize("v", [0, 2, 51])
+def test_phase4_receipt(tmp_path, monkeypatch, v):
+    monkeypatch.setenv("STS2_S14_GAP", "gap-v4")
+
+    def fresh():
+        return Learner(model(), kickstart=True, optimizer="normuon")
+
+    a = fresh()
+    a.warmed = min(v, 2)
+    a.controller.completed = n = max(0, v - 2)
+    a.controller.control.microbatches = n * 384
+    if v:
+        critic = set(a.model.critic.parameters())
+        for p in a.model.parameters():
+            if n or p in critic:
+                p.grad = torch.randn_like(p)
+        a.optimizer.step()
+        for p, s in a.optimizer.state.items():
+            steps = (v if p in critic else n) * 24
+            if isinstance(s["step"], torch.Tensor):
+                s["step"].fill_(steps)
+            else:
+                s["step"] = steps
+        for g in a.optimizer.param_groups:
+            g["lr"] = g.get("lr_scale", 1) * (1e-5 + 4e-5 * max(0, n - 1) / 63)
+    groups = SimpleNamespace(
+        bank=Bank(None, v), streams={i: dict(lane=i) for i in range(24 if v else 0)}
+    )
+    ema = {"actor.cls": a.model.actor.cls.detach().clone()}
+    receipt = run.publish(tmp_path, run.SHAPES[1], 512, a, ema, groups)
+    assert (tmp_path / f"v{v}.pin").exists() == (v in (0, 51))
+    b = fresh()
+    _, _, info = run.restore(tmp_path, run.SHAPES[1], 512, b, ema)
+    assert info["hashes"] == receipt["contract"]["hashes"]
+    assert b.version == v
+    with (tmp_path / f"v{v}.pt").open("ab") as f:
+        f.write(b"x")
+    with pytest.raises(ValueError, match="digest"):
+        run.restore(tmp_path, run.SHAPES[1], 512, b, ema)

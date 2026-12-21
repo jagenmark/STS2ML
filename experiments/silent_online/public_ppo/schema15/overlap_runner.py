@@ -1,4 +1,4 @@
-"""Isolated native overlap. Run through schema15.s15_main, never a main-run watcher."""
+"""Native overlap for qualification and the Phase 4 student."""
 
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -21,6 +21,7 @@ import zlib
 import numpy as np
 import psutil
 
+from .kickstart import LIVE, environment, initialize
 from .overlap_collect import ROOT, ROWS, PER_LANE, worker, bundle
 
 GIB = 2**30
@@ -335,7 +336,7 @@ def freeze(batch, learner, control=None, device="cuda"):
     return FixedPanel.freeze(
         public,
         commands,
-        (batch.version, learner.controller.completed),
+        (batch.version, learner.version),
         batch.counts,
         padded.to(device),
         learner.model,
@@ -431,14 +432,31 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
     from .gpu_benchmark import storage_bytes
 
     start = perf_counter()
-    version = learner.controller.completed
+    version = learner.version
+    warmup = learner.warming
     count = batch.count
     n = count * 24
     if batch.version not in (version, version - 1) or count % (2 * micro) or n % 8192:
         raise ValueError("Unexpected lag or slice")
+    if learner.kickstart and version <= 2 and batch.version != version:
+        raise ValueError("Kickstart requires fresh synchronized behavior")
     generation = None if shape else control_generation(batch, device)
     fixed = freeze(batch, learner, generation, device)
     scores = [fixed.score(learner.model, at_start=True)]
+    if warmup:
+        # Compare actual BF16 behavior logits. The GPU training scatter uses
+        # floating-point atomics, which can vary across identical forwards.
+        from .native_actor import NativeActor, Prepared
+
+        menus = Prepared(batch.samples[k][0] for k in sorted(batch.samples))
+
+        def behavior_logits():
+            actor = NativeActor(snapshot(learner.model, shape, version))
+            result = actor.bind(menus).run()
+            return result.logits[result.legal]
+
+        before = behavior_logits()
+        frozen = state_fingerprint(learner.model.actor.state_dict())
     learner.begin_update()
     batches = (
         student_batches(batch, micro * 2, micro, device)
@@ -482,8 +500,13 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
             learner.step(training[k : k + group])
             steps += 1
         scores.append(fixed.score(learner.model))
+        if warmup and (
+            state_fingerprint(learner.model.actor.state_dict()) != frozen
+            or not np.array_equal(before, behavior_logits())
+        ):
+            raise ValueError("Policy changed during critic warmup")
     stats = learner.end_update()
-    if steps * 8192 != 2 * n or stats["aux_microbatches"] * micro != 2 * n:
+    if steps * 8192 != 2 * n or stats["aux_microbatches"] * micro != (0 if warmup else 2 * n):
         raise ValueError("Incomplete epochs")
     with torch.no_grad():
         state = learner.model.state_dict()
@@ -495,8 +518,9 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
         ]
         if not torch.stack([x.isfinite().all() for x in tensors]).all():
             raise ValueError("Nonfinite weights")
-        for key, t in ema.items():
-            t.lerp_(state[key], 1 - 0.5 ** (n / 40_000_000))
+        if not warmup:
+            for key, t in ema.items():
+                t.lerp_(state[key], 1 - 0.5 ** (n / 40_000_000))
     if device == "cuda":
         torch.cuda.synchronize()
     practice = sum(r["practice"] for r in batch.lanes.values())
@@ -505,6 +529,17 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
         raise ValueError("Invalid practice or seed accounting")
     return dict(
         version=version + 1,
+        optimizer=learner.kind,
+        normuon_lr=learner.optimizer.param_groups[1]["lr"]
+        if learner.kind == "normuon" and not warmup
+        else None,
+        policy_update=learner.controller.completed,
+        aux_ramp=min(1, learner.controller.completed / 64),
+        critic_only=warmup,
+        terminal=int(terminal.sum()),
+        macro_decisions=int(batch.join("macro").sum()),
+        combat_decisions=int(n - batch.join("macro").sum()),
+        **learner.metrics(),
         rows=n,
         steps=steps,
         epochs=2,
@@ -546,7 +581,19 @@ def recycle(origin, version, private):
     )
 
 
-def run(folder, shape, micro, updates, resume=False, *, preflight=None):
+def run(
+    folder,
+    shape,
+    micro,
+    updates,
+    resume=False,
+    *,
+    preflight=None,
+    optimizer="adam",
+    normuon_lr=5e-4,
+    init_from_student=None,
+    live=False,
+):
     from schema14_curriculum import Bank
     from .manifest import manifest_hash, execution_fingerprint
     from .native_actor import DLL
@@ -557,16 +604,16 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
     from schema14_main import release_update_cache
 
     isolated()
-    if folder.resolve().parent != ROOT or folder.is_symlink() or micro not in (256, 512):
+    if live:
+        if folder.resolve() != LIVE or shape != SHAPES[1] or (init_from_student is None) != resume:
+            raise ValueError("Invalid Phase 4 configuration")
+        if (folder / "STOP").exists():
+            raise InterruptedError("Live training paused")
+    elif folder.resolve().parent != ROOT or init_from_student is not None:
+        raise ValueError("Invalid qualification directory or initialization")
+    if folder.is_symlink() or micro not in (256, 512):
         raise ValueError("Invalid run directory or slice")
-    folder.mkdir(exist_ok=resume)
-    os.environ.update(
-        STS2_S14_GAP="gap-v4",
-        STS2_S14_HUMAN="human-mix-v3",
-        STS2_S14_BANK="silent-mix-v2",
-        STS2_S14_GROUP_CACHE="1",
-        STS2_S14_NATIVE_BF16="1",
-    )
+    environment()
     if shape:
         proof = json.loads(
             (DLL.parent / ("report-" + "x".join(map(str, shape)) + ".json")).read_bytes()
@@ -584,6 +631,10 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
             or not 0.99 <= gate["bf16_top1"] <= 1
         ):
             raise RuntimeError("Missing or stale native parity")
+    if live:
+        from .accelerated import kernels
+
+        kernels()
     torch.set_num_threads(1)
     if not torch.version.hip or not torch.cuda.is_available():
         raise RuntimeError("Exclusive Helmer ROCm window required")
@@ -606,11 +657,23 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
         torch=str(torch.__version__),
         updates=[],
     )
+    if resume and not folder.is_dir():
+        raise FileNotFoundError(folder)
+    folder.mkdir(exist_ok=resume)
     path = folder / ("resume.json" if resume else "run.json")
+    journal = None
+    reason = "error"
+    train = folder / "train" if live else folder
+    if live and not resume:
+        train.mkdir()
     try:
         with monitor:
             model = (PackedSchema15Model(shape, bf16=True) if shape else ControlModel()).to("cuda")
-            learner = Learner(model, seed=9)
+            if init_from_student is not None:
+                initialize(model, init_from_student)
+            learner = Learner(
+                model, seed=9, optimizer=optimizer, normuon_lr=normuon_lr, kickstart=live
+            )
             ema = {
                 k: x.clone()
                 for k, x in model.state_dict().items()
@@ -619,13 +682,24 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
             bank = Bank(None, 0)
             streams = {}
             if resume:
-                bank, streams, evidence["restore"] = restore(folder, shape, micro, learner, ema)
-                origin = learner.controller.completed
+                bank, streams, evidence["restore"] = restore(train, shape, micro, learner, ema)
+                origin = learner.version
+            if live:
+                from .live import Segment
+
+                if origin < 51:
+                    updates = min(updates, 51 - origin)
+                journal = Segment(folder, origin, optimizer, normuon_lr)
             print("Starting hosts", shape, monitor.metrics(), flush=True)
             with (
                 Groups(folder, shape, monitor, bank, streams) as groups,
                 ThreadPoolExecutor(1) as pool,
             ):
+                if live and not resume:
+                    publish(train, shape, micro, learner, ema, groups)
+                if live and (folder / "STOP").exists():
+                    reason = "stop"
+                    return
                 evidence["ready"] = perf_counter()
                 evidence["restored_streams"] = len(streams)
                 actor = snapshot(model, shape, origin)
@@ -633,11 +707,19 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
                 print("Initial collection", batch.seconds, monitor.metrics(), flush=True)
                 for age in range(1, updates + 1):
                     start = perf_counter()
-                    version = learner.controller.completed
+                    version = learner.version
+                    stopping = live and (folder / "STOP").exists()
+                    episodes = (
+                        [e for lane in batch.lanes.values() for e in lane["episodes"]]
+                        if live
+                        else []
+                    )
                     actor = snapshot(model, shape, version)
                     pending = (
                         pool.submit(groups.collect, version, actor, PER_LANE, 2 * micro)
-                        if age < updates and (version + 1) % 64
+                        if age < updates
+                        and (version + 1) % 64
+                        and not (stopping or learner.warming)
                         else None
                     )
                     try:
@@ -660,18 +742,25 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
                         batch.close()
                         raise
                     monitor.check()
-                    if (version + 1) % 64 == 0:
+                    stopping = live and (stopping or (folder / "STOP").exists())
+                    if (version + 1) % 64 == 0 or (
+                        live and not pending and (stopping or age == updates or version == 1)
+                    ):
                         if pending:
                             raise RuntimeError("Publication requires a drained generation")
-                        evidence["publication"] = publish(
-                            folder, shape, micro, learner, ema, groups
-                        )
+                        evidence["publication"] = publish(train, shape, micro, learner, ema, groups)
                     row.update(
                         start_time=start,
                         elapsed=perf_counter() - start,
                         overlap=bool(pending),
                         private=monitor.process.memory_info().private,
                     )
+                    if journal:
+                        from .live import archive_ema
+
+                        archive_ema(journal, version + 1, ema)
+                        row.update(learner_start=start, learner_end=end)
+                        journal.record(row, episodes, free())
                     evidence["updates"].append(row)
                     evidence["memory"] = monitor.metrics()
                     write_json(path, evidence)
@@ -683,15 +772,23 @@ def run(folder, shape, micro, updates, resume=False, *, preflight=None):
                         evidence["memory"],
                         flush=True,
                     )
+                    if stopping and not pending:
+                        reason = "stop"
+                        break
                     if recycle(origin, version + 1, row["private"]):
+                        reason = "recycle"
                         break
                     if not pending and age < updates:
                         actor = snapshot(model, shape, version + 1)
                         batch = groups.collect(version + 1, actor, PER_LANE, 2 * micro)
+                else:
+                    reason = "safety" if live and learner.version == 51 else "complete"
     except BaseException as exc:
         evidence["error"] = str(exc)
         raise
     finally:
+        if journal:
+            journal.close(reason)
         evidence["memory"] = monitor.metrics()
         write_json(path, evidence)
 
@@ -730,9 +827,42 @@ def state_fingerprint(value):
     return h.hexdigest()
 
 
+def training_sources():
+    """Bind new learner dependencies without changing the student's public manifest."""
+    from .manifest import HERE
+
+    return {
+        name: hashlib.sha256((HERE / name).read_text(encoding="utf8").encode()).hexdigest()
+        for name in ("normuon.py", "kickstart.py", "live.py")
+    }
+
+
 def clocks(learner, micro):
     state = learner.controller.state_dict()
     version = state["completed"]
+    if getattr(learner, "kickstart", False):
+        budget = learner.version
+        lr = 1e-5 + 4e-5 * min(1, max(0, version - 1) / 63)
+        critic = set(learner.model.critic.parameters())
+        opt = learner.optimizer
+        if (
+            learner.warmed != min(2, budget)
+            or state["controller"]["microbatches"] * micro != version * 2 * ROWS
+            or any(g["lr"] != lr * g.get("lr_scale", 1) for g in opt.param_groups)
+        ):
+            raise ValueError("Invalid kickstart clock")
+        for p in learner.model.parameters():
+            expected = (budget if p in critic else version) * 24
+            if int(opt.state.get(p, {}).get("step", 0)) != expected:
+                raise ValueError("Incomplete optimizer clock")
+        return dict(
+            version=budget,
+            policy_updates=version,
+            warmups=learner.warmed,
+            optimizer_steps=budget * 24,
+            lr=lr,
+            aux_ramp=min(1, version / 64),
+        )
     lr = 1e-5 + 4e-5 * min(1, (version - 1) / 63)
     steps = {int(s["step"]) for s in learner.optimizer.state.values()}
     if (
@@ -740,7 +870,7 @@ def clocks(learner, micro):
         or version % 64
         or steps != {version * 24}
         or state["controller"]["microbatches"] * micro != version * 2 * ROWS
-        or any(g["lr"] != lr for g in learner.optimizer.param_groups)
+        or any(g["lr"] != lr * g.get("lr_scale", 1) for g in learner.optimizer.param_groups)
     ):
         raise ValueError("Incomplete publication clock")
     return dict(version=version, optimizer_steps=version * 24, lr=lr, aux_ramp=min(1, version / 64))
@@ -763,7 +893,11 @@ def publish(folder, shape, micro, learner, ema, groups):
     started = perf_counter()
     clock = clocks(learner, micro)
     version = clock["version"]
-    if not shape or groups.bank.generation != version or set(groups.streams) != set(range(24)):
+    if (
+        not shape
+        or groups.bank.generation != version
+        or set(groups.streams) != set(range(24 if version else 0))
+    ):
         raise ValueError("Wrong publication generation")
     path = folder / f"v{version}.pt"
     receipt = path.with_suffix(".json")
@@ -774,6 +908,9 @@ def publish(folder, shape, micro, learner, ema, groups):
     contract = dict(
         schema=15,
         format=1,
+        training_sources=training_sources(),
+        optimizer=getattr(learner, "kind", "adam"),
+        kickstart=getattr(learner, "kickstart", False),
         shape=list(shape),
         micro=micro,
         manifest=manifest_hash(),
@@ -800,6 +937,8 @@ def publish(folder, shape, micro, learner, ema, groups):
         seconds=perf_counter() - started,
     )
     write_json(receipt, result)
+    if contract["kickstart"] and version in (0, 51):
+        path.with_suffix(".pin").touch(exist_ok=False)
     write_json(folder / "latest.json", dict(version=version, receipt=digest(receipt)))
     return result
 
@@ -813,7 +952,8 @@ def restore(folder, shape, micro, learner, ema):
     started = perf_counter()
     latest = json.loads((folder / "latest.json").read_bytes())
     version = latest["version"]
-    if type(version) is not int or version <= 0 or version % 64:
+    live = getattr(learner, "kickstart", False)
+    if type(version) is not int or version < 0 or (not live and (not version or version % 64)):
         raise ValueError("Invalid publication version")
     path = folder / f"v{version}.pt"
     receipt = path.with_suffix(".json")
@@ -826,6 +966,9 @@ def restore(folder, shape, micro, learner, ema):
     contract = payload["contract"]
     if (
         contract != info["contract"]
+        or contract.get("training_sources") != training_sources()
+        or contract.get("optimizer", "adam") != getattr(learner, "kind", "adam")
+        or contract.get("kickstart", False) != live
         or contract["schema"] != 15
         or contract["format"] != 1
         or contract["shape"] != list(shape)
@@ -841,6 +984,8 @@ def restore(folder, shape, micro, learner, ema):
     learner.model.load_state_dict(payload["raw"], strict=True)
     learner.optimizer.load_state_dict(payload["optimizer"])
     learner.controller.load_state_dict(payload["controller"])
+    if live:
+        learner.warmed = contract["clock"]["warmups"]
     torch.set_rng_state(payload["rng"])
     for k, t in ema.items():
         t.copy_(payload["ema"][k])
@@ -848,7 +993,9 @@ def restore(folder, shape, micro, learner, ema):
     if hashes != contract["hashes"] or clocks(learner, micro) != contract["clock"]:
         raise ValueError("Restored tensors or clocks differ")
     streams = {int(k): v for k, v in json.loads(payload["streams"]).items()}
-    if set(streams) != set(range(24)) or any(s["lane"] != i for i, s in streams.items()):
+    if set(streams) != set(range(24 if version else 0)) or any(
+        s["lane"] != i for i, s in streams.items()
+    ):
         raise ValueError("Missing or reordered streams")
     bank = Bank(json.loads(payload["bank"]), version)
     return (

@@ -67,14 +67,25 @@ def targets(predictions, behavior, rewards, terminal, cuts, macro, successor):
     return result
 
 
-def ppo_loss(critic, logits, distributions, macro, choices, labels):
+def ppo_loss(critic, logits, distributions, macro, choices, labels, diagnostics=None, warmup=False):
     behavior, adv, returns, remaining = labels.unbind(1)
     logs = logits.log_softmax(1)
     entropy = -(logs.exp() * logs.masked_fill(logits.isneginf(), 0)).sum(1)
-    ratio = (logs.gather(1, choices[:, None]).squeeze(1) - behavior).exp()
+    log_ratio = logs.gather(1, choices[:, None]).squeeze(1) - behavior
+    ratio = log_ratio.exp()
+    if diagnostics is not None:
+        with torch.no_grad():
+            kl = ratio - 1 - log_ratio
+            clipped = (ratio - 1).abs() > 0.2
+            values = torch.stack((torch.ones_like(kl), entropy, kl, clipped), 1)
+            total = values.sum(0)
+            domain = (values * macro[:, None]).sum(0)
+            diagnostics.append(torch.stack((total, total - domain, domain)))
     surrogate = torch.minimum(ratio * adv, ratio.clamp(0.8, 1.2) * adv)
     y = critic.labels(torch.cat((returns, remaining)))
     main, cont = (-(y * torch.cat(distributions).log_softmax(1)).sum(1)).chunk(2)
+    if warmup:
+        return WEIGHT * (main + cont.masked_fill(macro, 0)), ratio
     loss = (
         WEIGHT * (main + cont.masked_fill(macro, 0))
         - surrogate
@@ -95,18 +106,40 @@ def untimed(name):
 class Learner:
     """One controller clock per completed update, one clip per effective batch."""
 
-    def __init__(self, model, *, seed=15):
+    def __init__(self, model, *, seed=15, optimizer="adam", normuon_lr=5e-4, kickstart=False):
         self.model = model
         self.probe_params = tuple(
             getattr(model.actor, "trunk", model.actor).final_norm.parameters()
         )
         self.controller = AuxController(seed)
-        self.optimizer = torch.optim.Adam(model.parameters(), lr=1e-5, eps=1e-5)
+        self.kind = optimizer
+        self.kickstart = kickstart
+        self.warmed = 0
+        if optimizer == "normuon":
+            from .normuon import Hybrid
+
+            self.optimizer = Hybrid(model, normuon_lr)
+        elif optimizer == "adam":
+            self.optimizer = torch.optim.Adam(model.parameters(), lr=1e-5, eps=1e-5)
+        else:
+            raise ValueError("Unknown optimizer")
+
+    @property
+    def version(self):
+        return self.controller.completed + self.warmed
+
+    @property
+    def warming(self):
+        return self.kickstart and self.warmed < 2
 
     def begin_update(self):
-        self.controller.begin_update()
+        self.diagnostics, self.losses, self.norms = [], [], []
+        if not self.warming:
+            self.controller.begin_update()
         for group in self.optimizer.param_groups:
-            group["lr"] = 1e-5 + 4e-5 * min(1, self.controller.completed / 63)
+            group["lr"] = group.get("lr_scale", 1) * (
+                1e-5 + 4e-5 * min(1, self.controller.completed / 63)
+            )
 
     def step(self, batches, *, timer=untimed):
         batches = tuple(batches)
@@ -118,7 +151,14 @@ class Learner:
             with timer("scatter"):
                 dense = batch.public.sparse.scatter() if batch.public.sparse is not None else None
             with timer("forward"):
-                policy, distributions = self.model(batch, dense)
+                if self.warming:
+                    with torch.no_grad():
+                        policy = self.model.policy(batch.public, dense)
+                    c = self.model.critic
+                    pooled = None if batch.private is None else c.pool(*batch.private)
+                    distributions = c(policy.context.detach(), batch.public.macro, pooled)
+                else:
+                    policy, distributions = self.model(batch, dense)
                 ppo, ratio = ppo_loss(
                     self.model.critic,
                     policy.logits,
@@ -126,10 +166,15 @@ class Learner:
                     batch.public.macro,
                     batch.choices,
                     batch.targets,
+                    self.diagnostics,
+                    self.warming,
                 )
-                tasks = self.model.auxiliary(policy, batch, scale)
+                tasks = () if self.warming else self.model.auxiliary(policy, batch, scale)
             with timer("probes"):
-                loss = self.controller.combine(ppo, tasks, self.probe_params)
+                loss = (
+                    ppo if self.warming else self.controller.combine(ppo, tasks, self.probe_params)
+                )
+                self.losses.append(loss.detach().mean())
                 checks.append(
                     torch.isfinite(torch.cat((loss, ratio, batch.targets.flatten(), *tasks))).all()
                 )
@@ -143,9 +188,29 @@ class Learner:
                 self.model.parameters(), 0.5, error_if_nonfinite=True
             )
             self.optimizer.step()
+        self.norms.append(norm.detach())
         return norm
 
+    def metrics(self):
+        result = dict(
+            loss=torch.stack(self.losses).mean().item(),
+            gradient_norm_max=torch.stack(self.norms).max().item(),
+        )
+        for prefix, (count, ent, kl, clipped) in zip(
+            ("", "combat_", "macro_"), torch.stack(self.diagnostics).sum(0).tolist(), strict=True
+        ):
+            for key, value in (
+                ("entropy", ent),
+                ("approximate_kl", kl),
+                ("clip_fraction", clipped),
+            ):
+                result[prefix + key] = value / count if count else None
+        return result
+
     def end_update(self):
+        if self.warming:
+            self.warmed += 1
+            return dict(aux_microbatches=0)
         return self.controller.end_update()
 
 
