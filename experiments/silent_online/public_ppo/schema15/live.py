@@ -52,7 +52,7 @@ def episode(version, record):
 
 
 class Segment:
-    def __init__(self, folder, start, optimizer, normuon_lr):
+    def __init__(self, folder, start, optimizer, normuon_lr, *, temperature=1.0):
         self.folder = folder
         self.train = folder / "train"
         self.train.mkdir(exist_ok=True)
@@ -76,6 +76,7 @@ class Segment:
             optimizer=optimizer,
             normuon_lr=normuon_lr if optimizer == "normuon" else None,
             ppo_reference="start",
+            temperature=float(temperature),
             student_sha256=SHA256,
             warmups=2,
             manifest=manifest_hash(),

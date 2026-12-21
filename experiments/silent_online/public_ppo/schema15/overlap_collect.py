@@ -449,9 +449,10 @@ class Student(Collector):
 
 
 class Scorer:
-    def __init__(self, actor, profile):
+    def __init__(self, actor, profile, temperature=1.0):
         self.queue = ScoreQueue(actor, profile is not None)
         self.profile = profile
+        self.temperature = float(temperature)
 
     def start(self, actor, event):
         if actor is not self.queue.actor:
@@ -466,6 +467,8 @@ class Scorer:
                 logits = (0.0,)
             elif self.queue.pending is not None and logits is self.queue.pending[1]:
                 self.queue.wait()
+            if self.temperature != 1.0 and len(logits) > 1:
+                logits = np.asarray(logits, dtype=np.float32) / self.temperature
             collector.panel.offer(d.macro, (lane, position), d, logits)
             yield logits
 
@@ -718,7 +721,9 @@ def worker(conn, cancel, folder, group, shape, streams):
             while (job := conn.recv()) is not None and not cancel.is_set():
                 if profile:
                     profile.begin()
-                version, generation, publication, tickets, count, target = job
+                version, generation, publication, tickets, count, target, temperature = (
+                    (*job, 1.0) if len(job) == 6 else job
+                )
                 report.chain_generation = generation
                 report.reset_batch(tickets)
                 sample = Panel(generation, group)
@@ -731,7 +736,7 @@ def worker(conn, cancel, folder, group, shape, streams):
                         c.begin(sample, shards, target)
                     output = {}
                     scoring = (
-                        Scorer(behavior.actor, profile)
+                        Scorer(behavior.actor, profile, temperature)
                         if shape
                         else ControlScorer(behavior.actor, lanes)
                     )

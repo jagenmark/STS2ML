@@ -32,6 +32,7 @@ def main():
     parser.add_argument("--init-from-student", type=Path)
     parser.add_argument("--optimizer", choices=("adam", "normuon"), default="adam")
     parser.add_argument("--normuon-lr", type=float, default=5e-5)
+    parser.add_argument("--temperature", type=float, default=1.0)
     parser.add_argument("--micro", type=int, choices=(256, 512), default=512)
     parser.add_argument("--updates", type=int, default=34)
     parser.add_argument("--resume", action="store_true")
@@ -74,6 +75,7 @@ def main():
             preflight=preflight,
             optimizer=args.optimizer,
             normuon_lr=args.normuon_lr,
+            temperature=args.temperature,
             init_from_student=args.init_from_student,
             live=bool(args.live),
         )

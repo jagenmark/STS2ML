@@ -11,7 +11,7 @@ from .. import overlap_runner as run
 from ..kickstart import STUDENT, initialize
 from ..normuon import BETA, Hybrid, normalize, orthogonalize, partition, rms_scale
 from ..packed_batch import collate
-from ..packed_learner import FixedPanel, Learner, importance_stats, ppo_loss, targets
+from ..packed_learner import FixedPanel, Learner, importance_stats, ppo_loss, target_pass, targets
 from ..packed_model import PackedSchema15Model
 from .fixtures import fight, event, view
 
@@ -276,3 +276,22 @@ def test_decoupled_ppo_equivalence_and_diagnostics():
     pred = torch.tensor([[-0.5, 1.0, 1.0], [-0.5, 2.0, 1.0], [-0.5, 3.0, 1.0]])
     t = targets(pred, torch.tensor([-0.6, -0.4]), [1.0, 2.0], [False, False], [False, True], [True, False, False], [1, 2])
     assert t.shape == (2, 6)
+
+    # 4. Temperature=0.5 alignment across target_pass, ppo_loss, and FixedPanel.
+    tp = target_pass(m, batch, temperature=0.5)
+    scaled_logs = (m.policy(b).logits.detach() / 0.5).log_softmax(1)
+    torch.testing.assert_close(
+        tp[:, 0], scaled_logs.gather(1, batch.choices[:, None]).squeeze(1), atol=1e-6, rtol=1e-6
+    )
+    panel_t = FixedPanel.freeze(b, [r.bindings for r in rows], (0, 0), (1, 1), scaled_logs, m, temperature=0.5)
+    assert panel_t.score(m, at_start=True)["behavior"]["combined"] == pytest.approx(0.0, abs=1e-7)
+    _, ratio_t = ppo_loss(
+        m.critic,
+        m.policy(b).logits.detach(),
+        dist,
+        b.macro,
+        batch.choices,
+        torch.stack((tp[:, 0], adv, ret, rem, tp[:, 0], tp[:, 1]), 1),
+        temperature=0.5,
+    )
+    torch.testing.assert_close(ratio_t, torch.ones(2), atol=1e-6, rtol=1e-6)

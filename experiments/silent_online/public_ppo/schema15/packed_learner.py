@@ -1,5 +1,6 @@
 """On-policy split credit, effective-batch PPO, AUX probes and fixed-menu diagnostics."""
 
+import math
 import random
 from contextlib import nullcontext
 from dataclasses import dataclass
@@ -14,10 +15,11 @@ from .model import AuxController
 
 
 @torch.no_grad()
-def target_pass(model, batch, dense=None):
+def target_pass(model, batch, dense=None, *, temperature=1.0):
     """Selected start log probabilities and both current learner bootstraps."""
     policy, (z, c) = model(batch, dense)
-    chosen = policy.logits.log_softmax(1).gather(1, batch.choices[:, None]).squeeze(1)
+    logits = policy.logits if temperature == 1.0 else policy.logits / temperature
+    chosen = logits.log_softmax(1).gather(1, batch.choices[:, None]).squeeze(1)
     v = model.critic.expectation(z)
     continuation = torch.where(batch.public.macro, v, model.critic.expectation(c))
     return torch.stack((chosen, v, continuation), 1)
@@ -102,7 +104,9 @@ def importance_stats(start_logp, behavior, macro):
     return result
 
 
-def ppo_loss(critic, logits, distributions, macro, choices, labels, diagnostics=None, warmup=False):
+def ppo_loss(
+    critic, logits, distributions, macro, choices, labels, diagnostics=None, warmup=False, *, temperature=1.0
+):
     if labels.size(1) == 6:
         behavior, adv, returns, remaining, start_logp, start_v = labels.unbind(1)
     elif labels.size(1) == 4:
@@ -110,9 +114,10 @@ def ppo_loss(critic, logits, distributions, macro, choices, labels, diagnostics=
         start_logp, start_v = behavior, returns
     else:
         raise ValueError("Unexpected target columns")
-    logs = logits.log_softmax(1)
+    scaled = logits if temperature == 1.0 else logits / temperature
+    logs = scaled.log_softmax(1)
     chosen = logs.gather(1, choices[:, None]).squeeze(1)
-    entropy = -(logs.exp() * logs.masked_fill(logits.isneginf(), 0)).sum(1)
+    entropy = -(logs.exp() * logs.masked_fill(scaled.isneginf(), 0)).sum(1)
     # Hilton, Cobbe & Schulman (NeurIPS 2022): proximal ratio centered at frozen start_logp,
     # importance weight applied to the full clipped surrogate after advantage standardization.
     log_ratio = chosen - start_logp
@@ -175,8 +180,13 @@ def untimed(name):
 class Learner:
     """One controller clock per completed update, one clip per effective batch."""
 
-    def __init__(self, model, *, seed=15, optimizer="adam", normuon_lr=5e-5, kickstart=False):
+    def __init__(
+        self, model, *, seed=15, optimizer="adam", normuon_lr=5e-5, kickstart=False, temperature=1.0
+    ):
+        if not math.isfinite(temperature) or temperature <= 0:
+            raise ValueError("Invalid temperature")
         self.model = model
+        self.temperature = float(temperature)
         self.probe_params = tuple(
             getattr(model.actor, "trunk", model.actor).final_norm.parameters()
         )
@@ -239,6 +249,7 @@ class Learner:
                     batch.targets,
                     self.diagnostics,
                     self.warming,
+                    temperature=self.temperature,
                 )
                 tasks = () if self.warming else self.model.auxiliary(policy, batch, scale)
             with timer("probes"):
@@ -332,10 +343,11 @@ class FixedPanel:
     counts: tuple[int, int]
     behavior: torch.Tensor
     start: torch.Tensor
+    temperature: float = 1.0
 
     @classmethod
     @torch.no_grad()
-    def freeze(cls, public, commands, versions, counts, behavior, model):
+    def freeze(cls, public, commands, versions, counts, behavior, model, *, temperature=1.0):
         if (
             len(commands) != len(public.macro)
             or len(versions) != 2
@@ -347,7 +359,8 @@ class FixedPanel:
         for i, count in enumerate(counts):
             if (public.macro == bool(i)).sum().item() != min(count, 128):
                 raise ValueError("Panel domain count mismatch")
-        start = model.policy(public).logits.log_softmax(1)
+        logits = model.policy(public).logits
+        start = (logits if temperature == 1.0 else logits / temperature).log_softmax(1)
         if (
             behavior.shape != start.shape
             or behavior.dtype != torch.float32
@@ -361,13 +374,18 @@ class FixedPanel:
             tuple(counts),
             behavior.detach().clone(),
             start,
+            float(temperature),
         )
 
     @torch.no_grad()
     def score(self, model, *, at_start=False):
         if not sum(self.counts):
             raise ValueError("Empty fixed panel")
-        now = self.start if at_start else model.policy(self.public).logits.log_softmax(1)
+        if at_start:
+            now = self.start
+        else:
+            logits = model.policy(self.public).logits
+            now = (logits if self.temperature == 1.0 else logits / self.temperature).log_softmax(1)
         result = {}
         for key, ref in (("behavior", self.behavior), ("start", self.start)):
             for logs in (ref, now):

@@ -224,7 +224,7 @@ class Groups:
                 proc.join()
             proc.close()
 
-    def collect(self, version, actor, count, target):
+    def collect(self, version, actor, count, target, temperature=1.0):
         from schema14_workers import _panel
 
         started = perf_counter()
@@ -250,6 +250,7 @@ class Groups:
                             plans.get(group, []),
                             count,
                             target,
+                            temperature,
                         )
                     )
                 for conn, (lanes, desc, report, metrics, counts, keys) in self.receive():
@@ -340,6 +341,7 @@ def freeze(batch, learner, control=None, device="cuda"):
         batch.counts,
         padded.to(device),
         learner.model,
+        temperature=learner.temperature,
     )
 
 
@@ -468,7 +470,7 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
     macro = []
     for boot, train in batches:
         monitor.check()
-        predicted.append(target_pass(learner.model, boot))
+        predicted.append(target_pass(learner.model, boot, temperature=learner.temperature))
         macro.append(boot.public.macro)
         training.extend(train)
     if batch.blocks or len(training) * micro != n:
@@ -555,6 +557,7 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
         panel_bytes=storage_bytes(fixed),
         sampled_start_log_ratio=float((predicted[:n, 0] - behavior).mean()),
         ppo_reference="start",
+        temperature=learner.temperature,
         importance_weights=iw_stats,
         aux=stats,
         lr=learner.optimizer.param_groups[0]["lr"],
@@ -595,6 +598,7 @@ def run(
     preflight=None,
     optimizer="adam",
     normuon_lr=5e-5,
+    temperature=1.0,
     init_from_student=None,
     live=False,
 ):
@@ -676,7 +680,12 @@ def run(
             if init_from_student is not None:
                 initialize(model, init_from_student)
             learner = Learner(
-                model, seed=9, optimizer=optimizer, normuon_lr=normuon_lr, kickstart=live
+                model,
+                seed=9,
+                optimizer=optimizer,
+                normuon_lr=normuon_lr,
+                kickstart=live,
+                temperature=temperature,
             )
             ema = {
                 k: x.clone()
@@ -693,7 +702,7 @@ def run(
 
                 if origin < 51:
                     updates = min(updates, 51 - origin)
-                journal = Segment(folder, origin, optimizer, normuon_lr)
+                journal = Segment(folder, origin, optimizer, normuon_lr, temperature=temperature)
             print("Starting hosts", shape, monitor.metrics(), flush=True)
             with (
                 Groups(folder, shape, monitor, bank, streams) as groups,
@@ -707,7 +716,7 @@ def run(
                 evidence["ready"] = perf_counter()
                 evidence["restored_streams"] = len(streams)
                 actor = snapshot(model, shape, origin)
-                batch = groups.collect(origin, actor, PER_LANE, 2 * micro)
+                batch = groups.collect(origin, actor, PER_LANE, 2 * micro, temperature)
                 print("Initial collection", batch.seconds, monitor.metrics(), flush=True)
                 for age in range(1, updates + 1):
                     start = perf_counter()
@@ -720,7 +729,7 @@ def run(
                     )
                     actor = snapshot(model, shape, version)
                     pending = (
-                        pool.submit(groups.collect, version, actor, PER_LANE, 2 * micro)
+                        pool.submit(groups.collect, version, actor, PER_LANE, 2 * micro, temperature)
                         if age < updates
                         and (version + 1) % 64
                         and not (stopping or learner.warming)
