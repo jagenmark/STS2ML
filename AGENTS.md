@@ -15,6 +15,8 @@ Reuse instructions already in context. For unfamiliar tasks, follow [token-effic
 
 ## Active Main Run
 
+- **Schema 15 storage:** From the next resume at v512, update EMA every step and write standalone EMA archives every 64 updates. Preserve existing archives and full checkpoint EMA, including off-grid saves.
+
 - **Track:** Schema 14 online PPO (`artifacts/public-ppo-schema14-v114-main`), branch `main`. Schema 13 is paused indefinitely (`STOP` in place; keep retired).
 - **GPU desktop (inactive until requested):**
   - Resume: `pwsh -NoProfile -File scripts/schema14_watch.ps1 -Resume -Desktop -GpuInference` (add `-WaitForMemory` after memory trips).

@@ -21,6 +21,18 @@ from ..projection import dynamic, numeric
 from .fixtures import fight, view, event
 
 
+def test_live_ema_archive_grid(tmp_path):
+    journal = SimpleNamespace(train=tmp_path, sid="first")
+    for version in range(52, 130):
+        if version == 99:
+            journal.sid = "resumed"
+        runner.archive_live_ema(journal, version, {"weight": torch.tensor(version)})
+    folder = tmp_path / "ema"
+    assert set(folder.glob("*/*.pt")) == {folder / "first/v64.pt", folder / "resumed/v128.pt"}
+    saved = torch.load(folder / "resumed/v128.pt", weights_only=True)
+    assert saved["version"] == saved["ema"]["weight"].item() == 128
+
+
 def test_gift_variables_and_upgraded_display():
     items = []
     data = dynamic(dict(Card="Backstab+", Curses=1, Sacrifices=1, CombatCount=2), items=items)

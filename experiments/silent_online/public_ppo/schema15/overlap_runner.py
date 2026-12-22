@@ -580,6 +580,14 @@ def write_json(path, value):
     temp.replace(path)
 
 
+def archive_live_ema(journal, version, ema):
+    """Keep standalone snapshots on the absolute 64-update publication grid."""
+    if version % 64 == 0:
+        from .live import archive_ema
+
+        archive_ema(journal, version, ema)
+
+
 def recycle(origin, version, private):
     return (
         version > origin
@@ -769,9 +777,7 @@ def run(
                         private=monitor.process.memory_info().private,
                     )
                     if journal:
-                        from .live import archive_ema
-
-                        archive_ema(journal, version + 1, ema)
+                        archive_live_ema(journal, version + 1, ema)
                         row.update(learner_start=start, learner_end=end)
                         journal.record(row, episodes, free())
                     evidence["updates"].append(row)
@@ -961,6 +967,8 @@ def publish(folder, shape, micro, learner, ema, groups):
 # native DLL, model, learner, and optimizer state).
 COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS = frozenset(
     {
+        # v512 predates standalone EMA archive thinning. Full checkpoint content is unchanged.
+        "bab4a2afcaf53c397e07280928ed7992e193c7479e025503bbb3023c1dd59671",
         # 3fe5d028 -> c960c647: forward temperature on synchronous post-warmup/post-drain collect.
         "f3c8f006f8fb7e6dd842d8830eeb0c306ea676b6eaf6cb041225e7e96e76b095",
     }

@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-22 · Schema 15 standalone EMA archives now follow the absolute 64-update grid. Per-update averaging, metrics, full checkpoints and paired milestone evaluations are unchanged. Existing archives are retained.
+
 2026-12-20 · User authorized one supervised full native BF16 attempt from pinned v31488. Watcher 32828 passed four resource checks and launched supervisor 37092 at 11:25:11 CET. All 24 hosts restored. First update v31489 recorded the independently verified perf06-events-void-v1 adapter, 98,304 rows and 24 optimizer steps. Both watcher and incident webhook suspend automatic retries until the next publication. No retrospective recovery of discarded updates.
 
 2026-12-20 · Four interrupted segments from pinned v31488 (disk, card, commit, card) without publication. Both card failures followed Void Form with a same-round menu, then Ascender's Bane in place of the selected card. The [training host patch](../experiments/silent_online/public_ppo/schema14_void_bundle.py) waits for round advancement before exposing another play menu, preserving selection prompts, terminal states and bounded timeout. No synthetic actions. The event checkpoint contract stays fixed and the patched binary has an independent digest. [CPU tests](../experiments/silent_online/public_ppo/test_schema14_void_bundle.py) covered 24 real openings and a simulated 200 ms stale counter. The original host also passed 24 simple openings, so the exact production race remains unconfirmed. No publication or restart implied by these tests.
