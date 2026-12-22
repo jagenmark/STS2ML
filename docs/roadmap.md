@@ -1,5 +1,7 @@
 # Research roadmap
 
+[CROSS-01](evidence/cross01/results.md) found losses from both raw domains on Block 1. EMA combat with v0 macro retained 103/192 wins. Confirm on independent seeds before changing the algorithm. Training remains paused.
+
 [Phase 3 follow-up](evidence/phase3/progress.md) · The [matched boss study](evidence/phase3/boss-switch.md) stopped at 80/192. Check the first-fight lead on the remaining games before considering [single earlier choices](evidence/phase3/one-choice.md) or [saving a potion](evidence/phase3/boss-potions.md). Confirm transfer on untouched games before changing training. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.
 
 [AUX-02](schema14-aux234.md) and [ARCH-15](schema14-sequencing.md) share the v29488 transition. Mark the [removable curse feature](../experiments/silent_online/public_ppo/schema14_curses.py) separately from v29600 when comparing throughput, clipping, target coverage, fresh outcomes and paired greedy EMA panels. These comparisons cannot isolate the effect of any single change.

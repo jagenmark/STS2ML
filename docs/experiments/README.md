@@ -6,18 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### CROSS-01 · Separate Schema 15 macro and combat drift at v512
-
-Which decision domain accounts for the change in greedy wins relative to v0?
-
-**Observed** — CPU evaluation in progress on the 192 shared Block 1 seeds.
-
-**Expected** — Run homogeneous controls before four complete-actor crossovers. Estimate paired factorial effects for raw and EMA separately.
-
-**Next** — Check exact control parity and report strategic telemetry and encounter deaths.
-
-Reviewed 2026-12-22 · [schema15_crossover](../../scripts/schema15_crossover.py)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -533,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### CROSS-01 · Separate Schema 15 macro and combat drift at v512
+
+Which decision domain accounts for the change in greedy wins relative to v0?
+
+**Observed** — All 576 controls reproduced. Each raw single-domain swap won 84/192 versus 104 at v0. EMA combat with v0 macro won 103 and EMA macro with v0 combat won 95. Raw main effects both measured -9.11 pp. EMA intervals include zero.
+
+**Expected** — Run homogeneous controls before four complete-actor crossovers. Estimate paired factorial effects for raw and EMA separately.
+
+**Next** — Keep training paused. Separate resource acquisition from combat execution in any future held-out confirmation.
+
+Reviewed 2026-12-22 · [README](../../docs/evidence/cross01/README.md) · [results](../../docs/evidence/cross01/results.md) · [schema15_crossover](../../scripts/schema15_crossover.py) · [schema15_crossover_report](../../scripts/schema15_crossover_report.py) · [test_schema15_crossover](../../scripts/test_schema15_crossover.py)
 
 ### PERF-16 · Cache one oversized S15 deck pool per lane
 

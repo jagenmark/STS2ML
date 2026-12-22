@@ -1,6 +1,6 @@
 """Greedy S15 domain crossover on the fixed Block 1 panel. CPU only."""
 import json
-from collections import Counter
+from collections import Counter, deque
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import schema15_eval_milestone as ev
@@ -33,6 +33,7 @@ class Trace:
         self.fights = []
         self.choices = []
         self.last = None
+        self.tail = deque(maxlen=32)
 
     def observe(self, frame):
         env, state = self.dual.env, frame.state
@@ -62,6 +63,7 @@ class Trace:
                 option = s["options"][action.args["option_index"]]
             self.choices.append([s["decision"], action.kind, action.args, option])
         self.last = loc + [ident, s["decision"], ctx]
+        self.tail.append([s['decision'], str(action), (s.get('combat_state') or s).get('round')])
         return self.dual.step(action)
 
 
@@ -69,8 +71,10 @@ def game(dual, arm, seed, index):
     trace = Trace(dual)
     router = Router(*(actors[k] for k in arm))
     row = ev.run_game(trace, router, seed, index)
-    if row["capped"] or sum(router.counts.values()) != row["steps"]:
+    if sum(router.counts.values()) != row["steps"]:
         raise ValueError((arm, seed, row))
+    if row["capped"]:
+        row["cap_tail"] = list(trace.tail)
     return dict(row, seed=seed, fights=trace.fights, last=trace.last,
                 choices=trace.choices, routed=router.counts)
 

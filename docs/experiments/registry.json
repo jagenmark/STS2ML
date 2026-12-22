@@ -4,14 +4,18 @@
     {
       "id": "CROSS-01",
       "title": "Separate Schema 15 macro and combat drift at v512",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-22",
       "why": "Which decision domain accounts for the change in greedy wins relative to v0?",
-      "result": "CPU evaluation in progress on the 192 shared Block 1 seeds.",
+      "result": "All 576 controls reproduced. Each raw single-domain swap won 84/192 versus 104 at v0. EMA combat with v0 macro won 103 and EMA macro with v0 combat won 95. Raw main effects both measured -9.11 pp. EMA intervals include zero.",
       "expectation": "Run homogeneous controls before four complete-actor crossovers. Estimate paired factorial effects for raw and EMA separately.",
-      "next": "Check exact control parity and report strategic telemetry and encounter deaths.",
+      "next": "Keep training paused. Separate resource acquisition from combat execution in any future held-out confirmation.",
       "evidence": [
-        "scripts/schema15_crossover.py"
+        "docs/evidence/cross01/README.md",
+        "docs/evidence/cross01/results.md",
+        "scripts/schema15_crossover.py",
+        "scripts/schema15_crossover_report.py",
+        "scripts/test_schema15_crossover.py"
       ]
     },
     {
