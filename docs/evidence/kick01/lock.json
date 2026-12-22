@@ -1,0 +1,23 @@
+{
+  "beta0": 0.3,
+  "horizon": 128,
+  "teacher": "9c78e0529e5380aed6384eca7d30486ba6d9cefd174cb2c61504cc984d01db72",
+  "student": "9c3163f534b4fbfbb48cd6744bb41fb5d04512e0c85dd3ab480bf3a5a2cb383a",
+  "measurement": "4e9162f09ad44c70c3ca8ce4663c65fbaa08640feff9e008bbbe1d41e9d13c02",
+  "criterion": "20-30% for both blocks and all shared actor parameters",
+  "keep": [
+    0,
+    2,
+    16,
+    32,
+    51,
+    64,
+    128,
+    130,
+    192,
+    256,
+    512
+  ],
+  "safety": "raw v51 vs initial on safety, drop <= 10 pp",
+  "extension": "both raw and EMA v256 vs v0 on Block 1, each drop <= 10 pp"
+}

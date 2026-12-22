@@ -6,6 +6,18 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### KICK-01 · Fade online teacher KL after Schema 15 distillation
+
+Can supervision of fresh student choices preserve both domains through PPO and after the teacher leaves?
+
+**Observed** — The isolated arm started at beta0=0.30 after 68,603 aligned choices and exact paired behavior on 98,304 decisions. Initial anchor ratios were 20.42% on transformer blocks and 28.16% on all shared actor parameters. Both critic warmups and v2 restore passed.
+
+**Expected** — Target 20-30% on shared parameters before evaluation. Fade over 128 policy updates. Compare raw and EMA on Block 1 with the v0 and unanchored controls.
+
+**Next** — Apply the separate v51 safety test and v256 raw and EMA retention gate. Do not open final games.
+
+Reviewed 2026-12-22 · [README](../../docs/evidence/kick01/README.md) · [schema15_design](../../docs/schema15_design.md) · [fading](../../experiments/silent_online/public_ppo/schema15/fading.py) · [fading_loss](../../experiments/silent_online/public_ppo/schema15/fading_loss.py) · [schema15_kick_watch](../../scripts/schema15_kick_watch.py) · [schema15_kick_eval](../../scripts/schema15_kick_eval.py)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?

@@ -169,7 +169,8 @@ class Rollout:
 
 
 class Groups:
-    def __init__(self, folder, shape, monitor, bank, streams):
+    def __init__(self, folder, shape, monitor, bank, streams, frozen=None):
+        self.frozen = frozen
         self.folder, self.shape, self.monitor = folder, shape, monitor
         self.bank, self.streams = bank, streams
         self.procs = {}
@@ -196,7 +197,7 @@ class Groups:
                 streams = {j: self.streams[j] for j in range(i, 24, 8)} if self.streams else {}
                 proc = ctx.Process(
                     target=worker,
-                    args=(child, self.monitor.cancel, self.folder, i, self.shape, streams),
+                    args=(child, self.monitor.cancel, self.folder, i, self.shape, streams, self.frozen),
                 )
                 proc.start()
                 child.close()
@@ -367,12 +368,17 @@ def student_batches(batch, target, micro, device):
 
             def pack(a, b):
                 sl = slice(j + a, j + b)
+                anchor = None
+                if "teacher" in r and b - a == micro:
+                    from .fading_collect import pack as pack_labels
+
+                    anchor = pack_labels(r["teacher"], j + a, block.menus[a:b])
                 return PackedBatch(
                     block.public(a, b),
                     torch.from_numpy(r["choice"][sl]),
                     tuple(torch.from_numpy(x[sl]).long() for x in r["private"]),
                     torch.from_numpy(r["aux"][sl]),
-                    None,
+                    None, anchor,
                 ).to(device)
 
             yield pack(0, target), [pack(k, k + micro) for k in range(0, target, micro)]
@@ -444,6 +450,9 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
         raise ValueError("Kickstart requires fresh synchronized behavior")
     generation = None if shape else control_generation(batch, device)
     fixed = freeze(batch, learner, generation, device)
+    arm = getattr(learner, "fading", None)
+    if arm is not None:
+        arm.begin(learner, batch, fixed)
     scores = [fixed.score(learner.model, at_start=True)]
     if warmup:
         # Compare actual BF16 behavior logits. The GPU training scatter uses
@@ -497,6 +506,9 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
     rng = random.Random(15 + version)
     steps = 0
     group = 8192 // micro
+    if arm is not None and arm.dry:
+        rng.shuffle(training)
+        return arm.measure(learner, training, group, monitor)
     for _ in range(2):
         rng.shuffle(training)
         for k in range(0, len(training), group):
@@ -544,6 +556,7 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
         macro_decisions=int(batch.join("macro").sum()),
         combat_decisions=int(n - batch.join("macro").sum()),
         **learner.metrics(),
+        **(arm.metrics(learner, batch) if arm is not None else {}),
         rows=n,
         steps=steps,
         epochs=2,
@@ -609,6 +622,7 @@ def run(
     temperature=1.0,
     init_from_student=None,
     live=False,
+    fading=None,
 ):
     from schema14_curriculum import Bank
     from .manifest import manifest_hash, execution_fingerprint
@@ -621,7 +635,8 @@ def run(
 
     isolated()
     if live:
-        if folder.resolve() != LIVE or shape != SHAPES[1] or (init_from_student is None) != resume:
+        expected = LIVE if fading is None else fading.folder
+        if folder.resolve() != expected or shape != SHAPES[1] or (init_from_student is None) != resume:
             raise ValueError("Invalid Phase 4 configuration")
         if (folder / "STOP").exists():
             raise InterruptedError("Live training paused")
@@ -695,6 +710,7 @@ def run(
                 kickstart=live,
                 temperature=temperature,
             )
+            learner.fading = fading
             ema = {
                 k: x.clone()
                 for k, x in model.state_dict().items()
@@ -711,9 +727,12 @@ def run(
                 if origin < 51:
                     updates = min(updates, 51 - origin)
                 journal = Segment(folder, origin, optimizer, normuon_lr, temperature=temperature)
+            from contextlib import nullcontext
+
             print("Starting hosts", shape, monitor.metrics(), flush=True)
             with (
-                Groups(folder, shape, monitor, bank, streams) as groups,
+                (fading.teacher(origin) if fading else nullcontext()) as frozen,
+                Groups(folder, shape, monitor, bank, streams, frozen) as groups,
                 ThreadPoolExecutor(1) as pool,
             ):
                 if live and not resume:
@@ -736,16 +755,23 @@ def run(
                         else []
                     )
                     actor = snapshot(model, shape, version)
+                    boundary = (version + 1) % 64 == 0 or (
+                        fading is not None and version + 1 in fading.keep
+                    )
                     pending = (
                         pool.submit(groups.collect, version, actor, PER_LANE, 2 * micro, temperature)
                         if age < updates
-                        and (version + 1) % 64
+                        and not boundary
                         and not (stopping or learner.warming)
                         else None
                     )
                     try:
                         row = update(batch, learner, ema, shape, micro, monitor)
                         end = perf_counter()
+                        if fading is not None and fading.dry:
+                            batch.close()
+                            reason = "measured"
+                            return
                         if (
                             (age == 1 or age % 16 == 0)
                             and torch.cuda.memory_reserved() - torch.cuda.memory_allocated()
@@ -764,7 +790,7 @@ def run(
                         raise
                     monitor.check()
                     stopping = live and (stopping or (folder / "STOP").exists())
-                    if (version + 1) % 64 == 0 or (
+                    if boundary or (
                         live and not pending and (stopping or age == updates or version == 1)
                     ):
                         if pending:
@@ -939,6 +965,8 @@ def publish(folder, shape, micro, learner, ema, groups):
         clock=clock,
         hashes=hashes,
     )
+    if getattr(learner, "fading", None) is not None:
+        contract["fading"] = learner.fading.contract(clock)
     # Normalize lane tuples just as the save adapter's JSON replay protocol does.
     streams = json.dumps(groups.streams, allow_nan=False, separators=(",", ":"))
     bank = json.dumps(groups.bank.checkpoint(), allow_nan=False, separators=(",", ":"))
@@ -956,7 +984,9 @@ def publish(folder, shape, micro, learner, ema, groups):
         seconds=perf_counter() - started,
     )
     write_json(receipt, result)
-    if contract["kickstart"] and version in (0, 51):
+    if contract["kickstart"] and version in (
+        learner.fading.keep if getattr(learner, "fading", None) else (0, 51)
+    ):
         path.with_suffix(".pin").touch(exist_ok=False)
     write_json(folder / "latest.json", dict(version=version, receipt=digest(receipt)))
     return result
@@ -1014,6 +1044,9 @@ def restore(folder, shape, micro, learner, ema):
         or payload["ema"].keys() != ema.keys()
     ):
         raise ValueError("Incompatible checkpoint")
+    arm = getattr(learner, "fading", None)
+    if contract.get("fading") != (arm.contract(contract["clock"]) if arm else None):
+        raise ValueError("Incompatible fading schedule, teacher, clock or calibration")
     learner.model.load_state_dict(payload["raw"], strict=True)
     learner.optimizer.load_state_dict(payload["optimizer"])
     learner.controller.load_state_dict(payload["controller"])

@@ -145,6 +145,7 @@ class PackedBatch:
     private: tuple[Tensor, Tensor] | None
     aux: Tensor | None
     targets: Tensor | None
+    anchor: Tensor | None = None
 
     def to(self, device):
         return _move(self, device)

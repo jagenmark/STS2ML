@@ -106,7 +106,10 @@ class Lane(SequenceLane):
 
     def reset(self, seed):
         # Lane.restore re-enters reset and dispatches its verified prefix.
-        self.route = None if getattr(self, "macro_enabled", False) else RouteHistory()
+        self.route = (
+            None if getattr(self, "macro_enabled", False) and not getattr(self, "dual", False)
+            else RouteHistory()
+        )
         return super().reset(seed)
 
     def _dispatch(self, state, action):
@@ -375,7 +378,8 @@ def project_student(view, actions, **kwargs):
 
 
 class Student(Collector):
-    dispatch = None
+    dispatch = teacher = None
+    cache_type = FastRows
 
     def begin(self, panel, shards, block_size):
         self.panel, self.shards, self.block_size = panel, shards, block_size
@@ -391,7 +395,7 @@ class Student(Collector):
         if frame.done or frame.steps != self._step:
             raise ValueError("Invalid decision position")
         if not self._step or getattr(self, "cache", None) is None:
-            self.cache = FastRows(
+            self.cache = self.cache_type(
                 _codec().json.encode, self.encode_actions, templates=self.templates
             )
         state = frame.state
@@ -433,6 +437,8 @@ class Student(Collector):
         if actor is None:
             self.cut = d
             return obs, None, None
+        if self.teacher is not None:
+            self.teacher.observe(self, d)
         self.replay_rows += int(self.practice.replay_seed is not None)
         job = (
             self,
@@ -634,7 +640,7 @@ def SharedMemoryOwner(descriptor):
         block.close()
 
 
-def make_group(stack, folder, group, shape, streams):
+def make_group(stack, folder, group, shape, streams, dual=False):
     binary = bundle.verify(bundle.ROOT / bundle.NAME)
     vocab, _ = vocabulary()
     private = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
@@ -668,7 +674,11 @@ def make_group(stack, folder, group, shape, streams):
         if shape:
             # Student.project builds its own route graph from the public map.
             # Only Control consumes the legacy MapMemory projection.
-            env.macro_enabled = False
+            env.macro_enabled = env.dual = dual
+            if dual:
+                from .dual_menu import Addresses
+
+                c.cache_type = Addresses
         c.encode_actions, c.templates, c.facts = enc.encode_actions, templates, facts
         c.practice = practice(c, [], report, openings=True, cache=cache)
         c.overlap_restore = i in LANES
@@ -705,13 +715,17 @@ def summarize(c, rows, stream, version):
     )
 
 
-def worker(conn, cancel, folder, group, shape, streams):
+def worker(conn, cancel, folder, group, shape, streams, frozen=None):
     # Match the grouped collector. Release cyclic references in full after
     # every generation, avoiding repeated scans of still-live staged blocks.
     gc.set_threshold(1 << 20, 10, 10)
     try:
         with ExitStack() as stack:
-            lanes, report, encoder = make_group(stack, folder, group, shape, streams)
+            lanes, report, encoder = make_group(stack, folder, group, shape, streams, frozen is not None)
+            if frozen is not None:
+                from .fading_collect import open_actor
+
+                teacher = stack.enter_context(open_actor(frozen, lanes))
             profile = None
             if shape and os.getenv("S15_PROFILE_GROUPS") == "1":
                 from .overlap_profile import Profile
@@ -734,6 +748,12 @@ def worker(conn, cancel, folder, group, shape, streams):
                     shards = Shards(storage)
                     for c in lanes.values():
                         c.begin(sample, shards, target)
+                        if frozen is not None:
+                            from .fading_collect import Labels, active
+
+                            if generation >= 129:
+                                c.env.macro_enabled = c.env.dual = False
+                            c.teacher = Labels(teacher, encoder, c) if active(generation) else None
                     output = {}
                     scoring = (
                         Scorer(behavior.actor, profile, temperature)
@@ -760,6 +780,9 @@ def worker(conn, cancel, folder, group, shape, streams):
                                 private[0, j, : len(o.future_ids)] = o.future_ids
                                 private[1, j, : len(o.future_slots)] = o.future_slots
                             result.update(private=private, cut=c.cut)
+                            if c.teacher is not None:
+                                result["teacher"] = c.teacher.finish(count)
+                                c.teacher = None
                         else:
                             from schema14_shard import encode
 

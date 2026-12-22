@@ -105,7 +105,7 @@ def importance_stats(start_logp, behavior, macro):
 
 
 def ppo_loss(
-    critic, logits, distributions, macro, choices, labels, diagnostics=None, warmup=False, *, temperature=1.0
+    critic, logits, distributions, macro, choices, labels, diagnostics=None, warmup=False, *, temperature=1.0, parts=None
 ):
     if labels.size(1) == 6:
         behavior, adv, returns, remaining, start_logp, start_v = labels.unbind(1)
@@ -156,6 +156,8 @@ def ppo_loss(
             domain = (values * macro[:, None].double()).sum(0)
             diagnostics.append(torch.stack((total, total - domain, domain)))
     surrogate = torch.minimum(ratio * w_adv, ratio.clamp(0.8, 1.2) * w_adv)
+    if parts is not None:
+        parts.extend((-surrogate, -torch.where(macro, 0.05, 0.01) * entropy))
     y = critic.labels(torch.cat((returns, remaining)))
     main, cont = (-(y * torch.cat(distributions).log_softmax(1)).sum(1)).chunk(2)
     if warmup:
@@ -193,6 +195,7 @@ class Learner:
         self.controller = AuxController(seed)
         self.kind = optimizer
         self.kickstart = kickstart
+        self.anchor = None
         self.warmed = 0
         if optimizer == "normuon":
             from .normuon import Hybrid
@@ -228,6 +231,9 @@ class Learner:
         scale = aux_scale(labels)
         self.optimizer.zero_grad(set_to_none=True)
         checks = []
+        anchor = self.anchor if not self.warming else None
+        if anchor is not None:
+            anchor.begin_step(batches)
         for batch in batches:
             with timer("scatter"):
                 dense = batch.public.sparse.scatter() if batch.public.sparse is not None else None
@@ -240,6 +246,7 @@ class Learner:
                     distributions = c(policy.context.detach(), batch.public.macro, pooled)
                 else:
                     policy, distributions = self.model(batch, dense)
+                parts = [] if anchor is not None and anchor.probing else None
                 ppo, ratio = ppo_loss(
                     self.model.critic,
                     policy.logits,
@@ -249,7 +256,7 @@ class Learner:
                     batch.targets,
                     self.diagnostics,
                     self.warming,
-                    temperature=self.temperature,
+                    temperature=self.temperature, parts=parts,
                 )
                 tasks = () if self.warming else self.model.auxiliary(policy, batch, scale)
             with timer("probes"):
@@ -261,11 +268,19 @@ class Learner:
                     torch.isfinite(torch.cat((loss, ratio, batch.targets.flatten(), *tasks))).all()
                 )
             with timer("backward"):
-                (loss.sum() / len(labels)).backward()
+                objective = loss.sum() / len(labels)
+                if anchor is not None:
+                    objective = anchor.add(objective, batch, policy.logits, parts, len(labels))
+                objective.backward()
+                del objective, parts
             del dense, policy, distributions, loss, ppo, tasks, ratio
         with timer("adam"):
             if not torch.stack(checks).all():
                 raise ValueError("Nonfinite loss, ratio or labels")
+            if anchor is not None:
+                anchor.end_step(self)
+                if anchor.calibration:
+                    return
             norm = torch.nn.utils.clip_grad_norm_(
                 self.model.parameters(), 0.5, error_if_nonfinite=True
             )

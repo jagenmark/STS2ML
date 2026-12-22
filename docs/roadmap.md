@@ -1,6 +1,6 @@
 # Research roadmap
 
-[CROSS-01](evidence/cross01/results.md) found losses from both raw domains on Block 1. EMA combat with v0 macro retained 103/192 wins. Confirm on independent seeds before changing the algorithm. Training remains paused.
+[CROSS-01](evidence/cross01/results.md) found losses from both raw domains on Block 1. EMA combat with v0 macro retained 103/192 wins. The isolated [KICK-01](evidence/kick01/README.md) pilot tests fading supervision through v256, with a conditional v512 extension. Both main runs stay paused.
 
 [Phase 3 follow-up](evidence/phase3/progress.md) · The [matched boss study](evidence/phase3/boss-switch.md) stopped at 80/192. Check the first-fight lead on the remaining games before considering [single earlier choices](evidence/phase3/one-choice.md) or [saving a potion](evidence/phase3/boss-potions.md). Confirm transfer on untouched games before changing training. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.
 
