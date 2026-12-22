@@ -38,8 +38,9 @@ class StudentGame:
         return self.env.step(action)
 
 
-def init(blobs):
-    global actors, session, stack
+def init(blobs, arm):
+    global actors, session, stack, ARM
+    ARM = arm
     torch.set_num_threads(1)
     guard()
     actors = {k: NativeActor(blob) for k, blob in blobs.items()}
@@ -100,13 +101,13 @@ def baseline(version, block):
     return ref
 
 
-def evaluate(version):
+def evaluate(version, arm=ARM):
     torch.set_num_threads(1)
     guard()
     start = perf_counter()
     if version not in (51, 128, 256, 512):
         raise ValueError("Unknown evaluation")
-    ck = checkpoint(ARM, version)
+    ck = checkpoint(arm, version)
     panels = report.read(cross.PHASE / "seeds.json")["panels"]
     block, safety = panels["block1"], panels["safety"]
     if (
@@ -125,7 +126,7 @@ def evaluate(version):
             blobs[name] = extract_actor_blob(checkpoint(MAIN, 51), key)
             plans["block1"][1].append(name)
         plans["safety"] = (safety, ["initial", "raw"])
-    out = ARM / f"paired-v{version}"
+    out = arm / f"paired-v{version}"
     out.mkdir(exist_ok=True)
     games = {}
     tasks = []
@@ -141,7 +142,7 @@ def evaluate(version):
                     games[panel][name][i] = row
                 else:
                     tasks.append((panel, file, (seed, i, name)))
-    with ProcessPoolExecutor(6, initializer=init, initargs=(blobs,)) as pool:
+    with ProcessPoolExecutor(6, initializer=init, initargs=(blobs, arm)) as pool:
         results = pool.map(play, [t for _, _, t in tasks])
         for j, ((panel, file, (_, i, name)), row) in enumerate(zip(tasks, results, strict=True)):
             write_json(file, row)
@@ -167,7 +168,7 @@ def evaluate(version):
         pair = games["safety"]
         comparisons["safety"] = paired_stats(wins(pair["raw"]), wins(pair["initial"]))
     write_json(
-        ARM / f"eval-v{version}.json",
+        arm / f"eval-v{version}.json",
         dict(
             version=version,
             checkpoint=digest(ck),
@@ -179,6 +180,14 @@ def evaluate(version):
 
 
 if __name__ == "__main__":
-    import sys
+    import argparse
 
-    evaluate(int(sys.argv[1]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("version", type=int)
+    parser.add_argument("--no-entropy", action="store_true")
+    args = parser.parse_args()
+    if args.no_entropy:
+        if args.version != 256:
+            parser.error("KICK-02 only evaluates v256")
+        from schema15.no_entropy import ARM
+    evaluate(args.version, ARM)

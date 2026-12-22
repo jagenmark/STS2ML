@@ -105,7 +105,8 @@ def importance_stats(start_logp, behavior, macro):
 
 
 def ppo_loss(
-    critic, logits, distributions, macro, choices, labels, diagnostics=None, warmup=False, *, temperature=1.0, parts=None
+    critic, logits, distributions, macro, choices, labels, diagnostics=None, warmup=False, *,
+    temperature=1.0, parts=None, entropy_bonus=True
 ):
     if labels.size(1) == 6:
         behavior, adv, returns, remaining, start_logp, start_v = labels.unbind(1)
@@ -156,8 +157,9 @@ def ppo_loss(
             domain = (values * macro[:, None].double()).sum(0)
             diagnostics.append(torch.stack((total, total - domain, domain)))
     surrogate = torch.minimum(ratio * w_adv, ratio.clamp(0.8, 1.2) * w_adv)
+    bonus = (torch.where(macro, 0.05, 0.01) if entropy_bonus else 0.0) * entropy
     if parts is not None:
-        parts.extend((-surrogate, -torch.where(macro, 0.05, 0.01) * entropy))
+        parts.extend((-surrogate, -bonus))
     y = critic.labels(torch.cat((returns, remaining)))
     main, cont = (-(y * torch.cat(distributions).log_softmax(1)).sum(1)).chunk(2)
     if warmup:
@@ -165,7 +167,7 @@ def ppo_loss(
     loss = (
         WEIGHT * (main + cont.masked_fill(macro, 0))
         - surrogate
-        - torch.where(macro, 0.05, 0.01) * entropy
+        - bonus
     )
     return loss, ratio
 
@@ -257,6 +259,7 @@ class Learner:
                     self.diagnostics,
                     self.warming,
                     temperature=self.temperature, parts=parts,
+                    entropy_bonus=getattr(getattr(self, "fading", None), "entropy_bonus", True),
                 )
                 tasks = () if self.warming else self.model.auxiliary(policy, batch, scale)
             with timer("probes"):

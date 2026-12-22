@@ -2,14 +2,32 @@
   "schema_version": 1,
   "experiments": [
     {
-      "id": "KICK-01",
-      "title": "Fade online teacher KL after Schema 15 distillation",
+      "id": "KICK-02",
+      "title": "Remove both entropy bonuses from KICK-01 v128",
       "status": "active",
       "updated": "2026-12-22",
+      "why": "Does removing entropy pressure after distillation preserve raw policy competence as supervision ends?",
+      "result": "Verified v128 restore for 24 lanes and all four state hashes. The v129 teacher covered the same 65,982 choices as KICK-01. Both entropy gradients measured zero. Teacher labelling stopped at v130.",
+      "expectation": "If entropy pressure drives the deterioration, the branch should retain more greedy wins than the parent and show smaller entropy growth on identical public states.",
+      "next": "Stop at v256. Compare 192 paired development seeds and fresh outcomes, returns, entropy and cumulative KL from the fork. Keep final seeds sealed.",
+      "evidence": [
+        "docs/evidence/kick02/README.md",
+        "experiments/silent_online/public_ppo/schema15/no_entropy.py",
+        "experiments/silent_online/public_ppo/schema15/packed_learner.py",
+        "scripts/schema15_kick_watch.py",
+        "scripts/schema15_kick_eval.py",
+        "scripts/schema15_kick_report.py"
+      ]
+    },
+    {
+      "id": "KICK-01",
+      "title": "Fade online teacher KL after Schema 15 distillation",
+      "status": "closed",
+      "updated": "2026-12-22",
       "why": "Can supervision of fresh student choices preserve both domains through PPO and after the teacher leaves?",
-      "result": "The isolated arm started at beta0=0.30 after 68,603 aligned choices and exact paired behavior on 98,304 decisions. Initial anchor ratios were 20.42% on transformer blocks and 28.16% on all shared actor parameters. Both critic warmups and v2 restore passed.",
+      "result": "Raw won 91/192 at v128 and 72/192 at v256 against 104/192 initially and 73/192 for the unanchored v256 control. EMA won 106/192 at v256. The raw retention gate stopped the arm at v256.",
       "expectation": "Target 20-30% on shared parameters before evaluation. Fade over 128 policy updates. Compare raw and EMA on Block 1 with the v0 and unanchored controls.",
-      "next": "Apply the separate v51 safety test and v256 raw and EMA retention gate. Do not open final games.",
+      "next": "Retain the original checkpoints and paired evidence for KICK-02. No v512 extension.",
       "evidence": [
         "docs/evidence/kick01/README.md",
         "docs/schema15_design.md",

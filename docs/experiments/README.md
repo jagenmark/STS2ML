@@ -6,17 +6,17 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### KICK-01 · Fade online teacher KL after Schema 15 distillation
+### KICK-02 · Remove both entropy bonuses from KICK-01 v128
 
-Can supervision of fresh student choices preserve both domains through PPO and after the teacher leaves?
+Does removing entropy pressure after distillation preserve raw policy competence as supervision ends?
 
-**Observed** — The isolated arm started at beta0=0.30 after 68,603 aligned choices and exact paired behavior on 98,304 decisions. Initial anchor ratios were 20.42% on transformer blocks and 28.16% on all shared actor parameters. Both critic warmups and v2 restore passed.
+**Observed** — Verified v128 restore for 24 lanes and all four state hashes. The v129 teacher covered the same 65,982 choices as KICK-01. Both entropy gradients measured zero. Teacher labelling stopped at v130.
 
-**Expected** — Target 20-30% on shared parameters before evaluation. Fade over 128 policy updates. Compare raw and EMA on Block 1 with the v0 and unanchored controls.
+**Expected** — If entropy pressure drives the deterioration, the branch should retain more greedy wins than the parent and show smaller entropy growth on identical public states.
 
-**Next** — Apply the separate v51 safety test and v256 raw and EMA retention gate. Do not open final games.
+**Next** — Stop at v256. Compare 192 paired development seeds and fresh outcomes, returns, entropy and cumulative KL from the fork. Keep final seeds sealed.
 
-Reviewed 2026-12-22 · [README](../../docs/evidence/kick01/README.md) · [schema15_design](../../docs/schema15_design.md) · [fading](../../experiments/silent_online/public_ppo/schema15/fading.py) · [fading_loss](../../experiments/silent_online/public_ppo/schema15/fading_loss.py) · [schema15_kick_watch](../../scripts/schema15_kick_watch.py) · [schema15_kick_eval](../../scripts/schema15_kick_eval.py)
+Reviewed 2026-12-22 · [README](../../docs/evidence/kick02/README.md) · [no_entropy](../../experiments/silent_online/public_ppo/schema15/no_entropy.py) · [packed_learner](../../experiments/silent_online/public_ppo/schema15/packed_learner.py) · [schema15_kick_watch](../../scripts/schema15_kick_watch.py) · [schema15_kick_eval](../../scripts/schema15_kick_eval.py) · [schema15_kick_report](../../scripts/schema15_kick_report.py)
 
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
@@ -533,6 +533,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### KICK-01 · Fade online teacher KL after Schema 15 distillation
+
+Can supervision of fresh student choices preserve both domains through PPO and after the teacher leaves?
+
+**Observed** — Raw won 91/192 at v128 and 72/192 at v256 against 104/192 initially and 73/192 for the unanchored v256 control. EMA won 106/192 at v256. The raw retention gate stopped the arm at v256.
+
+**Expected** — Target 20-30% on shared parameters before evaluation. Fade over 128 policy updates. Compare raw and EMA on Block 1 with the v0 and unanchored controls.
+
+**Next** — Retain the original checkpoints and paired evidence for KICK-02. No v512 extension.
+
+Reviewed 2026-12-22 · [README](../../docs/evidence/kick01/README.md) · [schema15_design](../../docs/schema15_design.md) · [fading](../../experiments/silent_online/public_ppo/schema15/fading.py) · [fading_loss](../../experiments/silent_online/public_ppo/schema15/fading_loss.py) · [schema15_kick_watch](../../scripts/schema15_kick_watch.py) · [schema15_kick_eval](../../scripts/schema15_kick_eval.py)
 
 ### CROSS-01 · Separate Schema 15 macro and combat drift at v512
 

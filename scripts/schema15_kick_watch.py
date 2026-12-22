@@ -1,4 +1,4 @@
-"""Bounded KICK-01 supervisor. No main-run writes, automatic strength retuning or final games."""
+"""Bounded KICK supervisor. No main-run writes, automatic strength retuning or final games."""
 
 from datetime import datetime, timezone
 import json
@@ -20,6 +20,7 @@ CPU = REPO / ".venv/cpu/Scripts/python.exe"
 TRAIN = ARM / "train"
 STATE = ROOT / "status.json"
 MILESTONES = (51, 128, 256, 512)
+BRANCH = None
 
 
 def read(path):
@@ -27,6 +28,9 @@ def read(path):
 
 
 def lock():
+    if BRANCH:
+        BRANCH.prepare()
+        return
     result = read(CAL / "measure.json")
     # Prefer the screened grid point satisfying both definitions of the shared trunk.
     b = 0.3
@@ -98,6 +102,7 @@ def audit(v):
             or not {"raw", "ema"} <= contract["hashes"].keys()
             or contract["fading"]["lock"] != digest(LOCK)
             or contract["clock"]["policy_updates"] != max(0, point - 2)
+            or (BRANCH and contract["fading"] != BRANCH.Arm().contract(contract["clock"]))
         ):
             raise ValueError(f"Checkpoint integrity failure at v{point}")
 
@@ -128,7 +133,7 @@ def supervise():
             if state["retries"] >= 3 and state["failed_version"] == v:
                 return save("retry_limit")
             # Full files are ~91 MiB. Include EMA, journal and previous measured host logs.
-            if disk() < 15.5 + (512 - v) * 0.013 + sum(0.12 for x in KEEP if x > v):
+            if disk() < 15.5 + (MILESTONES[-1] - v) * 0.013 + sum(0.12 for x in KEEP if x > v):
                 save("disk_wait")
                 time.sleep(60)
                 continue
@@ -137,6 +142,8 @@ def supervise():
                 if v < target:
                     phase = "train"
                     cmd = [PYTHON, "-u", "-m", "schema15.fading", "online", "--until", str(target)]
+                    if BRANCH:
+                        cmd = [PYTHON, "-u", "-m", "schema15.no_entropy"]
                     break
                 audit(target)
                 if not out.exists():
@@ -144,6 +151,8 @@ def supervise():
                         raise ValueError("Missing milestone evaluation")
                     phase = "eval"
                     cmd = [CPU, "-u", REPO / "scripts/schema15_kick_eval.py", str(v)]
+                    if BRANCH:
+                        cmd.append("--no-entropy")
                     break
                 result = read(out)
                 if (
@@ -151,7 +160,11 @@ def supervise():
                     or result["checkpoint"] != read(TRAIN / f"v{target}.json")["sha256"]
                 ):
                     raise ValueError("Stale evaluation")
-                if not decision(target, result):
+                if BRANCH:
+                    from schema15_kick_report import compare
+
+                    compare()
+                elif not decision(target, result):
                     return save("strength_stop", gate=target)
             else:
                 return save("complete")
@@ -214,7 +227,18 @@ def supervise():
 
 
 if __name__ == "__main__":
+    import argparse
     import msvcrt
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--no-entropy", action="store_true")
+    if parser.parse_args().no_entropy:
+        from schema15 import no_entropy as BRANCH
+
+        ROOT, ARM, KEEP = BRANCH.ROOT, BRANCH.ARM, BRANCH.KEEP
+        TRAIN, STATE = ARM / "train", ROOT / "status.json"
+        MILESTONES = (256,)
+        ROOT.mkdir(exist_ok=True)
 
     with (ROOT / "supervisor.lock").open("a+b") as f:
         f.seek(0)

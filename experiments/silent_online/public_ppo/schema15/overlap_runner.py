@@ -993,10 +993,11 @@ def publish(folder, shape, micro, learner, ema, groups):
 
 
 # Explicit prior execution fingerprints verified compatible for resume across
-# non-model/non-feature bugfixes in overlap_runner.py (identical manifest, bundle,
-# native DLL, model, learner, and optimizer state).
+# compatible changes (identical manifest, bundle, native DLL, model and optimizer state).
 COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS = frozenset(
     {
+        # KICK-01 before the opt-in entropy ablation. Default loss and state are unchanged.
+        "7e99f63f6f95d5988d20a2641bb13df52d347d11cff2dfaae1b23d655cceb655",
         # v512 predates standalone EMA archive thinning. Full checkpoint content is unchanged.
         "bab4a2afcaf53c397e07280928ed7992e193c7479e025503bbb3023c1dd59671",
         # 3fe5d028 -> c960c647: forward temperature on synchronous post-warmup/post-drain collect.

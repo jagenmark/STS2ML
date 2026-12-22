@@ -1,5 +1,9 @@
 # KICK-01 · Online fading KL
 
+## Outcome
+
+The v256 retention gate stopped this arm. On the 192 Block 1 games, raw went from 104 wins at v0 to 91 at v128 and 72 at v256. EMA won 98 at v128 and 106 at v256. Raw lost 47 previously won games and gained 15 against v0. The net change was −16.67 percentage points (paired 95% interval −24.48 to −8.85). The previous Schema 15 raw policy won 73 at v256. The early advantage did not persist on this panel. The separate [KICK-02](../kick02/README.md) branch starts from this arm's pinned v128. No v512 extension or final games.
+
 The [experiment lock](lock.json) selects **β₀ = 0.30** before greedy evaluation. The [calibration record](measure.json) includes a block-only interpolation at 0.367321 under the field `beta0`. That value gives 34.48% across all shared actor parameters. The 0.30 grid point brings both measures into the requested 20–30% band. Only the lock supplies the training coefficient. The measurement digest uses the original Windows CRLF bytes. Recreate CRLF when checking a Git checkout with LF endings.
 
 ## Calibration on the warmed student
