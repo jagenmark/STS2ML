@@ -4,14 +4,15 @@
     {
       "id": "KICK-02",
       "title": "Remove both entropy bonuses from KICK-01 v128",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-22",
       "why": "Does removing entropy pressure after distillation preserve raw policy competence as supervision ends?",
-      "result": "Verified v128 restore for 24 lanes and all four state hashes. The v129 teacher covered the same 65,982 choices as KICK-01. Both entropy gradients measured zero. Teacher labelling stopped at v130.",
+      "result": "Through v256 fresh sampled WR rose from 26.49% to 35.44% and mean return from 2.907 to 3.469. Block 1 raw won 79 vs 72 and EMA 97 vs 106 of 192. Both paired intervals include zero. Fixed-panel entropy fell and cumulative KL rose.",
       "expectation": "If entropy pressure drives the deterioration, the branch should retain more greedy wins than the parent and show smaller entropy growth on identical public states.",
-      "next": "Stop at v256. Compare 192 paired development seeds and fresh outcomes, returns, entropy and cumulative KL from the fork. Keep final seeds sealed.",
+      "next": "Stopped at v256. Retain both arms and keep final seeds sealed. No main training change.",
       "evidence": [
         "docs/evidence/kick02/README.md",
+        "docs/evidence/kick02/comparison.json",
         "experiments/silent_online/public_ppo/schema15/no_entropy.py",
         "experiments/silent_online/public_ppo/schema15/packed_learner.py",
         "scripts/schema15_kick_watch.py",

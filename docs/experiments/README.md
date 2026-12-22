@@ -6,18 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### KICK-02 · Remove both entropy bonuses from KICK-01 v128
-
-Does removing entropy pressure after distillation preserve raw policy competence as supervision ends?
-
-**Observed** — Verified v128 restore for 24 lanes and all four state hashes. The v129 teacher covered the same 65,982 choices as KICK-01. Both entropy gradients measured zero. Teacher labelling stopped at v130.
-
-**Expected** — If entropy pressure drives the deterioration, the branch should retain more greedy wins than the parent and show smaller entropy growth on identical public states.
-
-**Next** — Stop at v256. Compare 192 paired development seeds and fresh outcomes, returns, entropy and cumulative KL from the fork. Keep final seeds sealed.
-
-Reviewed 2026-12-22 · [README](../../docs/evidence/kick02/README.md) · [no_entropy](../../experiments/silent_online/public_ppo/schema15/no_entropy.py) · [packed_learner](../../experiments/silent_online/public_ppo/schema15/packed_learner.py) · [schema15_kick_watch](../../scripts/schema15_kick_watch.py) · [schema15_kick_eval](../../scripts/schema15_kick_eval.py) · [schema15_kick_report](../../scripts/schema15_kick_report.py)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -533,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### KICK-02 · Remove both entropy bonuses from KICK-01 v128
+
+Does removing entropy pressure after distillation preserve raw policy competence as supervision ends?
+
+**Observed** — Through v256 fresh sampled WR rose from 26.49% to 35.44% and mean return from 2.907 to 3.469. Block 1 raw won 79 vs 72 and EMA 97 vs 106 of 192. Both paired intervals include zero. Fixed-panel entropy fell and cumulative KL rose.
+
+**Expected** — If entropy pressure drives the deterioration, the branch should retain more greedy wins than the parent and show smaller entropy growth on identical public states.
+
+**Next** — Stopped at v256. Retain both arms and keep final seeds sealed. No main training change.
+
+Reviewed 2026-12-22 · [README](../../docs/evidence/kick02/README.md) · [comparison](../../docs/evidence/kick02/comparison.json) · [no_entropy](../../experiments/silent_online/public_ppo/schema15/no_entropy.py) · [packed_learner](../../experiments/silent_online/public_ppo/schema15/packed_learner.py) · [schema15_kick_watch](../../scripts/schema15_kick_watch.py) · [schema15_kick_eval](../../scripts/schema15_kick_eval.py) · [schema15_kick_report](../../scripts/schema15_kick_report.py)
 
 ### KICK-01 · Fade online teacher KL after Schema 15 distillation
 

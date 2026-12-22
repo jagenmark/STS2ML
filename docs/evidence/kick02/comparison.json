@@ -1,0 +1,908 @@
+{
+  "training": {
+    "parent": {
+      "129-256": {
+        "games": 14969,
+        "wins": 3966,
+        "sampled_wr": 0.26494755828712674,
+        "act3": 9728,
+        "act3_conversion": 0.4076891447368421,
+        "mean_return": 2.907086645734518,
+        "total_return": 43516.18,
+        "reward_sums_verified": 0,
+        "step_limits": 1,
+        "cumulative_kl": {
+          "start": {
+            "combined": 0.16629253452142856,
+            "combat": 0.17128894123015925,
+            "macro": 0.11689388897502795
+          },
+          "behavior": {
+            "combined": 0.3546225872626132,
+            "combat": 0.36449446296319366,
+            "macro": 0.25728012406034395
+          }
+        },
+        "cumulative_sampled_approx_kl": 0.10713524776087426,
+        "v0_panel": {
+          "combat": {
+            "kl": 0.1964685320854187,
+            "entropy": 0.6779748201370239
+          },
+          "macro": {
+            "kl": 0.1393859088420868,
+            "entropy": 0.4426294267177582
+          }
+        }
+      },
+      "129-192": {
+        "games": 7221,
+        "wins": 2111,
+        "sampled_wr": 0.29234178091677054,
+        "act3": 4810,
+        "act3_conversion": 0.4388773388773389,
+        "mean_return": 3.076050408530674,
+        "total_return": 22212.16,
+        "reward_sums_verified": 0,
+        "step_limits": 1,
+        "cumulative_kl": {
+          "start": {
+            "combined": 0.08039966940111005,
+            "combat": 0.08226056856801733,
+            "macro": 0.061437070660758764
+          },
+          "behavior": {
+            "combined": 0.16340938629588442,
+            "combat": 0.16639957472216338,
+            "macro": 0.13285375450504944
+          }
+        },
+        "cumulative_sampled_approx_kl": 0.05203377177352137,
+        "v0_panel": {
+          "combat": {
+            "kl": 0.1105480045080185,
+            "entropy": 0.677636981010437
+          },
+          "macro": {
+            "kl": 0.11656206846237183,
+            "entropy": 0.4149170219898224
+          }
+        }
+      },
+      "193-256": {
+        "games": 7748,
+        "wins": 1855,
+        "sampled_wr": 0.23941662364481156,
+        "act3": 4918,
+        "act3_conversion": 0.3771858479056527,
+        "mean_return": 2.7496153846153844,
+        "total_return": 21304.02,
+        "reward_sums_verified": 0,
+        "step_limits": 0,
+        "cumulative_kl": {
+          "start": {
+            "combined": 0.08589286512031845,
+            "combat": 0.08902837266214192,
+            "macro": 0.055456818314269185
+          },
+          "behavior": {
+            "combined": 0.1912132009667288,
+            "combat": 0.19809488824103028,
+            "macro": 0.12442636955529451
+          }
+        },
+        "cumulative_sampled_approx_kl": 0.05510147598735287,
+        "v0_panel": {
+          "combat": {
+            "kl": 0.1964685320854187,
+            "entropy": 0.6779748201370239
+          },
+          "macro": {
+            "kl": 0.1393859088420868,
+            "entropy": 0.4426294267177582
+          }
+        }
+      },
+      "225-256": {
+        "games": 3931,
+        "wins": 932,
+        "sampled_wr": 0.23708979903332486,
+        "act3": 2453,
+        "act3_conversion": 0.3799429270281288,
+        "mean_return": 2.719791401678962,
+        "total_return": 10691.5,
+        "reward_sums_verified": 0,
+        "step_limits": 0,
+        "cumulative_kl": {
+          "start": {
+            "combined": 0.043843063152890445,
+            "combat": 0.045429970254190266,
+            "macro": 0.02855469597852789
+          },
+          "behavior": {
+            "combined": 0.09888204720169502,
+            "combat": 0.1022861507954076,
+            "macro": 0.06624916422879323
+          }
+        },
+        "cumulative_sampled_approx_kl": 0.028343044824218597,
+        "v0_panel": {
+          "combat": {
+            "kl": 0.1964685320854187,
+            "entropy": 0.6779748201370239
+          },
+          "macro": {
+            "kl": 0.1393859088420868,
+            "entropy": 0.4426294267177582
+          }
+        }
+      }
+    },
+    "branch": {
+      "129-256": {
+        "games": 14547,
+        "wins": 5155,
+        "sampled_wr": 0.35436859833642675,
+        "act3": 10302,
+        "act3_conversion": 0.5003882741215298,
+        "mean_return": 3.4686822025159825,
+        "total_return": 50458.92,
+        "reward_sums_verified": 14511,
+        "step_limits": 1,
+        "cumulative_kl": {
+          "start": {
+            "combined": 0.197087806019796,
+            "combat": 0.20230183203238994,
+            "macro": 0.14535010029794648
+          },
+          "behavior": {
+            "combined": 0.41708062862733347,
+            "combat": 0.42842932598432526,
+            "macro": 0.30397568678017706
+          }
+        },
+        "cumulative_sampled_approx_kl": 0.12446311672251015,
+        "v0_panel": {
+          "combat": {
+            "kl": 0.3039465546607971,
+            "entropy": 0.47383904457092285
+          },
+          "macro": {
+            "kl": 0.14256083965301514,
+            "entropy": 0.24082529544830322
+          }
+        }
+      },
+      "129-192": {
+        "games": 7100,
+        "wins": 2501,
+        "sampled_wr": 0.35225352112676056,
+        "act3": 5064,
+        "act3_conversion": 0.4938783570300158,
+        "mean_return": 3.4683915492957746,
+        "total_return": 24625.58,
+        "reward_sums_verified": 7082,
+        "step_limits": 1,
+        "cumulative_kl": {
+          "start": {
+            "combined": 0.0959645530068551,
+            "combat": 0.09851330274250358,
+            "macro": 0.06983888024115004
+          },
+          "behavior": {
+            "combined": 0.20469322911913204,
+            "combat": 0.21005782607244328,
+            "macro": 0.1491893261554651
+          }
+        },
+        "cumulative_sampled_approx_kl": 0.05869967716929303,
+        "v0_panel": {
+          "combat": {
+            "kl": 0.19588817656040192,
+            "entropy": 0.5101515054702759
+          },
+          "macro": {
+            "kl": 0.11812038719654083,
+            "entropy": 0.2375963032245636
+          }
+        }
+      },
+      "193-256": {
+        "games": 7447,
+        "wins": 2654,
+        "sampled_wr": 0.3563851215254465,
+        "act3": 5238,
+        "act3_conversion": 0.5066819396716304,
+        "mean_return": 3.468959312474822,
+        "total_return": 25833.34,
+        "reward_sums_verified": 7429,
+        "step_limits": 0,
+        "cumulative_kl": {
+          "start": {
+            "combined": 0.10112325301294095,
+            "combat": 0.10378852928988636,
+            "macro": 0.07551122005679645
+          },
+          "behavior": {
+            "combined": 0.21238739950820154,
+            "combat": 0.21837149991188198,
+            "macro": 0.15478636062471196
+          }
+        },
+        "cumulative_sampled_approx_kl": 0.06576343955321713,
+        "v0_panel": {
+          "combat": {
+            "kl": 0.3039465546607971,
+            "entropy": 0.47383904457092285
+          },
+          "macro": {
+            "kl": 0.14256083965301514,
+            "entropy": 0.24082529544830322
+          }
+        }
+      },
+      "225-256": {
+        "games": 3764,
+        "wins": 1303,
+        "sampled_wr": 0.3461742826780021,
+        "act3": 2621,
+        "act3_conversion": 0.497138496756963,
+        "mean_return": 3.3997662061636555,
+        "total_return": 12796.72,
+        "reward_sums_verified": 3764,
+        "step_limits": 0,
+        "cumulative_kl": {
+          "start": {
+            "combined": 0.051089951946912036,
+            "combat": 0.05227733321953565,
+            "macro": 0.039645194774493575
+          },
+          "behavior": {
+            "combined": 0.10917059995870246,
+            "combat": 0.11200630804523826,
+            "macro": 0.08167809620499611
+          }
+        },
+        "cumulative_sampled_approx_kl": 0.032551695194990994,
+        "v0_panel": {
+          "combat": {
+            "kl": 0.3039465546607971,
+            "entropy": 0.47383904457092285
+          },
+          "macro": {
+            "kl": 0.14256083965301514,
+            "entropy": 0.24082529544830322
+          }
+        }
+      }
+    }
+  },
+  "greedy": {
+    "fork": {
+      "raw": {
+        "arm": "raw",
+        "wins": 91,
+        "win_pct": 47.396,
+        "act2": 156,
+        "act3": 146,
+        "clear1": 81.25,
+        "clear2": 93.59,
+        "clear3": 62.329,
+        "a2_hp": 30.314,
+        "a2_max_hp": 74.013,
+        "a2_hp_pct": 41.02,
+        "a2_gold": 229.596,
+        "a2_deck_size": 19.667,
+        "a2_upgraded": 3.173,
+        "a2_relics": 5.75,
+        "a2_potions": 1.218,
+        "a3_hp": 44.192,
+        "a3_max_hp": 76.158,
+        "a3_hp_pct": 58.045,
+        "a3_gold": 230.158,
+        "a3_deck_size": 23.541,
+        "a3_upgraded": 6.61,
+        "a3_relics": 11.096,
+        "a3_potions": 1.637,
+        "elite1": 344,
+        "elite2": 290,
+        "elite3": 253,
+        "elites_per_run": 4.62,
+        "Monster_seen": 1955,
+        "Monster_deaths": 8,
+        "Elite_seen": 887,
+        "Elite_deaths": 20,
+        "Boss_seen": 324,
+        "Boss_deaths": 22,
+        "Boss1_seen": 142,
+        "Boss1_deaths": 14,
+        "Boss2_seen": 128,
+        "Boss2_deaths": 37,
+        "caps": 0,
+        "rest_total": 1626,
+        "smith": 809,
+        "heal": 767,
+        "smith_pct": 49.754,
+        "heal_pct": 47.171,
+        "smith_vs_heal_pct": 51.332,
+        "reward_total": 3328,
+        "skip": 1216,
+        "skip_pct": 36.538,
+        "take": 2096,
+        "alternative": 16,
+        "retries": 0,
+        "macro": 18349,
+        "combat": 114277,
+        "runs_with_elite": 189,
+        "elite_participation": 0.984375
+      },
+      "ema": {
+        "arm": "ema",
+        "wins": 98,
+        "win_pct": 51.042,
+        "act2": 159,
+        "act3": 148,
+        "clear1": 82.812,
+        "clear2": 93.082,
+        "clear3": 66.216,
+        "a2_hp": 27.66,
+        "a2_max_hp": 74.088,
+        "a2_hp_pct": 37.273,
+        "a2_gold": 224.767,
+        "a2_deck_size": 20.126,
+        "a2_upgraded": 3.371,
+        "a2_relics": 5.836,
+        "a2_potions": 1.358,
+        "a3_hp": 39.797,
+        "a3_max_hp": 75.986,
+        "a3_hp_pct": 52.423,
+        "a3_gold": 238.196,
+        "a3_deck_size": 24.351,
+        "a3_upgraded": 7.128,
+        "a3_relics": 11.182,
+        "a3_potions": 1.689,
+        "elite1": 357,
+        "elite2": 296,
+        "elite3": 253,
+        "elites_per_run": 4.719,
+        "Monster_seen": 1951,
+        "Monster_deaths": 4,
+        "Elite_seen": 906,
+        "Elite_deaths": 23,
+        "Boss_seen": 327,
+        "Boss_deaths": 20,
+        "Boss1_seen": 145,
+        "Boss1_deaths": 16,
+        "Boss2_seen": 129,
+        "Boss2_deaths": 31,
+        "caps": 0,
+        "rest_total": 1646,
+        "smith": 901,
+        "heal": 700,
+        "smith_pct": 54.739,
+        "heal_pct": 42.527,
+        "smith_vs_heal_pct": 56.277,
+        "reward_total": 3350,
+        "skip": 1088,
+        "skip_pct": 32.478,
+        "take": 2246,
+        "alternative": 16,
+        "retries": 0,
+        "macro": 18727,
+        "combat": 118206,
+        "runs_with_elite": 189,
+        "elite_participation": 0.984375
+      }
+    },
+    "parent": {
+      "raw": {
+        "arm": "raw",
+        "wins": 72,
+        "win_pct": 37.5,
+        "act2": 149,
+        "act3": 135,
+        "clear1": 77.604,
+        "clear2": 90.604,
+        "clear3": 53.333,
+        "a2_hp": 33.369,
+        "a2_max_hp": 74.168,
+        "a2_hp_pct": 45.014,
+        "a2_gold": 194.685,
+        "a2_deck_size": 19.208,
+        "a2_upgraded": 3.027,
+        "a2_relics": 5.416,
+        "a2_potions": 0.866,
+        "a3_hp": 40.489,
+        "a3_max_hp": 76.793,
+        "a3_hp_pct": 53.021,
+        "a3_gold": 218.489,
+        "a3_deck_size": 22.689,
+        "a3_upgraded": 6.415,
+        "a3_relics": 9.963,
+        "a3_potions": 1.43,
+        "elite1": 253,
+        "elite2": 203,
+        "elite3": 153,
+        "elites_per_run": 3.172,
+        "Monster_seen": 2049,
+        "Monster_deaths": 12,
+        "Elite_seen": 609,
+        "Elite_deaths": 28,
+        "Boss_seen": 312,
+        "Boss_deaths": 28,
+        "Boss1_seen": 124,
+        "Boss1_deaths": 21,
+        "Boss2_seen": 103,
+        "Boss2_deaths": 31,
+        "caps": 0,
+        "rest_total": 1543,
+        "smith": 793,
+        "heal": 702,
+        "smith_pct": 51.393,
+        "heal_pct": 45.496,
+        "smith_vs_heal_pct": 53.043,
+        "reward_total": 3078,
+        "skip": 1288,
+        "skip_pct": 41.845,
+        "take": 1775,
+        "alternative": 15,
+        "retries": 0,
+        "macro": 17470,
+        "combat": 95598,
+        "runs_with_elite": 178,
+        "elite_participation": 0.9270833333333334
+      },
+      "ema": {
+        "arm": "ema",
+        "wins": 106,
+        "win_pct": 55.208,
+        "act2": 167,
+        "act3": 153,
+        "clear1": 86.979,
+        "clear2": 91.617,
+        "clear3": 69.281,
+        "a2_hp": 29.138,
+        "a2_max_hp": 74,
+        "a2_hp_pct": 39.29,
+        "a2_gold": 219.946,
+        "a2_deck_size": 19.97,
+        "a2_upgraded": 3.269,
+        "a2_relics": 5.784,
+        "a2_potions": 1.257,
+        "a3_hp": 41.699,
+        "a3_max_hp": 75.843,
+        "a3_hp_pct": 54.94,
+        "a3_gold": 234.765,
+        "a3_deck_size": 23.974,
+        "a3_upgraded": 6.869,
+        "a3_relics": 10.993,
+        "a3_potions": 1.569,
+        "elite1": 345,
+        "elite2": 295,
+        "elite3": 254,
+        "elites_per_run": 4.656,
+        "Monster_seen": 2020,
+        "Monster_deaths": 5,
+        "Elite_seen": 894,
+        "Elite_deaths": 20,
+        "Boss_seen": 337,
+        "Boss_deaths": 17,
+        "Boss1_seen": 150,
+        "Boss1_deaths": 20,
+        "Boss2_seen": 130,
+        "Boss2_deaths": 24,
+        "caps": 0,
+        "rest_total": 1717,
+        "smith": 934,
+        "heal": 734,
+        "smith_pct": 54.397,
+        "heal_pct": 42.749,
+        "smith_vs_heal_pct": 55.995,
+        "reward_total": 3431,
+        "skip": 1150,
+        "skip_pct": 33.518,
+        "take": 2270,
+        "alternative": 11,
+        "retries": 0,
+        "macro": 19211,
+        "combat": 119444,
+        "runs_with_elite": 189,
+        "elite_participation": 0.984375
+      }
+    },
+    "branch": {
+      "raw": {
+        "arm": "raw",
+        "wins": 79,
+        "win_pct": 41.146,
+        "act2": 159,
+        "act3": 145,
+        "clear1": 82.812,
+        "clear2": 91.195,
+        "clear3": 54.483,
+        "a2_hp": 35.327,
+        "a2_max_hp": 74.057,
+        "a2_hp_pct": 47.812,
+        "a2_gold": 203.597,
+        "a2_deck_size": 19.371,
+        "a2_upgraded": 3.057,
+        "a2_relics": 5.421,
+        "a2_potions": 0.994,
+        "a3_hp": 41.717,
+        "a3_max_hp": 76.572,
+        "a3_hp_pct": 54.521,
+        "a3_gold": 214.421,
+        "a3_deck_size": 22.945,
+        "a3_upgraded": 6.6,
+        "a3_relics": 10.241,
+        "a3_potions": 1.366,
+        "elite1": 276,
+        "elite2": 222,
+        "elite3": 204,
+        "elites_per_run": 3.656,
+        "Monster_seen": 2042,
+        "Monster_deaths": 8,
+        "Elite_seen": 702,
+        "Elite_deaths": 26,
+        "Boss_seen": 323,
+        "Boss_deaths": 19,
+        "Boss1_seen": 139,
+        "Boss1_deaths": 19,
+        "Boss2_seen": 120,
+        "Boss2_deaths": 41,
+        "caps": 0,
+        "rest_total": 1674,
+        "smith": 813,
+        "heal": 778,
+        "smith_pct": 48.566,
+        "heal_pct": 46.476,
+        "smith_vs_heal_pct": 51.1,
+        "reward_total": 3197,
+        "skip": 1311,
+        "skip_pct": 41.007,
+        "take": 1872,
+        "alternative": 14,
+        "retries": 0,
+        "macro": 18288,
+        "combat": 104773,
+        "runs_with_elite": 185,
+        "elite_participation": 0.9635416666666666
+      },
+      "ema": {
+        "arm": "ema",
+        "wins": 97,
+        "win_pct": 50.521,
+        "act2": 162,
+        "act3": 147,
+        "clear1": 84.375,
+        "clear2": 90.741,
+        "clear3": 65.986,
+        "a2_hp": 29.506,
+        "a2_max_hp": 74.105,
+        "a2_hp_pct": 39.726,
+        "a2_gold": 220.21,
+        "a2_deck_size": 20.019,
+        "a2_upgraded": 3.34,
+        "a2_relics": 5.759,
+        "a2_potions": 1.265,
+        "a3_hp": 40.19,
+        "a3_max_hp": 76.252,
+        "a3_hp_pct": 52.78,
+        "a3_gold": 229.041,
+        "a3_deck_size": 24.068,
+        "a3_upgraded": 6.939,
+        "a3_relics": 11.014,
+        "a3_potions": 1.646,
+        "elite1": 345,
+        "elite2": 286,
+        "elite3": 253,
+        "elites_per_run": 4.604,
+        "Monster_seen": 1975,
+        "Monster_deaths": 6,
+        "Elite_seen": 884,
+        "Elite_deaths": 27,
+        "Boss_seen": 325,
+        "Boss_deaths": 16,
+        "Boss1_seen": 143,
+        "Boss1_deaths": 20,
+        "Boss2_seen": 123,
+        "Boss2_deaths": 26,
+        "caps": 0,
+        "rest_total": 1656,
+        "smith": 904,
+        "heal": 696,
+        "smith_pct": 54.589,
+        "heal_pct": 42.029,
+        "smith_vs_heal_pct": 56.5,
+        "reward_total": 3338,
+        "skip": 1128,
+        "skip_pct": 33.793,
+        "take": 2200,
+        "alternative": 10,
+        "retries": 0,
+        "macro": 18590,
+        "combat": 116982,
+        "runs_with_elite": 190,
+        "elite_participation": 0.9895833333333334
+      }
+    }
+  },
+  "paired": {
+    "raw": {
+      "parent": {
+        "wins_a": 79,
+        "wins_b": 72,
+        "n": 192,
+        "delta_pp": 3.6458333333333335,
+        "ci95": [
+          -3.6458333333333335,
+          10.9375
+        ],
+        "a_only": 28,
+        "b_only": 21,
+        "p_value": 0.3916029105474905
+      },
+      "fork": {
+        "wins_a": 79,
+        "wins_b": 91,
+        "n": 192,
+        "delta_pp": -6.25,
+        "ci95": [
+          -14.0625,
+          1.5625
+        ],
+        "a_only": 24,
+        "b_only": 36,
+        "p_value": 0.1550019040032606
+      }
+    },
+    "ema": {
+      "parent": {
+        "wins_a": 97,
+        "wins_b": 106,
+        "n": 192,
+        "delta_pp": -4.6875,
+        "ci95": [
+          -9.895833333333334,
+          0.5208333333333334
+        ],
+        "a_only": 8,
+        "b_only": 17,
+        "p_value": 0.10775214433670044
+      },
+      "fork": {
+        "wins_a": 97,
+        "wins_b": 98,
+        "n": 192,
+        "delta_pp": -0.5208333333333334,
+        "ci95": [
+          -6.770833333333333,
+          5.729166666666667
+        ],
+        "a_only": 18,
+        "b_only": 19,
+        "p_value": 1.0
+      }
+    }
+  },
+  "treatment": {
+    "parent_sha256": "3827e87766be58b53496d9548198e462a9923cdff461f367d9cf8231aa1900c5",
+    "panel_sha256": "fd9046e152fc3ad9d05118e0513529e2dc8eb07a9f14f5f18449d46726bfa374",
+    "after_version": 128,
+    "combat_entropy_bonus": 0.0,
+    "macro_entropy_bonus": 0.0,
+    "source": "31eb35e694feccf2c85bb9307ac93a788a1cbe8d85172702b41054e5c47ce84a"
+  },
+  "fixed_panel": {
+    "fork": {
+      "raw": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.33672189712524414,
+          "kl_from_fork": 0.0,
+          "kl_from_v0": 0.0480073019862175
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6656491756439209,
+          "kl_from_fork": 0.0,
+          "kl_from_v0": 0.06242773309350014
+        }
+      },
+      "ema": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.28745415806770325,
+          "kl_from_fork": 0.0,
+          "kl_from_v0": 0.0004897220060229301
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6006242036819458,
+          "kl_from_fork": 0.0,
+          "kl_from_v0": 0.0007097109337337315
+        }
+      }
+    },
+    "parent_130": {
+      "raw": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.3326397240161896,
+          "kl_from_fork": 0.0009754253551363945,
+          "kl_from_v0": 0.05498849228024483
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6602655649185181,
+          "kl_from_fork": 0.0035992555785924196,
+          "kl_from_v0": 0.05841043218970299
+        }
+      },
+      "ema": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.28784072399139404,
+          "kl_from_fork": 5.56139775653719e-06,
+          "kl_from_v0": 0.000499563233461231
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6009986400604248,
+          "kl_from_fork": 7.370827916020062e-06,
+          "kl_from_v0": 0.000738683098461479
+        }
+      }
+    },
+    "parent_192": {
+      "raw": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.4148187041282654,
+          "kl_from_fork": 0.034203000366687775,
+          "kl_from_v0": 0.1165846511721611
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6776422262191772,
+          "kl_from_fork": 0.059087175875902176,
+          "kl_from_v0": 0.11054277420043945
+        }
+      },
+      "ema": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.2952181100845337,
+          "kl_from_fork": 0.0016011507250368595,
+          "kl_from_v0": 0.0035726255737245083
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6059083938598633,
+          "kl_from_fork": 0.000676932861097157,
+          "kl_from_v0": 0.002428056439384818
+        }
+      }
+    },
+    "parent_256": {
+      "raw": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.4426056146621704,
+          "kl_from_fork": 0.08335494250059128,
+          "kl_from_v0": 0.13936978578567505
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6780864596366882,
+          "kl_from_fork": 0.13243414461612701,
+          "kl_from_v0": 0.19612175226211548
+        }
+      },
+      "ema": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.30600523948669434,
+          "kl_from_fork": 0.005386426579207182,
+          "kl_from_v0": 0.008571350947022438
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6128271818161011,
+          "kl_from_fork": 0.0033081055153161287,
+          "kl_from_v0": 0.006183177698403597
+        }
+      }
+    },
+    "branch_130": {
+      "raw": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.3245832324028015,
+          "kl_from_fork": 0.001583083183504641,
+          "kl_from_v0": 0.054209012538194656
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6466763019561768,
+          "kl_from_fork": 0.004004874266684055,
+          "kl_from_v0": 0.05653354525566101
+        }
+      },
+      "ema": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.2876321077346802,
+          "kl_from_fork": 4.351595634943806e-06,
+          "kl_from_v0": 0.0005144425667822361
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.6008558869361877,
+          "kl_from_fork": 9.192401194013655e-06,
+          "kl_from_v0": 0.0007758111460134387
+        }
+      }
+    },
+    "branch_192": {
+      "raw": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.23757772147655487,
+          "kl_from_fork": 0.06950182467699051,
+          "kl_from_v0": 0.11812567710876465
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.5102599263191223,
+          "kl_from_fork": 0.14793725311756134,
+          "kl_from_v0": 0.19565168023109436
+        }
+      },
+      "ema": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.2866784334182739,
+          "kl_from_fork": 0.0009377824608236551,
+          "kl_from_v0": 0.0023743801284581423
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.595521092414856,
+          "kl_from_fork": 0.0008171619265340269,
+          "kl_from_v0": 0.0024451459757983685
+        }
+      }
+    },
+    "branch_256": {
+      "raw": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.2407774031162262,
+          "kl_from_fork": 0.12646089494228363,
+          "kl_from_v0": 0.14269253611564636
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.4737585186958313,
+          "kl_from_fork": 0.30499735474586487,
+          "kl_from_v0": 0.3040716052055359
+        }
+      },
+      "ema": {
+        "macro": {
+          "choices": 128,
+          "entropy": 0.27951717376708984,
+          "kl_from_fork": 0.003389575984328985,
+          "kl_from_v0": 0.005430791527032852
+        },
+        "combat": {
+          "choices": 128,
+          "entropy": 0.5796772241592407,
+          "kl_from_fork": 0.004400713834911585,
+          "kl_from_v0": 0.006756975781172514
+        }
+      }
+    }
+  }
+}
