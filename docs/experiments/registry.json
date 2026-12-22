@@ -2,6 +2,19 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "CROSS-01",
+      "title": "Separate Schema 15 macro and combat drift at v512",
+      "status": "active",
+      "updated": "2026-12-22",
+      "why": "Which decision domain accounts for the change in greedy wins relative to v0?",
+      "result": "CPU evaluation in progress on the 192 shared Block 1 seeds.",
+      "expectation": "Run homogeneous controls before four complete-actor crossovers. Estimate paired factorial effects for raw and EMA separately.",
+      "next": "Check exact control parity and report strategic telemetry and encounter deaths.",
+      "evidence": [
+        "scripts/schema15_crossover.py"
+      ]
+    },
+    {
       "id": "PERF-16",
       "title": "Cache one oversized S15 deck pool per lane",
       "status": "closed",

@@ -6,6 +6,18 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### CROSS-01 · Separate Schema 15 macro and combat drift at v512
+
+Which decision domain accounts for the change in greedy wins relative to v0?
+
+**Observed** — CPU evaluation in progress on the 192 shared Block 1 seeds.
+
+**Expected** — Run homogeneous controls before four complete-actor crossovers. Estimate paired factorial effects for raw and EMA separately.
+
+**Next** — Check exact control parity and report strategic telemetry and encounter deaths.
+
+Reviewed 2026-12-22 · [schema15_crossover](../../scripts/schema15_crossover.py)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
