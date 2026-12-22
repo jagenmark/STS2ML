@@ -956,6 +956,17 @@ def publish(folder, shape, micro, learner, ema, groups):
     return result
 
 
+# Explicit prior execution fingerprints verified compatible for resume across
+# non-model/non-feature bugfixes in overlap_runner.py (identical manifest, bundle,
+# native DLL, model, learner, and optimizer state).
+COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS = frozenset(
+    {
+        # 3fe5d028 -> c960c647: forward temperature on synchronous post-warmup/post-drain collect.
+        "f3c8f006f8fb7e6dd842d8830eeb0c306ea676b6eaf6cb041225e7e96e76b095",
+    }
+)
+
+
 def restore(folder, shape, micro, learner, ema):
     import torch
     from schema14_curriculum import Bank
@@ -987,7 +998,8 @@ def restore(folder, shape, micro, learner, ema):
         or contract["shape"] != list(shape)
         or contract["micro"] != micro
         or contract["manifest"] != manifest_hash()
-        or contract.get("execution_fingerprint") != execution_fingerprint()
+        or contract.get("execution_fingerprint")
+        not in ({execution_fingerprint()} | COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS)
         or contract["bundle"] != bundle.SIGNATURE
         or contract["native"] != digest(DLL)
         or contract["clock"]["version"] != version
