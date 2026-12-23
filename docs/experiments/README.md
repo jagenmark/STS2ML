@@ -6,18 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### DISTILL-01 · Continue the original Schema 15 student through offline pass 10
-
-How much does imitation of the Schema 14 teacher improve on held-out decisions if the student keeps training at the final Adam learning rate?
-
-**Observed** — Pass 7 reduced mean KL from 0.079908 to 0.077713. All six value RMSEs decreased. The original KL and RMSE thresholds remain unmet.
-
-**Expected** — Compare combat and macro KL separately against pass 6 on the same validation split. Check all six value errors for regressions.
-
-**Next** — Run passes 8 through 10 in sequence, validating and preserving each checkpoint. Stop after pass 10. No automatic PPO handoff.
-
-Reviewed 2026-12-23 · [README](../../docs/evidence/distill01/README.md) · [distill_train](../../experiments/silent_online/public_ppo/schema15/distill_train.py)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -533,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### DISTILL-01 · Continue the original Schema 15 student through offline pass 10
+
+How much does imitation of the Schema 14 teacher improve on held-out decisions if the student keeps training at the final Adam learning rate?
+
+**Observed** — Pass 10 reduced mean KL from 0.079908 at pass 6 to 0.072981. Both domain KLs and all six value RMSEs improved despite a temporary reversal at pass 9. Neither original gate passed.
+
+**Expected** — Compare combat and macro KL separately against pass 6 on the same validation split. Check all six value errors for regressions.
+
+**Next** — Stopped at pass 10. Consider paired gameplay against pass 6 and the teacher before selecting a PPO starting point.
+
+Reviewed 2026-12-23 · [README](../../docs/evidence/distill01/README.md) · [distill_train](../../experiments/silent_online/public_ppo/schema15/distill_train.py)
 
 ### KICK-02 · Remove both entropy bonuses from KICK-01 v128
 

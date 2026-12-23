@@ -1,6 +1,6 @@
 # Research roadmap
 
-[DISTILL-01](evidence/distill01/README.md) improved imitation and value errors at pass 7. Continue offline through pass 10 and review each validation result before deciding whether to test gameplay. Both main runs stay paused.
+[DISTILL-01](evidence/distill01/README.md) stopped at pass 10 with 8.67% lower mean validation KL than pass 6. Neither original gate passed. No gameplay or PPO evaluation has tested this checkpoint. Both main runs stay paused.
 
 [CROSS-01](evidence/cross01/results.md) found losses from both raw domains on Block 1. [KICK-01](evidence/kick01/README.md) stopped at v256 after 72/192 raw wins. [KICK-02](evidence/kick02/README.md) finished at v256. Removing both bonuses improved sampled outcomes, with inconclusive greedy changes of +7 raw and −9 EMA wins. Both main runs stay paused.
 
