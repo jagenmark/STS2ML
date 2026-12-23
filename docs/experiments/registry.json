@@ -2,6 +2,22 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "KICK-03",
+      "title": "Repeat the KICK-02 training schedule from offline pass 10",
+      "status": "active",
+      "updated": "2026-12-23",
+      "why": "Does the lower held-out error at pass 10 help the student retain more wins under PPO?",
+      "result": null,
+      "expectation": "Compare raw and EMA on Block 1 with the pass 6 runs at v51, v128 and v256. Also compare each run against its own starting policy.",
+      "next": "Apply the v51 safety check against the pass 10 initial actor, then stop after the v256 comparison. Do not extend or promote automatically.",
+      "evidence": [
+        "docs/evidence/kick03/README.md",
+        "docs/evidence/distill01/gameplay.md",
+        "experiments/silent_online/public_ppo/schema15/fading.py",
+        "experiments/silent_online/public_ppo/schema15/no_entropy.py"
+      ]
+    },
+    {
       "id": "DISTILL-02",
       "title": "Compare greedy play at passes 6 and 10 against the frozen teacher",
       "status": "closed",
@@ -9,7 +25,7 @@
       "why": "Did lower validation errors after four extra offline passes transfer to more wins on Block 1?",
       "result": "Pass 10 won 100/192, pass 6 won 104/192 and Schema 14 won 117/192. Pass 10 gained 18 wins and lost 22 against pass 6, a net change of −2.08 percentage points with a paired 95% bootstrap interval of −8.33 to +4.17.",
       "expectation": "Compare pass 10 against pass 6 on identical seeds, with the frozen teacher as a reproducibility check.",
-      "next": "Keep pass 6 as the reference. The diagnostic did not establish a gameplay gain or test PPO retention.",
+      "next": "Keep pass 6 as the reference for the separate KICK-03 PPO retention test.",
       "evidence": [
         "docs/evidence/distill01/gameplay.md",
         "docs/evidence/distill01/block1.json",

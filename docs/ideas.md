@@ -1,6 +1,6 @@
 # Research backlog
 
-[DISTILL-02](evidence/distill01/gameplay.md) found no clear gameplay gain from the lower validation error at pass 10. Keep pass 6 as the reference. A matched PPO comparison would answer the separate question of whether the two initializations retain skill differently.
+[KICK-03](evidence/kick03/README.md) tests retention under PPO after [DISTILL-02](evidence/distill01/gameplay.md). Compare both absolute wins and change from each starting policy. Teacher weight and entropy both change near v129, so this comparison cannot isolate either effect.
 
 [CROSS-01](evidence/cross01/results.md) links raw macro to fewer elite encounters and upgrades even with v0 combat. Raw combat also lost 20 net wins with v0 macro despite similar Act 3 entry resources. After supervision faded, [KICK-01](evidence/kick01/README.md) lost 19 net raw wins from v128 to v256. [KICK-02](evidence/kick02/README.md) removed both entropy bonuses. Sampled WR gained 8.94 points, but the paired greedy changes were inconclusive and cumulative KL increased. Lower entropy may improve sampling while leaving strategic errors in the highest-ranked actions. Keep the matched potion and second-boss questions open.
 

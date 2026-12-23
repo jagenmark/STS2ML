@@ -1,6 +1,6 @@
 # Research roadmap
 
-[DISTILL-01](evidence/distill01/README.md) reduced mean validation KL by 8.67% from pass 6 to pass 10. [DISTILL-02](evidence/distill01/gameplay.md) found no clear gameplay improvement on Block 1. Neither main run resumed and PPO retention remains untested for pass 10.
+[DISTILL-01](evidence/distill01/README.md) reduced mean validation KL by 8.67% from pass 6 to pass 10. [DISTILL-02](evidence/distill01/gameplay.md) found no clear gameplay improvement on Block 1. [KICK-03](evidence/kick03/README.md) tests pass 10 under the earlier PPO schedule through v256. Both main runs stay paused.
 
 [CROSS-01](evidence/cross01/results.md) found losses from both raw domains on Block 1. [KICK-01](evidence/kick01/README.md) stopped at v256 after 72/192 raw wins. [KICK-02](evidence/kick02/README.md) finished at v256. Removing both bonuses improved sampled outcomes, with inconclusive greedy changes of +7 raw and −9 EMA wins. Both main runs stay paused.
 

@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### KICK-03 · Repeat the KICK-02 training schedule from offline pass 10
+
+Does the lower held-out error at pass 10 help the student retain more wins under PPO?
+
+**Expected** — Compare raw and EMA on Block 1 with the pass 6 runs at v51, v128 and v256. Also compare each run against its own starting policy.
+
+**Next** — Apply the v51 safety check against the pass 10 initial actor, then stop after the v256 comparison. Do not extend or promote automatically.
+
+Reviewed 2026-12-23 · [README](../../docs/evidence/kick03/README.md) · [gameplay](../../docs/evidence/distill01/gameplay.md) · [fading](../../experiments/silent_online/public_ppo/schema15/fading.py) · [no_entropy](../../experiments/silent_online/public_ppo/schema15/no_entropy.py)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -530,7 +540,7 @@ Did lower validation errors after four extra offline passes transfer to more win
 
 **Expected** — Compare pass 10 against pass 6 on identical seeds, with the frozen teacher as a reproducibility check.
 
-**Next** — Keep pass 6 as the reference. The diagnostic did not establish a gameplay gain or test PPO retention.
+**Next** — Keep pass 6 as the reference for the separate KICK-03 PPO retention test.
 
 Reviewed 2026-12-23 · [gameplay](../../docs/evidence/distill01/gameplay.md) · [block1](../../docs/evidence/distill01/block1.json) · [distill_eval](../../experiments/silent_online/public_ppo/schema15/distill_eval.py) · [schema15_eval_milestone](../../scripts/schema15_eval_milestone.py)
 
