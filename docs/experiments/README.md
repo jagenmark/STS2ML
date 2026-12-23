@@ -12,7 +12,7 @@ Does the lower held-out error at pass 10 help the student retain more wins under
 
 **Expected** — Compare raw and EMA on Block 1 with the pass 6 runs at v51, v128 and v256. Also compare each run against its own starting policy.
 
-**Next** — Apply the v51 safety check against the pass 10 initial actor, then stop after the v256 comparison. Do not extend or promote automatically.
+**Next** — The v51 safety check passed. Exclude the abandoned v65–72 tail after the v64 restore. Compare v128 and v256, then stop without automatic promotion or extension.
 
 Reviewed 2026-12-23 · [README](../../docs/evidence/kick03/README.md) · [gameplay](../../docs/evidence/distill01/gameplay.md) · [fading](../../experiments/silent_online/public_ppo/schema15/fading.py) · [no_entropy](../../experiments/silent_online/public_ppo/schema15/no_entropy.py)
 

@@ -29,3 +29,13 @@ The first attempt ended at v0 after collecting a batch. The memory accounting im
 At v2 the critic changed and all raw actor tensors matched v0 exactly after 48 optimizer steps. The first two policy updates covered 67,483/67,483 and 67,790/67,790 eligible teacher decisions at coefficients 0.30 and 0.2976378. All four updates had finite loss and zero nonfinite counts. The first policy batch comprised 73,728 fresh decisions, 16,711 practice decisions and 7,865 seed replay decisions. These checks verify startup only.
 
 Keep the private scripts, source snapshot, lock, input receipts, audit, original models, fixed panel, streams, bank, pinned publications, EMA, training journals and evaluations. Check `status.json` for the current phase and `online/train/metrics-*.jsonl` for completed updates using `budget_update`. Publication version can lag the learner. Use `online/STOP` in this experiment for a graceful drain.
+
+## v51 and recovery from v64
+
+The private `online/eval-v51.json` recorded 92/192 raw and 100/192 EMA Block 1 wins. The disjoint safety panel recorded 91/192 raw against 97/192 initial, a change of −3.125 percentage points that passed the gate.
+
+At 19:18 CET on 23 December the simulator raised `MissingShiv` on a card dispatch after v72. The supervisor exited with the last published checkpoint at v64. The private directory `guard/incident-64-1` preserves the failed segment, error, status and publication receipt. The restart checked the lock, model, protocol, panel and v64 SHA-256 `50a835d4fa432f3b53d1204a354b0c4ea3fcd1b129dc7938689ea7b987b36283`. It retained 62 policy updates and 1,536 optimizer steps. Discard v65–72 from segment `s1798048618521460600` for metrics and episode totals. Use the resumed segment starting at v64. Neither the simulator nor the policy settings changed.
+
+The separate Windows guard checks the supervisor heartbeat, current training journal and evaluation files every 15 seconds. It signals the recovery agent on unexpected exit, missing heartbeat or five minutes without progress. The agent verifies the incident before intervening. Intentional stops, nonfinite values and three failures without checkpoint progress require escalation. The guard exits on verified v256 completion and never launches a learner itself.
+
+Recovery was verified through v73. The nine replacement updates had finite loss, zero nonfinite counts and complete teacher coverage. This confirms progress beyond the previous failure point. The underlying simulator fault may recur.

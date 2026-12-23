@@ -9,7 +9,7 @@
       "why": "Does the lower held-out error at pass 10 help the student retain more wins under PPO?",
       "result": null,
       "expectation": "Compare raw and EMA on Block 1 with the pass 6 runs at v51, v128 and v256. Also compare each run against its own starting policy.",
-      "next": "Apply the v51 safety check against the pass 10 initial actor, then stop after the v256 comparison. Do not extend or promote automatically.",
+      "next": "The v51 safety check passed. Exclude the abandoned v65–72 tail after the v64 restore. Compare v128 and v256, then stop without automatic promotion or extension.",
       "evidence": [
         "docs/evidence/kick03/README.md",
         "docs/evidence/distill01/gameplay.md",
