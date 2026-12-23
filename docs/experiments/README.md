@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### DISTILL-01 · Continue the original Schema 15 student for one offline pass
+
+Does a seventh pass at the final Adam learning rate improve imitation of the Schema 14 teacher on held-out decisions?
+
+**Expected** — Compare combat and macro KL separately against pass 6 on the same validation split. Check all six value errors for regressions.
+
+**Next** — Stop after pass 7 and validation. Keep the parent and candidate separate. No automatic PPO handoff.
+
+Reviewed 2026-12-23 · [README](../../docs/evidence/distill01/README.md) · [distill_train](../../experiments/silent_online/public_ppo/schema15/distill_train.py)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?

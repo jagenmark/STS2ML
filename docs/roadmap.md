@@ -1,5 +1,7 @@
 # Research roadmap
 
+[DISTILL-01](evidence/distill01/README.md) resumes the offline student from pass 6 for one pass. Review held-out imitation and value errors before deciding whether to test gameplay. Both main runs stay paused.
+
 [CROSS-01](evidence/cross01/results.md) found losses from both raw domains on Block 1. [KICK-01](evidence/kick01/README.md) stopped at v256 after 72/192 raw wins. [KICK-02](evidence/kick02/README.md) finished at v256. Removing both bonuses improved sampled outcomes, with inconclusive greedy changes of +7 raw and −9 EMA wins. Both main runs stay paused.
 
 [Phase 3 follow-up](evidence/phase3/progress.md) · The [matched boss study](evidence/phase3/boss-switch.md) stopped at 80/192. Check the first-fight lead on the remaining games before considering [single earlier choices](evidence/phase3/one-choice.md) or [saving a potion](evidence/phase3/boss-potions.md). Confirm transfer on untouched games before changing training. Track [REG-10](schema14-hl-gauss.md) win ranking and return calibration separately.

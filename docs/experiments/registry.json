@@ -2,6 +2,20 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "DISTILL-01",
+      "title": "Continue the original Schema 15 student for one offline pass",
+      "status": "active",
+      "updated": "2026-12-23",
+      "why": "Does a seventh pass at the final Adam learning rate improve imitation of the Schema 14 teacher on held-out decisions?",
+      "result": null,
+      "expectation": "Compare combat and macro KL separately against pass 6 on the same validation split. Check all six value errors for regressions.",
+      "next": "Stop after pass 7 and validation. Keep the parent and candidate separate. No automatic PPO handoff.",
+      "evidence": [
+        "docs/evidence/distill01/README.md",
+        "experiments/silent_online/public_ppo/schema15/distill_train.py"
+      ]
+    },
+    {
       "id": "KICK-02",
       "title": "Remove both entropy bonuses from KICK-01 v128",
       "status": "closed",
