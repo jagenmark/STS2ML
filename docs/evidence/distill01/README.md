@@ -1,5 +1,7 @@
 # DISTILL-01 · Offline continuation through pass 10
 
+The subsequent [DISTILL-02 gameplay comparison](gameplay.md) used the same 192 Block 1 seeds for both students and the frozen teacher.
+
 The user requested continuation from the original pass 6 on 2026-12-23. This is separate from the [online branches](../kick02/README.md). No fresh games, practice, seed replay or PPO updates enter this comparison.
 
 Helmer restored 35 FIT archives and verified 18,733 files against the archive manifest, including all 14,852 indexed shards. The split contains 4,757,022 training and 242,978 validation decisions. The checkpoint, model state, Adam moments and individual step counters, CPU RNG state, trainer fingerprint, teacher, seeds and data contract were checked before the first update.

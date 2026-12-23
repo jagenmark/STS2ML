@@ -522,6 +522,18 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh
 
 ## Closed trials
 
+### DISTILL-02 · Compare greedy play at passes 6 and 10 against the frozen teacher
+
+Did lower validation errors after four extra offline passes transfer to more wins on Block 1?
+
+**Observed** — Pass 10 won 100/192, pass 6 won 104/192 and Schema 14 won 117/192. Pass 10 gained 18 wins and lost 22 against pass 6, a net change of −2.08 percentage points with a paired 95% bootstrap interval of −8.33 to +4.17.
+
+**Expected** — Compare pass 10 against pass 6 on identical seeds, with the frozen teacher as a reproducibility check.
+
+**Next** — Keep pass 6 as the reference. The diagnostic did not establish a gameplay gain or test PPO retention.
+
+Reviewed 2026-12-23 · [gameplay](../../docs/evidence/distill01/gameplay.md) · [block1](../../docs/evidence/distill01/block1.json) · [distill_eval](../../experiments/silent_online/public_ppo/schema15/distill_eval.py) · [schema15_eval_milestone](../../scripts/schema15_eval_milestone.py)
+
 ### DISTILL-01 · Continue the original Schema 15 student through offline pass 10
 
 How much does imitation of the Schema 14 teacher improve on held-out decisions if the student keeps training at the final Adam learning rate?
@@ -530,7 +542,7 @@ How much does imitation of the Schema 14 teacher improve on held-out decisions i
 
 **Expected** — Compare combat and macro KL separately against pass 6 on the same validation split. Check all six value errors for regressions.
 
-**Next** — Stopped at pass 10. Consider paired gameplay against pass 6 and the teacher before selecting a PPO starting point.
+**Next** — Stopped at pass 10. DISTILL-02 compared the two checkpoints against the teacher on Block 1.
 
 Reviewed 2026-12-23 · [README](../../docs/evidence/distill01/README.md) · [distill_train](../../experiments/silent_online/public_ppo/schema15/distill_train.py)
 
