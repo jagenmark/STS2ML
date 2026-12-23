@@ -3,13 +3,13 @@
   "experiments": [
     {
       "id": "DISTILL-01",
-      "title": "Continue the original Schema 15 student for one offline pass",
+      "title": "Continue the original Schema 15 student through offline pass 10",
       "status": "active",
       "updated": "2026-12-23",
-      "why": "Does a seventh pass at the final Adam learning rate improve imitation of the Schema 14 teacher on held-out decisions?",
-      "result": null,
+      "why": "How much does imitation of the Schema 14 teacher improve on held-out decisions if the student keeps training at the final Adam learning rate?",
+      "result": "Pass 7 reduced mean KL from 0.079908 to 0.077713. All six value RMSEs decreased. The original KL and RMSE thresholds remain unmet.",
       "expectation": "Compare combat and macro KL separately against pass 6 on the same validation split. Check all six value errors for regressions.",
-      "next": "Stop after pass 7 and validation. Keep the parent and candidate separate. No automatic PPO handoff.",
+      "next": "Run passes 8 through 10 in sequence, validating and preserving each checkpoint. Stop after pass 10. No automatic PPO handoff.",
       "evidence": [
         "docs/evidence/distill01/README.md",
         "experiments/silent_online/public_ppo/schema15/distill_train.py"

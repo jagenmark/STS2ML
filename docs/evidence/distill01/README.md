@@ -1,4 +1,4 @@
-# DISTILL-01 · One additional offline pass
+# DISTILL-01 · Offline continuation through pass 10
 
 The user requested continuation from the original pass 6 on 2026-12-23. This is separate from the [online branches](../kick02/README.md). No fresh games, practice, seed replay or PPO updates enter this comparison.
 
@@ -10,3 +10,9 @@ Helmer restored 35 FIT archives and verified 18,733 files against the archive ma
 - Read the private run's `status.json` and compare `run/student-4x256x768-v2/pass-7.json` against the original `pass-6.json`. Keep both checkpoints and the original selection intact.
 
 Pass 6 held-out KL was 0.101530 for combat and 0.058286 for macro, averaging 0.079908 with equal domain weights. The original gates require both KL values at or below 0.05 and every public and privileged RMSE at or below 0.25. A diagnostic export does not imply these gates passed. Better imitation alone cannot establish higher win rate or retention during PPO.
+
+## Pass 7 and approved extension
+
+Pass 7 completed all 4,646 updates. On the same held-out choices, combat KL fell to 0.099726 and macro KL to 0.055700. Mean KL fell to 0.077713. All six RMSEs improved, ranging from 0.440892 to 0.451022. Neither gate passed. The checkpoint SHA-256 is `6d29d4d716b6b3b1c49bfbc9195c198bf62f142201ece28c6f0a277970378fdb`.
+
+The user approved passes 8 through 10 on 2026-12-23. Keep the same split, optimizer state, learning rate and pass-specific shuffling. Each pass starts from its verified predecessor and validates on 242,978 decisions, including 200,208 combat choices and 19,060 macro choices. The sequential supervisor in `artifacts/s15-distill-p8-10-20261223/resume.py` checks the exported actors and rollback copies before advancing. Read `status.json` there and retain each `run/epoch-N/pass-N.json` and corresponding checkpoint. The scheduled endpoint is step 46,460. No game evaluation or PPO run starts automatically.

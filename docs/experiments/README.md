@@ -6,13 +6,15 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### DISTILL-01 · Continue the original Schema 15 student for one offline pass
+### DISTILL-01 · Continue the original Schema 15 student through offline pass 10
 
-Does a seventh pass at the final Adam learning rate improve imitation of the Schema 14 teacher on held-out decisions?
+How much does imitation of the Schema 14 teacher improve on held-out decisions if the student keeps training at the final Adam learning rate?
+
+**Observed** — Pass 7 reduced mean KL from 0.079908 to 0.077713. All six value RMSEs decreased. The original KL and RMSE thresholds remain unmet.
 
 **Expected** — Compare combat and macro KL separately against pass 6 on the same validation split. Check all six value errors for regressions.
 
-**Next** — Stop after pass 7 and validation. Keep the parent and candidate separate. No automatic PPO handoff.
+**Next** — Run passes 8 through 10 in sequence, validating and preserving each checkpoint. Stop after pass 10. No automatic PPO handoff.
 
 Reviewed 2026-12-23 · [README](../../docs/evidence/distill01/README.md) · [distill_train](../../experiments/silent_online/public_ppo/schema15/distill_train.py)
 
