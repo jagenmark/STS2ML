@@ -72,6 +72,8 @@ Legacy Schema 11–13, PIMC, and `sts2rl` test suites remain runnable offline; s
 
 ## Safety Rules
 
+**Before starting or resuming any training run, the launching agent must configure an independent automatic watchdog and verify that it can wake a recovery agent.** Reuse a verified watchdog if it covers this run. Monitor actual training and evaluation progress until completion or intentional stop. On errors, unexpected exits or stalled progress, the watchdog must automatically wake the recovery agent to diagnose, fix and test the problem, resume safely from the latest verified checkpoint, verify progress and report the outcome. All stop and escalation rules apply.
+
 1. **Single GPU job:** Never run two GPU training or GPU evaluation jobs simultaneously (the RX 9070 XT runs the live learner).
 2. **Graceful stops only:** Always pause or stop active Schema 14 training by creating `artifacts/public-ppo-schema14-v114-main/STOP`, never by hard-killing the supervisor unless hung.
 3. **Automatic pushes to main:** Agents may push verified commits from local `main` to `origin/main` without asking the user. Fetch first, review all outgoing commits, and use only a fast-forward push (`git push --no-follow-tags origin refs/heads/main:refs/heads/main`). If the branches diverge, stop and report the conflict. Never force-push. Other branches, tags, and remotes require explicit user approval.
