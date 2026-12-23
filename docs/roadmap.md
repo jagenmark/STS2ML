@@ -60,7 +60,7 @@ Use the [paired EMA panel](combat_practice.md#paired-full-game-evaluation) every
 
 ## S15 learning efficiency
 
-The [three approved signal screens](evidence/signal/README.md) are queued after KICK-03. Measure action credit, then the effect of combat continuation on a strategic choice, then low-support card acquisition. Keep the production players frozen during these diagnostics. Any subsequent learner comparison requires a separate decision.
+The [three approved signal screens](evidence/signal/README.md) started after KICK-03. Measure action credit, then the effect of combat continuation on a strategic choice, then low-support card acquisition. The [overnight extension](evidence/signal/modes.md) uses available CPU time for paired full games with independent combat and strategic sampling settings. Keep production players frozen. Any subsequent learner comparison requires a separate decision.
 
 Improve fresh Silent A10 wins per million fresh decisions and per training hour before considering S16. The following sequence is proposed work. See the [S15 hypotheses and decision criteria](ideas.md#s15-learning-efficiency). Register each approved experiment before it starts.
 

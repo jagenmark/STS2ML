@@ -35,6 +35,17 @@
       "evidence": ["docs/evidence/signal/README.md", "docs/evidence/phase3/cards.md"]
     },
     {
+      "id": "SIGNAL-04",
+      "title": "Separate combat and strategic sampling costs across full runs",
+      "status": "planned",
+      "updated": "2026-12-24",
+      "why": "How much does greedy combat change wins when strategic choices still explore?",
+      "result": null,
+      "expectation": "Run all four public sampling combinations on matched development seeds with frozen KICK-02 raw v128. Fix the primary contrast at 4,096 seed groups.",
+      "next": "Use spare CPU time during the user-approved overnight window. Yield to SIGNAL-01 through SIGNAL-03. Stop on request or by the end of 24 December Stockholm time.",
+      "evidence": ["docs/evidence/signal/modes.md", "docs/evidence/kick02/README.md"]
+    },
+    {
       "id": "KICK-03",
       "title": "Repeat the KICK-02 training schedule from offline pass 10",
       "status": "closed",

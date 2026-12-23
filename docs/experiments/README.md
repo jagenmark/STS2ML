@@ -142,6 +142,16 @@ Can randomized evidence support a better public choice where the incumbent almos
 
 Reviewed 2026-12-23 · [README](../../docs/evidence/signal/README.md) · [cards](../../docs/evidence/phase3/cards.md)
 
+### SIGNAL-04 · Separate combat and strategic sampling costs across full runs
+
+How much does greedy combat change wins when strategic choices still explore?
+
+**Expected** — Run all four public sampling combinations on matched development seeds with frozen KICK-02 raw v128. Fix the primary contrast at 4,096 seed groups.
+
+**Next** — Use spare CPU time during the user-approved overnight window. Yield to SIGNAL-01 through SIGNAL-03. Stop on request or by the end of 24 December Stockholm time.
+
+Reviewed 2026-12-24 · [modes](../../docs/evidence/signal/modes.md) · [README](../../docs/evidence/kick02/README.md)
+
 ### AUDIT-06 · Price the last potion across both Silent A10 bosses
 
 Does keeping the last potion for fight two pay for any extra deaths or HP loss in fight one?
