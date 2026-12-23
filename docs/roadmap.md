@@ -60,6 +60,8 @@ Use the [paired EMA panel](combat_practice.md#paired-full-game-evaluation) every
 
 ## S15 learning efficiency
 
+The [three approved signal screens](evidence/signal/README.md) are queued after KICK-03. Measure action credit, then the effect of combat continuation on a strategic choice, then low-support card acquisition. Keep the production players frozen during these diagnostics. Any subsequent learner comparison requires a separate decision.
+
 Improve fresh Silent A10 wins per million fresh decisions and per training hour before considering S16. The following sequence is proposed work. See the [S15 hypotheses and decision criteria](ideas.md#s15-learning-efficiency). Register each approved experiment before it starts.
 
 1. **Establish the baseline.** Stabilize the [S15](schema15_design.md) optimizer and measure the online learning curve. Track raw weights, a proposed 5–10M diagnostic EMA and the 40M production EMA separately. Continue collector qualification independently and hold the collector fixed within comparisons.

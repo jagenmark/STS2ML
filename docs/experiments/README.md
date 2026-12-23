@@ -122,6 +122,36 @@ Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/archive/schema13/schem
 
 ## Planned trials
 
+### SIGNAL-01 · Estimate update value on independent completed games
+
+Which policy changes predict better terminal outcomes, and can action corrections reduce the uncertainty per hour?
+
+**Expected** — Compare a centered advantage readout and a matched PPO step on independent games with public and privileged baselines.
+
+**Next** — First in the 23:30 Stockholm queue after KICK-03 releases the workstation. Target 8M decisions, maximum 12M. No production update.
+
+Reviewed 2026-12-23 · [README](../../docs/evidence/signal/README.md) · [README](../../docs/evidence/kick02/README.md)
+
+### SIGNAL-02 · Measure the interaction between strategic choices and combat sampling
+
+Does the better rest-site choice depend on how the player will fight?
+
+**Expected** — Randomize Smith versus Heal and greedy versus sampled combat. Estimate the interaction on full-game victory.
+
+**Next** — Second in the sequential signal queue. Cap all simulated commands at 5M.
+
+Reviewed 2026-12-23 · [README](../../docs/evidence/signal/README.md) · [schema13-campfire-swap](../../docs/archive/schema13/schema13-campfire-swap.md)
+
+### SIGNAL-03 · Test randomized acquisition of rarely chosen cards
+
+Can randomized evidence support a better public choice where the incumbent almost always declines?
+
+**Expected** — Score a public selector on independent randomized games against both fixed choices and report the full-population effect.
+
+**Next** — Third in the sequential signal queue. Cap all simulated commands at 5M. No automatic expansion.
+
+Reviewed 2026-12-23 · [README](../../docs/evidence/signal/README.md) · [cards](../../docs/evidence/phase3/cards.md)
+
 ### AUDIT-06 · Price the last potion across both Silent A10 bosses
 
 Does keeping the last potion for fight two pay for any extra deaths or HP loss in fight one?

@@ -2,6 +2,39 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "SIGNAL-01",
+      "title": "Estimate update value on independent completed games",
+      "status": "planned",
+      "updated": "2026-12-23",
+      "why": "Which policy changes predict better terminal outcomes, and can action corrections reduce the uncertainty per hour?",
+      "result": null,
+      "expectation": "Compare a centered advantage readout and a matched PPO step on independent games with public and privileged baselines.",
+      "next": "First in the 23:30 Stockholm queue after KICK-03 releases the workstation. Target 8M decisions, maximum 12M. No production update.",
+      "evidence": ["docs/evidence/signal/README.md", "docs/evidence/kick02/README.md"]
+    },
+    {
+      "id": "SIGNAL-02",
+      "title": "Measure the interaction between strategic choices and combat sampling",
+      "status": "planned",
+      "updated": "2026-12-23",
+      "why": "Does the better rest-site choice depend on how the player will fight?",
+      "result": null,
+      "expectation": "Randomize Smith versus Heal and greedy versus sampled combat. Estimate the interaction on full-game victory.",
+      "next": "Second in the sequential signal queue. Cap all simulated commands at 5M.",
+      "evidence": ["docs/evidence/signal/README.md", "docs/archive/schema13/schema13-campfire-swap.md"]
+    },
+    {
+      "id": "SIGNAL-03",
+      "title": "Test randomized acquisition of rarely chosen cards",
+      "status": "planned",
+      "updated": "2026-12-23",
+      "why": "Can randomized evidence support a better public choice where the incumbent almost always declines?",
+      "result": null,
+      "expectation": "Score a public selector on independent randomized games against both fixed choices and report the full-population effect.",
+      "next": "Third in the sequential signal queue. Cap all simulated commands at 5M. No automatic expansion.",
+      "evidence": ["docs/evidence/signal/README.md", "docs/evidence/phase3/cards.md"]
+    },
+    {
       "id": "KICK-03",
       "title": "Repeat the KICK-02 training schedule from offline pass 10",
       "status": "active",

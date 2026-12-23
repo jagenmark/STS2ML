@@ -12,6 +12,8 @@
 
 ## S15 learning efficiency
 
+[SIGNAL-01 through SIGNAL-03](evidence/signal/README.md) now cover the completed-game update audit, a randomized combat-continuation test and a suppressed-offer experiment. Check those results before repeating these tests or expanding to a training comparison.
+
 These are hypotheses for the [roadmap](roadmap.md#s15-learning-efficiency). The [SpireNet paper](https://arxiv.org/pdf/2612.14299#page=4) motivates longer traces and terminal supervision. Its label-retention measurements establish coverage gains. The effect on S15 wins remains open.
 
 ### What signal reaches the actor?
