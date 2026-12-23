@@ -101,6 +101,8 @@ py -3.14 -B -m pytest -p no:cacheprovider tests/test_experiment_storage.py -q
 
 Use the tool for manual planning. Check actual peaks and temporary directory placement on the next independently authorized job before considering automation. The [tests](../tests/test_experiment_storage.py) simulate multi-volume shortages and disappearing files. Only a single physical volume was checked here.
 
+**[KICK-03](evidence/kick03/README.md) only.** For the private v128 to v256 continuation, the user approved **14 / 26 / 15 GiB** for four consecutive restart samples. Keep the private disk budget, operating floors and learner limit unchanged. Other runs retain their own settings.
+
 ## Inspect an existing run
 
 Set `$run` to the **training directory** specified in [Active Main Run](../AGENTS.md#active-main-run). The directory contains the supervisor journal and a `train` subdirectory. This example reads the latest files without starting or stopping anything.

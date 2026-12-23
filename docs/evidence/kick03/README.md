@@ -39,3 +39,11 @@ At 19:18 CET on 23 December the simulator raised `MissingShiv` on a card dispatc
 The separate Windows guard checks the supervisor heartbeat, current training journal and evaluation files every 15 seconds. It signals the recovery agent on unexpected exit, missing heartbeat or five minutes without progress. The agent verifies the incident before intervening. Intentional stops, nonfinite values and three failures without checkpoint progress require escalation. The guard exits on verified v256 completion and never launches a learner itself.
 
 Recovery was verified through v73. The nine replacement updates had finite loss, zero nonfinite counts and complete teacher coverage. This confirms progress beyond the previous failure point. The underlying simulator fault may recur.
+
+## v128 and restart settings
+
+The private `online/eval-v128.json` recorded 90/192 raw and 96/192 EMA wins. The corresponding pass 6 results were 91 and 98. The first restart attempt timed out after ten minutes with 14.72 GiB available RAM. No update was attempted. The incident archive is `guard/incident-128-1`. The user approved 14 GiB restart RAM for this run. The old waiter exited before replacement. The independent watchdog notified the recovery agent.
+
+The private `guard/await128.py` and `restart14.py` share a restart requirement of 14 GiB available RAM, 26 GiB free commit and 15 GiB free disk. The additional disk checks remain in force. The private supervisor pins the launcher hash. The launcher checks v128 and applies the RAM setting only to this continuation. It leaves the original driver, source lock, checkpoint, optimizer, policy and teacher schedule intact. The four restart readings were 14.378, 14.372, 14.375 and 14.362 GiB available RAM. The operating floors remain 4 / 7.5 / 15 GiB, with a 7.5 GiB learner private limit.
+
+The private `guard/verification-128.json` verified updates v129 and v130 with finite losses, 24 steps each and both entropy bonuses disabled. The last assisted update covered 65,955 eligible teacher decisions. The coefficient fell to zero and teacher labels ended at v130.

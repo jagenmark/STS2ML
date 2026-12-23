@@ -1,5 +1,7 @@
 # Training decisions by checkpoint
 
+2026-12-23 · The user lowered the available RAM restart requirement for [KICK-03](evidence/kick03/README.md) from 15 to 14 GiB after the first v128 admission timed out. Both private admission checks use four consecutive samples. No change to training, operating floors, disk checks or main runs.
+
 2026-12-22 - [CROSS-01](evidence/cross01/README.md) completed 1,344 CPU games and traced the v512 stop to disk guards. No online updates or checkpoint changes.
 
 2026-12-22 · Schema 15 standalone EMA archives now follow the absolute 64-update grid. Per-update averaging, metrics, full checkpoints and paired milestone evaluations are unchanged. Existing archives are retained.
