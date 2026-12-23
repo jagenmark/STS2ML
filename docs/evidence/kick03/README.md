@@ -47,3 +47,31 @@ The private `online/eval-v128.json` recorded 90/192 raw and 96/192 EMA wins. The
 The private `guard/await128.py` and `restart14.py` share a restart requirement of 14 GiB available RAM, 26 GiB free commit and 15 GiB free disk. The additional disk checks remain in force. The private supervisor pins the launcher hash. The launcher checks v128 and applies the RAM setting only to this continuation. It leaves the original driver, source lock, checkpoint, optimizer, policy and teacher schedule intact. The four restart readings were 14.378, 14.372, 14.375 and 14.362 GiB available RAM. The operating floors remain 4 / 7.5 / 15 GiB, with a 7.5 GiB learner private limit.
 
 The private `guard/verification-128.json` verified updates v129 and v130 with finite losses, 24 steps each and both entropy bonuses disabled. The last assisted update covered 65,955 eligible teacher decisions. The coefficient fell to zero and teacher labels ended at v130.
+
+## v256 closeout
+
+The run stopped at v256 on 23 December at 23:19 CET. The [evaluation receipt](eval-v256.json) covers all 192 paired Silent A10 v0.114.0 Block 1 seeds with each greedy actor. The v256 checkpoint SHA-256 is `2c13cad98a1caa7924213793ef236764b8d3abdc63117fe90ef00cf8b690e62f`. No promotion, extension or final panel.
+
+| Initialization and actor | Start | v51 | v128 | v256 | Change in wins |
+|---|---:|---:|---:|---:|---:|
+| Pass 10 raw | 100 | 92 | 90 | 86 | −14 |
+| Pass 10 EMA | 100 | 100 | 96 | 103 | +3 |
+| Pass 6 raw | 104 | 101 | 91 | 79 | −25 |
+| Pass 6 EMA | 104 | 92 | 98 | 97 | −7 |
+
+| Pass 10 v256 comparison | Gains / losses on discordant pairs | Difference in pp | Paired 95% interval in pp |
+|---|---:|---:|---:|
+| Raw against start | 20 / 34 | −7.29 | −14.58 to +0.52 |
+| EMA against start | 22 / 19 | +1.56 | −4.69 to +7.81 |
+| Raw against pass 6 raw | 30 / 23 | +3.65 | −3.65 to +10.94 |
+| EMA against pass 6 EMA | 25 / 19 | +3.12 | −3.65 to +9.90 |
+
+The point estimates favor pass 10 over pass 6 at v256. All four paired intervals include zero. The raw policy still lost wins relative to its start. The EMA result does not establish a PPO gain on unseen games.
+
+After excluding the abandoned tail, all 256 updates had finite losses and no nonfinite counts. The 25,165,824 decisions comprised 18,992,420 fresh, 4,886,903 practice and 1,286,501 seed replay decisions. The logs recorded 27,675 fresh completions, 100,683 practice episodes and 1,748 seed replay episodes. Fresh sampled wins were 2,673/6,946 at v129–192 and 2,656/7,204 at v193–256.
+
+### Evaluation recovery
+
+The private evaluator rejected a decision cap after 372 saved games. On `S15_BLOCK1_0000186` the raw policy played Escape Plan for at least 2,400 consecutive decisions in round five of the Act 3 floor nine elite fight. Enemy HP stayed fixed. The last two observations differed in player block, which increased from 17,242 to 17,249. The action menu included attacks and end turn. The evidence does not establish simulator parity for this interaction.
+
+The [evaluation protocol](../../evaluation.md#what-to-report) counts a decision cap as a loss. The private evaluator now verifies the 3,000-step loss against the independently reproduced record and rejects any unexpected cap. The original supervisor ran only the remaining 12 games. All 12 matched their diagnostic replays and all 372 cached files retained their hashes. No seeds, actions, weights, step limits or training settings changed. The raw panel contains one cap and EMA contains none. Both report zero host retries. The receipt's seconds field covers only the resumed evaluation. The original failure and reproducibility checks are in the private `guard/incident-256-1` directory.

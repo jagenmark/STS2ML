@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### KICK-03 · Repeat the KICK-02 training schedule from offline pass 10
-
-Does the lower held-out error at pass 10 help the student retain more wins under PPO?
-
-**Expected** — Compare raw and EMA on Block 1 with the pass 6 runs at v51, v128 and v256. Also compare each run against its own starting policy.
-
-**Next** — The v51 safety check passed. At v128 raw won 90/192 and EMA 96/192. Finish the v256 comparison with 14 GiB restart RAM for this continuation only. Exclude the abandoned v65–72 tail and stop without promotion or extension.
-
-Reviewed 2026-12-23 · [README](../../docs/evidence/kick03/README.md) · [gameplay](../../docs/evidence/distill01/gameplay.md) · [fading](../../experiments/silent_online/public_ppo/schema15/fading.py) · [no_entropy](../../experiments/silent_online/public_ppo/schema15/no_entropy.py)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -561,6 +551,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### KICK-03 · Repeat the KICK-02 training schedule from offline pass 10
+
+Does the lower held-out error at pass 10 help the student retain more wins under PPO?
+
+**Observed** — At v256 raw won 86/192 and EMA 103/192 from 100 at initialization. Pass 6 reached 79 and 97 from 104. All four paired v256 intervals include zero. One verified raw decision cap counted as a loss.
+
+**Expected** — Compare raw and EMA on Block 1 with the pass 6 runs at v51, v128 and v256. Also compare each run against its own starting policy.
+
+**Next** — Stopped at v256 after evaluation. Retain the Escape Plan trace and keep final seeds sealed. No promotion or extension.
+
+Reviewed 2026-12-23 · [README](../../docs/evidence/kick03/README.md) · [eval-v256](../../docs/evidence/kick03/eval-v256.json) · [gameplay](../../docs/evidence/distill01/gameplay.md) · [fading](../../experiments/silent_online/public_ppo/schema15/fading.py) · [no_entropy](../../experiments/silent_online/public_ppo/schema15/no_entropy.py)
 
 ### DISTILL-02 · Compare greedy play at passes 6 and 10 against the frozen teacher
 
