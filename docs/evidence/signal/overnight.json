@@ -1,0 +1,480 @@
+{
+  "status": "Stopped at user request",
+  "opens_utc": "2026-12-23T22:30:00Z",
+  "stop_utc": "2026-12-24T08:35:26.7503082Z",
+  "policy": {
+    "raw": "artifacts/s15-kick01-noent/online/train/v128.pt",
+    "sha256": "3827e87766be58b53496d9548198e462a9923cdff461f367d9cf8231aa1900c5",
+    "temperature": 0.5
+  },
+  "totals": {
+    "completed_excluding_replays": 8336,
+    "distinct_seeds": 5681,
+    "matched_games": 2655,
+    "replay_games": 2,
+    "practice_games": 0,
+    "failed_before_reset": 1,
+    "charged": 5621693,
+    "fresh_seed_decisions": 3791288,
+    "matched_decisions": 1828810,
+    "replay_decisions": 1595,
+    "resets": 8338,
+    "initial_saves": 4797,
+    "gpu_s": 0,
+    "observed_cpu_s": 23405.140625,
+    "session_wall_s": 4944.017106999706,
+    "window_s": 36326.750308,
+    "last_game_utc": "2026-12-24T00:03:16.543651+00:00",
+    "idle_since_last_game_s": 30730.206657
+  },
+  "admission": {
+    "ram_holds": 48,
+    "samples": 192,
+    "first": "2026-12-23T23:25:14.276888+00:00",
+    "last": "2026-12-24T08:29:57.989233+00:00",
+    "ram_gib": [
+      14.126331329345703,
+      14.785335540771484
+    ],
+    "commit_gib": [
+      31.162090301513672,
+      31.832904815673828
+    ],
+    "disk_gib": [
+      28.663047790527344,
+      30.056514739990234
+    ]
+  },
+  "stages": {
+    "SIGNAL-01": {
+      "games": 4796,
+      "wins": 1577,
+      "win_rate": {
+        "estimate": 0.32881567973311093,
+        "ci95": [
+          0.3156617687615797,
+          0.342243598720405
+        ],
+        "method": "Wilson"
+      },
+      "cap_losses": 0,
+      "fresh_decisions": 3196489,
+      "replay_games": 1,
+      "replay_decisions": 685,
+      "charged": 3197174,
+      "fit_limit": 3200000,
+      "plan": 8000000,
+      "failures": 0,
+      "practice": 0,
+      "resets": 4797,
+      "initial_saves": 4797,
+      "collection_start": "2026-12-23T22:38:18.914964+00:00",
+      "collection_exit": "2026-12-23T23:24:50.823071+00:00",
+      "wall_s": 2791.908107,
+      "measured_cpu_s": 13332.125,
+      "hosts_with_only_game_cpu": 112,
+      "gpu_s": 0,
+      "files": {
+        "bin": 168,
+        "npz": 4797
+      }
+    },
+    "SIGNAL-02": {
+      "state": "never started",
+      "games": 0,
+      "charged": 0
+    },
+    "SIGNAL-03": {
+      "state": "never started",
+      "games": 0,
+      "charged": 0
+    },
+    "SIGNAL-04": {
+      "tally": {
+        "charged": 2424519,
+        "completed": 3540,
+        "failed_decisions": 0,
+        "failed_games": 1,
+        "gpu_s": 0,
+        "matched_play_decisions": 1828810,
+        "matched_play_games": 2655,
+        "observed_cpu_s": 10073.015625,
+        "practice": 0,
+        "resets": 3541,
+        "scored_decisions": 2423609,
+        "seed_first_arm_decisions": 594799,
+        "seed_first_arm_games": 885,
+        "session_wall_s": 2152.1089999997057,
+        "smoke_replay_decisions": 910,
+        "smoke_replay_games": 1,
+        "unpaired_games": 0,
+        "upper_bound_charges": 0,
+        "first_session_start": "2026-12-23T23:25:31.745198+00:00",
+        "last_exit": "2026-12-24T00:03:16.660399+00:00",
+        "blocks": [
+          {
+            "block": 0,
+            "games": 512,
+            "seeds": 128,
+            "charged": 363018,
+            "sealed": true
+          },
+          {
+            "block": 1,
+            "games": 512,
+            "seeds": 128,
+            "charged": 356369,
+            "sealed": true
+          },
+          {
+            "block": 2,
+            "games": 512,
+            "seeds": 128,
+            "charged": 343859,
+            "sealed": true
+          },
+          {
+            "block": 3,
+            "games": 512,
+            "seeds": 128,
+            "charged": 343151,
+            "sealed": true
+          },
+          {
+            "block": 4,
+            "games": 512,
+            "seeds": 128,
+            "charged": 347683,
+            "sealed": true
+          },
+          {
+            "block": 5,
+            "games": 512,
+            "seeds": 128,
+            "charged": 355938,
+            "sealed": true
+          },
+          {
+            "block": 6,
+            "games": 468,
+            "seeds": 117,
+            "charged": 314501,
+            "sealed": false
+          }
+        ]
+      },
+      "results": {
+        "decisions": 2423609,
+        "descriptive": {
+          "arms": {
+            "combat_greedy_macro_greedy": {
+              "cap_losses": 0,
+              "cap_rate": {
+                "ci95": [
+                  0.0,
+                  0.004321871783288477
+                ],
+                "estimate": 0.0,
+                "method": "Wilson"
+              },
+              "combat_greedy": true,
+              "decisions": 616391,
+              "games": 885,
+              "macro_greedy": true,
+              "mean_length": 696.4870056497175,
+              "win_rate": {
+                "ci95": [
+                  0.42729538934996913,
+                  0.4928253483863173
+                ],
+                "estimate": 0.4598870056497175,
+                "method": "Wilson"
+              },
+              "wins": 407,
+              "wins_per_million_decisions": 660.2951697867101
+            },
+            "combat_greedy_macro_sampled": {
+              "cap_losses": 0,
+              "cap_rate": {
+                "ci95": [
+                  0.0,
+                  0.004321871783288477
+                ],
+                "estimate": 0.0,
+                "method": "Wilson"
+              },
+              "combat_greedy": true,
+              "decisions": 599400,
+              "games": 885,
+              "macro_greedy": false,
+              "mean_length": 677.2881355932203,
+              "win_rate": {
+                "ci95": [
+                  0.35713222081995594,
+                  0.42123095289903595
+                ],
+                "estimate": 0.3887005649717514,
+                "method": "Wilson"
+              },
+              "wins": 344,
+              "wins_per_million_decisions": 573.9072405739072
+            },
+            "combat_sampled_macro_greedy": {
+              "cap_losses": 1,
+              "cap_rate": {
+                "ci95": [
+                  0.00019949062851747686,
+                  0.00637250121853758
+                ],
+                "estimate": 0.0011299435028248588,
+                "method": "Wilson"
+              },
+              "combat_greedy": false,
+              "decisions": 613019,
+              "games": 885,
+              "macro_greedy": true,
+              "mean_length": 692.6768361581921,
+              "win_rate": {
+                "ci95": [
+                  0.382667388039101,
+                  0.4474485471465222
+                ],
+                "estimate": 0.41468926553672314,
+                "method": "Wilson"
+              },
+              "wins": 367,
+              "wins_per_million_decisions": 598.67638686566
+            },
+            "combat_sampled_macro_sampled": {
+              "cap_losses": 0,
+              "cap_rate": {
+                "ci95": [
+                  0.0,
+                  0.004321871783288477
+                ],
+                "estimate": 0.0,
+                "method": "Wilson"
+              },
+              "combat_greedy": false,
+              "decisions": 594799,
+              "games": 885,
+              "macro_greedy": false,
+              "mean_length": 672.0892655367231,
+              "win_rate": {
+                "ci95": [
+                  0.30855176459763967,
+                  0.3708061263156227
+                ],
+                "estimate": 0.3389830508474576,
+                "method": "Wilson"
+              },
+              "wins": 300,
+              "wins_per_million_decisions": 504.3720651850457
+            }
+          },
+          "contrasts": [
+            {
+              "baseline": "combat_sampled_macro_sampled",
+              "baseline_win_rate": 0.3389830508474576,
+              "both_lost": 428,
+              "both_won": 187,
+              "candidate": "combat_greedy_macro_sampled",
+              "candidate_win_rate": 0.3887005649717514,
+              "cap_loss_difference": 0.0,
+              "decisions": 1194199,
+              "discordant_pairs_per_million_decisions": 226.0929711044809,
+              "displaced": 113,
+              "mean_length_difference": 5.198870056497175,
+              "paired_win_difference": {
+                "ci95": [
+                  -0.028188807052877976,
+                  0.12762383530146554
+                ],
+                "estimate": 0.04971751412429379,
+                "method": "paired empirical Bernstein, pointwise",
+                "n": 885,
+                "se": 0.018501953992198356
+              },
+              "rescued": 157
+            },
+            {
+              "baseline": "combat_sampled_macro_sampled",
+              "baseline_win_rate": 0.3389830508474576,
+              "both_lost": 428,
+              "both_won": 210,
+              "candidate": "combat_sampled_macro_greedy",
+              "candidate_win_rate": 0.41468926553672314,
+              "cap_loss_difference": 0.0011299435028248588,
+              "decisions": 1207818,
+              "discordant_pairs_per_million_decisions": 204.50100925801735,
+              "displaced": 90,
+              "mean_length_difference": 20.587570621468927,
+              "paired_win_difference": {
+                "ci95": [
+                  0.0005141404618750761,
+                  0.15089828891665602
+                ],
+                "estimate": 0.07570621468926554,
+                "method": "paired empirical Bernstein, pointwise",
+                "n": 885,
+                "se": 0.017585107022035074
+              },
+              "rescued": 157
+            },
+            {
+              "baseline": "combat_sampled_macro_sampled",
+              "baseline_win_rate": 0.3389830508474576,
+              "both_lost": 393,
+              "both_won": 215,
+              "candidate": "combat_greedy_macro_greedy",
+              "candidate_win_rate": 0.4598870056497175,
+              "cap_loss_difference": 0.0,
+              "decisions": 1211190,
+              "discordant_pairs_per_million_decisions": 228.70069931224663,
+              "displaced": 85,
+              "mean_length_difference": 24.39774011299435,
+              "paired_win_difference": {
+                "ci95": [
+                  0.04338237639736699,
+                  0.19842553320715278
+                ],
+                "estimate": 0.12090395480225989,
+                "method": "paired empirical Bernstein, pointwise",
+                "n": 885,
+                "se": 0.01837199151951896
+              },
+              "rescued": 192
+            },
+            {
+              "baseline": "combat_greedy_macro_sampled",
+              "baseline_win_rate": 0.3887005649717514,
+              "both_lost": 389,
+              "both_won": 215,
+              "candidate": "combat_sampled_macro_greedy",
+              "candidate_win_rate": 0.41468926553672314,
+              "cap_loss_difference": 0.0011299435028248588,
+              "decisions": 1212419,
+              "discordant_pairs_per_million_decisions": 231.7680603817657,
+              "displaced": 129,
+              "mean_length_difference": 15.388700564971751,
+              "paired_win_difference": {
+                "ci95": [
+                  -0.05319028216540332,
+                  0.10516768329534683
+                ],
+                "estimate": 0.02598870056497175,
+                "method": "paired empirical Bernstein, pointwise",
+                "n": 885,
+                "se": 0.018931847038294168
+              },
+              "rescued": 152
+            },
+            {
+              "baseline": "combat_greedy_macro_sampled",
+              "baseline_win_rate": 0.3887005649717514,
+              "both_lost": 366,
+              "both_won": 232,
+              "candidate": "combat_greedy_macro_greedy",
+              "candidate_win_rate": 0.4598870056497175,
+              "cap_loss_difference": 0.0,
+              "decisions": 1215791,
+              "discordant_pairs_per_million_decisions": 236.0603097078363,
+              "displaced": 112,
+              "mean_length_difference": 19.198870056497174,
+              "paired_win_difference": {
+                "ci95": [
+                  -0.008203315771544498,
+                  0.15057619712747672
+                ],
+                "estimate": 0.0711864406779661,
+                "method": "paired empirical Bernstein, pointwise",
+                "n": 885,
+                "se": 0.019003044408818996
+              },
+              "rescued": 175
+            },
+            {
+              "baseline": "combat_sampled_macro_greedy",
+              "baseline_win_rate": 0.41468926553672314,
+              "both_lost": 385,
+              "both_won": 274,
+              "candidate": "combat_greedy_macro_greedy",
+              "candidate_win_rate": 0.4598870056497175,
+              "cap_loss_difference": -0.0011299435028248588,
+              "decisions": 1229410,
+              "discordant_pairs_per_million_decisions": 183.82801506413645,
+              "displaced": 93,
+              "mean_length_difference": 3.8101694915254236,
+              "paired_win_difference": {
+                "ci95": [
+                  -0.02804980105404982,
+                  0.11844528128003852
+                ],
+                "estimate": 0.04519774011299435,
+                "method": "paired empirical Bernstein, pointwise",
+                "n": 885,
+                "se": 0.016928262129972293
+              },
+              "rescued": 133
+            }
+          ],
+          "interaction": {
+            "ci95": [
+              -0.12349941183432789,
+              0.11445986381172901
+            ],
+            "estimate": -0.004519774011299435,
+            "method": "paired empirical Bernstein, pointwise",
+            "n": 885,
+            "se": 0.024562067123428746
+          },
+          "interaction_definition": "Combat effect under greedy macro minus that under sampled macro"
+        },
+        "games": 3540,
+        "n_seeds": 885,
+        "primary": {
+          "contrast": "combat greedy minus sampled, macro sampled, ordinals 0..4095",
+          "result": null,
+          "status": "pending",
+          "target_seeds": 4096
+        },
+        "scope": "All available counts are descriptive except the fixed primary. Intervals are pointwise. Costs cover fresh complete games only. Account for replays, failures and compute separately."
+      }
+    }
+  },
+  "sha256": {
+    "artifacts/signal-queue-20261223/queue.json": "c9243e2cef6e99d51fde82c9a4b330d26af70ea841490978680ff0095bc95fc2",
+    "artifacts/signal-queue-20261223/PLAN.md": "f0a95c5edb16405760a5531fffa763248f89de47bf22bc354e0013dd2871d3e0",
+    "artifacts/signal-queue-20261223/STOP": "7557b35aa7b6930614286d5efbb0c7824354f9f99a6772b3079fd05a0bf91139",
+    "artifacts/signal-queue-20261223/stop-receipt-20261224.json": "5c72cda4f8860b9b4fadfe9afa8c7d7e4294e44d3bddcf35b0cd03958ad8abb3",
+    "artifacts/signal-queue-20261223/status.json": "9fc20b9368a328ebbae15dd6d14a2597dc63333bf9d64f9103cc300046b38392",
+    "artifacts/signal-queue-20261223/owner-gates.jsonl": "90477c195af0e433867e5a84e118e0f5be1751719d97a8f2bb98083eb9bd5d76",
+    "artifacts/signal-queue-20261223/incident-clock-20261224.md": "80b57028feb24354528e2541ea58f59aedac6d65ab40000b94e953d5f011cbd9",
+    "artifacts/signal-queue-20261223/SIGNAL-01/frozen.json": "9ecffde6518c1e999661b4a9cc8e279f514d66ee1931420058127cd140939015",
+    "artifacts/signal-queue-20261223/SIGNAL-01/ledger.jsonl": "164ab581fe8bbb6f5e16bbd3a466ad0ae0529c716fc3360a12c8d33f087c03f3",
+    "artifacts/signal-queue-20261223/SIGNAL-01/sessions.jsonl": "c1786da94e22ecc09902f18e2f55a6e13327e77d58bfb6e96243e1e258b53e8c",
+    "artifacts/signal-queue-20261223/SIGNAL-01/smoke.json": "0ce73de5219034834d1fe3fc5e69f76a3b22f119a028746bedfb6f01b0f2a974",
+    "artifacts/signal-queue-20261223/SIGNAL-01/meter-16476-1798066041316390500.jsonl": "1e80c0dccae5df2a74c13e103121ceecaa8bc8de55728078b866441f1f8ec8d4",
+    "artifacts/signal-overnight-20261224/ready.json": "8cabbb3e55c59a6f2363fda3d206da22e5254cf27800ab2fded49ce4ac7b02d8",
+    "artifacts/signal-overnight-20261224/status.json": "f9e608b34f664057e91612ac5d364a4a2de9247f4d26346f23bfac31b5dab533",
+    "artifacts/signal-overnight-20261224/errors.jsonl": "0cb8a4e1266dbbd54bd28afc9d48f635c622d4a1662014fe802e93e691ed17da",
+    "artifacts/signal-overnight-20261224/sessions.jsonl": "2589ff8683e7218fbe86fc862b43788fe9a97aac51eb2747029c74d1aa80ab83",
+    "artifacts/signal-overnight-20261224/owner-incident-1798070689242986600.json": "fb0acc158b069186ceea1b2e8d059873216523d2ca8ec0493ed4816cfd31c1ac",
+    "artifacts/signal-overnight-20261224/owner-guard-check-1798070914127886600.json": "c877e7c31a73291f99d44e458ab18d537fa48842a4f599dca2188c0fbe3be419",
+    "artifacts/signal-overnight-20261224/block-0000/smoke.json": "a94fbf3d60b6e223267798d4f6f1e89c7848a8d40e92e5c47ca842f01bb1d188",
+    "artifacts/signal-overnight-20261224/block-0000/ledger.jsonl": "426d7677924a4d0c3d44ef88dcccae60649d33a499eebf8c6750591dafb4901d",
+    "artifacts/signal-overnight-20261224/block-0001/ledger.jsonl": "262cd3ee8ce670f8aa244a1324a5db7c18a5200da91f27d8915b1b14c457d3d3",
+    "artifacts/signal-overnight-20261224/block-0002/ledger.jsonl": "49dbcc95befaa8414fd0be152aa6489f87088c911e52327daaeffeb82c1966b6",
+    "artifacts/signal-overnight-20261224/block-0003/ledger.jsonl": "e1f6fad5cea0ba28a70aa73917be310a6756b3ff23662422062fceda25e18b9c",
+    "artifacts/signal-overnight-20261224/block-0004/ledger.jsonl": "3711422b48e3051d9f7651e60472a623fdbb2e6a297d030cda963d5578b62f2e",
+    "artifacts/signal-overnight-20261224/block-0005/ledger.jsonl": "9db0c75e22fa4878d51bec3a4eeabe73c6277052d07a8f40a66ef36eab5b246f",
+    "artifacts/signal-overnight-20261224/block-0006/ledger.jsonl": "f2428d5571903628a9b3f6a2050da8675019f1d593cffb26889c35afe8eec98c",
+    "artifacts/signal-overnight-20261224/block-0000/receipt.json": "2f9ce521ffe62c1c443f83182db283f4c2c065a01b177359a656f9bf75cbe3d0",
+    "artifacts/signal-overnight-20261224/block-0001/receipt.json": "6050d74f5e69b137b9f7ca505e3fc023823dac9fd4aed67f919aed4fc1b7048c",
+    "artifacts/signal-overnight-20261224/block-0002/receipt.json": "2e53ff98ff4075dbdae0deba7a26a2e9f687300723b04afc632abf5376b2a2b9",
+    "artifacts/signal-overnight-20261224/block-0003/receipt.json": "924cd32380fcb431566a7170462153897c8b8e69a6c6000584708f51052b635b",
+    "artifacts/signal-overnight-20261224/block-0004/receipt.json": "b7530b1a90bd27e1091c1c7911963632f45b0c689f722056f8a29d771b13ab1a",
+    "artifacts/signal-overnight-20261224/block-0005/receipt.json": "606577c1edb8eb18b2c0dd6dad852d018a863f2c203ec5d35bca319063b755fd",
+    "artifacts/signal-overnight-20261224/report-1798101436946605300.json": "cc8c8d27862571454402fe1a3371d2974bdc7aab41ed1a8ba8a05bc46a14a09c"
+  }
+}
