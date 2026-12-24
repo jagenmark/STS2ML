@@ -12,6 +12,8 @@
 
 ## S15 learning efficiency
 
+[Paired sampling results](evidence/signal/results.md) show that changing combat selection alone moved win rate by 3.83 points. Hold both sampling modes fixed when attributing gains to training. Neither the rest interaction nor the rare-card selector justified a policy change.
+
 The [signal studies](evidence/signal/resume.md) continue from the [first stop](evidence/signal/overnight.md). On 885 matched starts with strategic sampling, greedy combat gained 44 net wins. The paired interval includes zero. Keep the rollout distribution unchanged until separate evidence addresses learning.
 
 These are hypotheses for the [roadmap](roadmap.md#s15-learning-efficiency). The [SpireNet paper](https://arxiv.org/pdf/2612.14299#page=4) motivates longer traces and terminal supervision. Its label-retention measurements establish coverage gains. The effect on S15 wins remains open.

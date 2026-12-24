@@ -60,7 +60,7 @@ Use the [paired EMA panel](combat_practice.md#paired-full-game-evaluation) every
 
 ## S15 learning efficiency
 
-On 24 December the user approved [continuing the CPU signal studies](evidence/signal/resume.md) with 14 GiB available RAM for the isolated learner and restarts. Reuse the 4,796 fit games, then proceed through SIGNAL-02 and SIGNAL-03 in order. SIGNAL-04 can resume its partial block only after those studies finish and before its original deadline. Keep production players frozen.
+The [four CPU signal studies](evidence/signal/results.md) closed at midnight. Retire the tested readout and keep production frozen. Greedy combat improved wins under sampled strategy on the same actor. Compare learning changes under matched action selection.
 
 Improve fresh Silent A10 wins per million fresh decisions and per training hour before considering S16. The following sequence is proposed work. See the [S15 hypotheses and decision criteria](ideas.md#s15-learning-efficiency). Register each approved experiment before it starts.
 
