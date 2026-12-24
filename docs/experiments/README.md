@@ -570,6 +570,18 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh
 
 ## Closed trials
 
+### PERF-17 · Integrate S15 native projection, streaming forest, AVX-512 memo actor, and pinned transfers
+
+Can integrating PERF-14/16, s15-hj-perf streaming forest/memo/pinned transfers, and Zen 5 AVX-512 kernels push sustained 24-lane S15 training throughput above 3,000 decisions/s while keeping v512 resumable?
+
+**Observed** — Integrated into schema15/. Uninstrumented 24-lane + RX 9070 XT warm updates (v4-v7) rose from 2,590 to 3,216 decisions/s (+24.2%, -7.38 s/update; v7 hit 3,340/s). Overlapped learner time dropped from 28.29 to 24.18-25.14 s (stage_and_target_s 8.89 to 3.64-4.02 s, ceiling 3,894-4,046/s). Exact 405-decision replay, native AVX-512 parity gate (fp32 8.94e-8, bf16 KL 3.51e-8), ROCm forest gate, GPU readback, 103 CPU tests, and read-only v512 restore all passed.
+
+**Expected** — Combine proven isolated collection and learner transfer wins with Zen 5 AVX-512 BF16 actor and C++ staging optimizations without changing the public manifest or checkpoint format.
+
+**Next** — Ready for the next approved S15 training resume from v512. Further gains toward 4,000/s require optimizing the shared schema14 wire/frame layer or C# simulator host.
+
+Reviewed 2026-12-24 · [perf17](../../docs/evidence/perf17.md) · [stream_forest](../../experiments/silent_online/public_ppo/schema15/stream_forest.h) · [stream_forest](../../experiments/silent_online/public_ppo/schema15/stream_forest.py) · [memo_records](../../experiments/silent_online/public_ppo/schema15/memo_records.h) · [block_transfer](../../experiments/silent_online/public_ppo/schema15/block_transfer.py) · [combat_projection](../../experiments/silent_online/public_ppo/schema15/combat_projection.h) · [schema15_native](../../experiments/silent_online/public_ppo/schema15/schema15_native.cpp)
+
 ### KICK-03 · Repeat the KICK-02 training schedule from offline pass 10
 
 Does the lower held-out error at pass 10 help the student retain more wins under PPO?

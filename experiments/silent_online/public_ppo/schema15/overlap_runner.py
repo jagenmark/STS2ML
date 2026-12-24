@@ -348,51 +348,46 @@ def freeze(batch, learner, control=None, device="cuda"):
 
 def student_batches(batch, target, micro, device):
     import torch
-    from .packed_batch import PackedBatch, collate
+    from .block_transfer import Bounds, Transfers, pack_micro
+    from .packed_batch import collate
 
+    # Pop and pack micro-slices once per 1,024-row block, coalescing tensors into
+    # leased pinned host buffers on a single reused GPU copy stream. The resulting
+    # micro-slices serve both target_pass and the two PPO training epochs.
+    dev = torch.device(device)
+    pool = Transfers(dev, prefetch=dev.type == "cuda")
+    bounds = Bounds()
     cuts = []
     private = []
-    for i in range(24):
-        r = batch.lanes[i]
-        for j in range(0, batch.count, target):
-            block = batch.pop((i, j))
-            batch.expansion.update(
-                packed_records=len(block.tag_ids),
-                board_tokens=int(block.lengths.sum()),
-                board_pairs=int(block.lengths @ block.lengths),
-                menu_tokens=int(block.menus.sum()),
-                menu_pairs=int(block.menus @ block.menus),
+    try:
+        for i in range(24):
+            r = batch.lanes[i]
+            for j in range(0, batch.count, target):
+                block = batch.pop((i, j))
+                batch.expansion.update(
+                    packed_records=len(block.tag_ids),
+                    board_tokens=int(block.lengths.sum()),
+                    board_pairs=int(block.lengths @ block.lengths),
+                    menu_tokens=int(block.menus.sum()),
+                    menu_pairs=int(block.menus @ block.menus),
+                )
+                if not np.array_equal(block.macro, r["macro"][j : j + target]):
+                    raise ValueError("Domain order mismatch")
+                slices = pack_micro(block, r, j, target, micro, pool, bounds, f"lane{i}_block{j}")
+                yield None, slices
+            if r["cut"] is not None:
+                cuts.append(r["cut"])
+                private.append(r["private"][:, -1])
+        if cuts:
+            from torch.nn.utils.rnn import pad_sequence
+
+            priv = tuple(
+                pad_sequence([torch.from_numpy(x[k]).long() for x in private], batch_first=True)
+                for k in (0, 1)
             )
-            if not np.array_equal(block.macro, r["macro"][j : j + target]):
-                raise ValueError("Domain order mismatch")
-
-            def pack(a, b):
-                sl = slice(j + a, j + b)
-                anchor = None
-                if "teacher" in r and b - a == micro:
-                    from .fading_collect import pack as pack_labels
-
-                    anchor = pack_labels(r["teacher"], j + a, block.menus[a:b])
-                return PackedBatch(
-                    block.public(a, b),
-                    torch.from_numpy(r["choice"][sl]),
-                    tuple(torch.from_numpy(x[sl]).long() for x in r["private"]),
-                    torch.from_numpy(r["aux"][sl]),
-                    None, anchor,
-                ).to(device)
-
-            yield pack(0, target), [pack(k, k + micro) for k in range(0, target, micro)]
-        if r["cut"] is not None:
-            cuts.append(r["cut"])
-            private.append(r["private"][:, -1])
-    if cuts:
-        from torch.nn.utils.rnn import pad_sequence
-
-        priv = tuple(
-            pad_sequence([torch.from_numpy(x[k]).long() for x in private], batch_first=True)
-            for k in (0, 1)
-        )
-        yield collate(cuts, private=priv).to(device), []
+            yield pool.move(collate(cuts, private=priv)), []
+    finally:
+        pool.close()
 
 
 def control_generation(batch, device):
@@ -479,8 +474,13 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
     macro = []
     for boot, train in batches:
         monitor.check()
-        predicted.append(target_pass(learner.model, boot, temperature=learner.temperature))
-        macro.append(boot.public.macro)
+        if boot is not None:
+            predicted.append(target_pass(learner.model, boot, temperature=learner.temperature))
+            macro.append(boot.public.macro)
+        else:
+            for sl in train:
+                predicted.append(target_pass(learner.model, sl, temperature=learner.temperature))
+                macro.append(sl.public.macro)
         training.extend(train)
     if batch.blocks or len(training) * micro != n:
         raise ValueError("Lost rollout rows")
@@ -535,8 +535,9 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
         if not torch.stack([x.isfinite().all() for x in tensors]).all():
             raise ValueError("Nonfinite weights")
         if not warmup:
-            for key, t in ema.items():
-                t.lerp_(state[key], 1 - 0.5 ** (n / 40_000_000))
+            alpha = 1 - 0.5 ** (n / 40_000_000)
+            ema_keys = list(ema)
+            torch._foreach_lerp_([ema[k] for k in ema_keys], [state[k] for k in ema_keys], alpha)
     if device == "cuda":
         torch.cuda.synchronize()
     practice = sum(r["practice"] for r in batch.lanes.values())
@@ -1002,6 +1003,14 @@ COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS = frozenset(
         "bab4a2afcaf53c397e07280928ed7992e193c7479e025503bbb3023c1dd59671",
         # 3fe5d028 -> c960c647: forward temperature on synchronous post-warmup/post-drain collect.
         "f3c8f006f8fb7e6dd842d8830eeb0c306ea676b6eaf6cb041225e7e96e76b095",
+        # Pre-optimization HEAD prior to native route odds, staging, forest and learner speedups.
+        "c35a1adbb8b64c4fc7effc07a12ff8ba2b5fc019301ba96e94223dc410241257",
+    }
+)
+COMPATIBLE_RESUME_NATIVE_DIGESTS = frozenset(
+    {
+        # Prior ABI 1 AVX-512 BF16 actor DLL used by v512 before kernel optimization.
+        "cec653f3f5242350e0608e7c923ac2eda7612b086d19e4350e2c480016dda61a",
     }
 )
 
@@ -1040,7 +1049,7 @@ def restore(folder, shape, micro, learner, ema):
         or contract.get("execution_fingerprint")
         not in ({execution_fingerprint()} | COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS)
         or contract["bundle"] != bundle.SIGNATURE
-        or contract["native"] != digest(DLL)
+        or contract["native"] not in ({digest(DLL)} | COMPATIBLE_RESUME_NATIVE_DIGESTS)
         or contract["clock"]["version"] != version
         or payload["ema"].keys() != ema.keys()
     ):
