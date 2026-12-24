@@ -1,6 +1,6 @@
 # STS2ML documentation index
 
-Start small: use [token-efficient.md](token-efficient.md) to find the exact section you need, and check [AGENTS.md](../AGENTS.md#active-main-run) for live training settings and safety rules.
+Start small: use [token-efficient.md](token-efficient.md) to find the exact section you need, and check [run settings](windows-workstation.md#run-settings) before operating training.
 
 > **Maintenance rule:** Keep this index organized by topic—do not prepend chronological log entries here. Record dated updates in [changelog.md](changelog.md) and move closed tracks to [archive/](archive/README.md).
 
@@ -9,7 +9,7 @@ Start small: use [token-efficient.md](token-efficient.md) to find the exact sect
 | Document | Purpose |
 | --- | --- |
 | [README.md](../README.md) | Repository overview and quick CPU test |
-| [AGENTS.md](../AGENTS.md) | Live run configuration, coordination, and safety rules |
+| [AGENTS.md](../AGENTS.md) | Coordination and safety rules |
 | [PROJECT_STATUS.md](../PROJECT_STATUS.md) | Current priorities, owners, and pending user decisions |
 | [token-efficient.md](token-efficient.md) | Fast navigation patterns for agents |
 | [architecture.md](architecture.md) | High-level model and training architecture |

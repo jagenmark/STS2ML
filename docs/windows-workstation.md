@@ -1,6 +1,6 @@
 # Windows workstation guide
 
-[Documentation](README.md) · [Architecture](architecture.md) · [Active Main Run](../AGENTS.md#active-main-run) · [Safety rules](../AGENTS.md#safety-rules)
+[Documentation](README.md) · [Architecture](architecture.md) · [Run settings](#run-settings) · [Safety rules](../AGENTS.md#safety-rules)
 
 Use PowerShell 7 from the repository root. Start with the read-only checks below if you are taking over the training workstation. A fresh checkout can run the [CPU storage test](../README.md) independently.
 
@@ -101,11 +101,20 @@ py -3.14 -B -m pytest -p no:cacheprovider tests/test_experiment_storage.py -q
 
 Use the tool for manual planning. Check actual peaks and temporary directory placement on the next independently authorized job before considering automation. The [tests](../tests/test_experiment_storage.py) simulate multi-volume shortages and disappearing files. Only a single physical volume was checked here.
 
+## Run settings
+
+See [project status](../PROJECT_STATUS.md) for holds and ownership. Verify the publication in `train/latest.json` under `artifacts/public-ppo-schema15-v114-main`. Keep private experiments in their own directories. Update this section and monitors when settings change. Record transitions in the [changelog](changelog.md).
+
+- [Main supervisor](../scripts/schema15_live_supervisor.py) uses native actors, NorMuon and Adam at `5e-5`, temperature `0.5`, microbatch `512`, combat/macro λ `0.95/0.95` and entropy `0.01/0.05`. Keep `gap-v4`, `silent-mix-v2` and `human-mix-v3`. Verify native and bundle hashes against the run’s `run.json`.
+- On resume, update EMA every step, archive standalone EMA every 64 updates and retain EMA in every full checkpoint, including off-grid saves.
+- [Guards](../experiments/silent_online/public_ppo/schema15/overlap_runner.py) in GiB for available RAM / free commit / free disk are **4 / 7.5 / 15** during training and **15 / 26 / 15** for four consecutive restart samples. Keep learner private memory below 7.5 GiB.
+- Leave Schema 13 and 14 stopped. Preserve both `STOP` files, Schema 14 v32096, earlier pins, receipts, bundles and rollback sets.
+
 **[KICK-03](evidence/kick03/README.md) only.** For the private v128 to v256 continuation, the user approved **14 / 26 / 15 GiB** for four consecutive restart samples. Keep the private disk budget, operating floors and learner limit unchanged. Other runs retain their own settings.
 
 ## Inspect an existing run
 
-Set `$run` to the **training directory** specified in [Active Main Run](../AGENTS.md#active-main-run). The directory contains the supervisor journal and a `train` subdirectory. This example reads the latest files without starting or stopping anything.
+Set `$run` to the **training directory** specified in [Run settings](#run-settings). The directory contains the supervisor journal and a `train` subdirectory. This example reads the latest files without starting or stopping anything.
 
 ```powershell
 $run = (Resolve-Path -LiteralPath (Read-Host "Training directory")).Path
@@ -144,7 +153,7 @@ If the writer is between records, retry after the next flush. Compare values wit
 | `train/metrics-*.jsonl` | Policy lag, optimizer steps, collection, learning and transfer diagnostics |
 | `train/episodes-*.jsonl` | Episode outcomes, practice runs and interrupted games |
 
-The optional sibling project `../sts2notes` reads these files and historical runs. Its [live dashboard](http://127.0.0.1:8845/sts2notes/live) requires the local server. Preserve the historical inputs listed in the [run record](../AGENTS.md#active-main-run).
+The optional sibling project `../sts2notes` reads these files and historical runs. Its [live dashboard](http://127.0.0.1:8845/sts2notes/live) requires the local server. Preserve the historical inputs listed in the [dashboard instructions](#dashboard-restart).
 
 ## Stop and continue the main run
 
@@ -158,7 +167,7 @@ if (!(Test-Path -LiteralPath "$run/STOP")) {
 
 1. Wait for in-flight work to finish. Check `segments.jsonl` for the end record, the reason, `emergency`, return code and `end_generation`. Confirm that the supervisor and child processes have exited. Keep the marker in place while investigating any failure.
 2. Check for `train/boundary-<g>.json`, `train/opt-<g>.pt`, and the current and previous `v<version>.npz` files in `train`. Weight numbers have at least three digits. [Supervisor checks](../experiments/silent_online/public_ppo/ppo_long.py) validate the latest published boundary and its weight hashes on continuation. Preserve the entire run directory. A newer loose weight file does not establish a recoverable boundary.
-3. In a fresh PowerShell session, configure the environment for the desired speed from [Active Main Run](../AGENTS.md#active-main-run). Check the runtime directory, absolute native DLL path, actor lanes, precision, rollout, pre-fight and campfire options. Use the specified memory guards. Omit one-time migration flags and variables. Old launch files may contain stale paths or switches.
+3. In a fresh PowerShell session, configure the environment for the desired speed from [Run settings](#run-settings). Check the runtime directory, absolute native DLL path, actor lanes, precision, rollout, pre-fight and campfire options. Use the specified memory guards. Omit one-time migration flags and variables. Old launch files may contain stale paths or switches.
 4. Prepare the supervisor command using the structure below. Replace every placeholder with the corresponding entry in the run record. Its **Current key flags** already include `--continue`. Set the generation target above the saved generation. Add `--half-speed` only for paced operation.
 5. Immediately before launching, confirm the GPU is free and the previous supervisor is gone. Remove only the intended marker with `Remove-Item -LiteralPath "$run/STOP"` if present. Start one supervisor. Verify the new supervisor and start records, protocol and first metrics rows against the requested mode.
 
@@ -170,7 +179,7 @@ py -3.14 experiments/silent_online/public_ppo/ppo_long.py <training-directory> -
 
 [PERF-05](archive/perf-legacy/perf05.md) measures complete warm intervals and documents an isolated concurrency trial. Keep its switch out of operational launches.
 
-For supervised `--half-speed` training, set `PUBLIC_PACED_DPS` in the supervisor environment before starting the process. The optional integer ceiling accepts 675 through 2500 unique decisions per second and defaults to 675. Full speed ignores it. Keep the chosen operating value in the [run record](../AGENTS.md#active-main-run) and both monitors. Clear it for unrelated jobs.
+For supervised `--half-speed` training, set `PUBLIC_PACED_DPS` in the supervisor environment before starting the process. The optional integer ceiling accepts 675 through 2500 unique decisions per second and defaults to 675. Full speed ignores it. Keep the chosen operating value in the [run record](#run-settings) and both monitors. Clear it for unrelated jobs.
 
 Check `target_unique_per_second` in the supervisor journal and new paced metrics. Measure the actual rate from completed version differences times decisions per generation divided by elapsed seconds within one segment. Inspect `pacing_wait_seconds`, `memory_deferred_rollout`, actor queues and the minimum available RAM. A zero wait means the ceiling is no longer limiting that cycle. Increasing it changes only the wait between batches. It leaves the memory thresholds, lane count, actor concurrency, update order and optimizer unchanged. To restore the original rate, omit the override on a verified paced restart.
 
@@ -208,3 +217,9 @@ See the [build and test map](../experiments/silent_online/public_ppo/README.md) 
 ## Earlier offline work
 
 The October 2026 Windows tests used v0.111.0 replay data. The [saved report](evidence/replay-training-windows-2026-10-30.json) covers a card-reward imitation task with 345 held-out choices from 37 runs. Its accuracy measures agreement with player choices. For dataset provenance and the early host setup, see [archived data notes](archive/data.md) and [headless options](archive/headless-options.md).
+
+## Dashboard restart
+
+Preserve the live dashboard inputs under `artifacts/` from `public-ppo-schema9-curve320` through `public-ppo-schema12-v114-main`, both Schema 14 and 15 main directories, `data/v0.111.0/` and the [registry](experiments/registry.json).
+
+After archiving or moving and recreating either live main directory, restart [STS2 Notes](http://127.0.0.1:8845/live) to clear stale directory handles. Stop only the existing sibling `sts2notes` Python server on port 8845. In a separate command run `Start-ScheduledTask -TaskName STS2Notes-Server`. Verify `Get-ScheduledTask -TaskName STS2Notes-Server` reports `Running` and [the live API](http://127.0.0.1:8845/sts2notes/api/live) returns HTTP 200. Allow about a minute for initial 503 responses during history loading.

@@ -1,6 +1,6 @@
 # Silent online PPO code map
 
-[Project overview](../../../README.md) · [Documentation index](../../../docs/README.md) · [Active Main Run](../../../AGENTS.md#active-main-run) · [Windows setup](../../../docs/windows-workstation.md)
+[Project overview](../../../README.md) · [Documentation index](../../../docs/README.md) · [Run settings](../../../docs/windows-workstation.md#run-settings) · [Windows setup](../../../docs/windows-workstation.md)
 
 This directory contains the active **Schema 14** online PPO training loop, evaluation tools, C# host patches (`patch-v0114/`), and legacy Schema 10–13 / PIMC modules. Start with the subsystem that owns the behavior you are inspecting.
 

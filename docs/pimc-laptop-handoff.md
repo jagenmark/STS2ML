@@ -4,7 +4,7 @@
 
 ## Start here on the laptop
 
-Read [project status](../PROJECT_STATUS.md), [active training rules](../AGENTS.md#active-main-run), [scaling pilot](archive/pimc/pimc-scaling.md) and [reference design](archive/pimc/pimc-reference-design.md). Keep Helmer training Schema 14 continuously. Do not start a second trainer, touch Helmer flags, change its scheduled jobs or share its writable run directory. No GPU required. Run locally with the owner's account, no network listener. Do not need a continuously running agent.
+Read [project status](../PROJECT_STATUS.md), [safety rules](../AGENTS.md#safety-rules), [scaling pilot](archive/pimc/pimc-scaling.md) and [reference design](archive/pimc/pimc-reference-design.md). Do not start a second trainer, touch Helmer flags, change its scheduled jobs or share its writable run directory. No GPU required. Run locally with the owner's account, no network listener. Do not need a continuously running agent.
 
 For a new checkout use the owner's GitHub access. In an existing checkout check for edits first, then fast-forward a clean main branch. Never reset local work.
 

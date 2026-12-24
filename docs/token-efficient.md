@@ -39,7 +39,7 @@ Read the enclosing function before editing. Follow callers if they determine the
 
 ## What is running?
 
-Use [Active Main Run](../AGENTS.md#active-main-run) for intended settings. For live status, verify current process and update evidence. Start with the [local dashboard](http://127.0.0.1:8845/live) or the latest relevant log records. Report any mismatch. Historical reports cannot establish current state.
+Use [run settings](windows-workstation.md#run-settings) for intended settings. For live status, verify current process and update evidence. Start with the [local dashboard](http://127.0.0.1:8845/live) or the latest relevant log records. Report any mismatch. Historical reports cannot establish current state.
 
 ## Keep output small
 
