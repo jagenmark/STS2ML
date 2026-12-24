@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### ADAM-01 · Test plain Adam and unit temperature together on the pass-6 student
+
+Does the pass-6 Schema 15 policy retain 104/192 Block 1 wins through v256 with Adam and T=1?
+
+**Expected** — One private PERF-17 run, two critic warmups, Adam eps 1e-5, LR 1e-5 to 5e-5 over 63 policy updates, T=1 for sampling and loss, no teacher KL. Retain the main entropy and lambda settings. Compare raw and EMA separately on 192 paired seeds at v51, v128 and v256.
+
+**Next** — Stop if v51 raw loses more than 10 percentage points on 192 disjoint safety seeds versus matched v0. Stop at v256 without promotion or final-panel use. Report both changes jointly. Private artifacts/s15-adam-t1-v256-20261225.
+
+Reviewed 2026-12-25 · [perf17](../../docs/evidence/perf17.md) · [README](../../docs/evidence/kick02/README.md)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
