@@ -6,6 +6,30 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### SIGNAL-01 · Estimate update value on independent completed games
+
+Which policy changes predict better terminal outcomes, and can action corrections reduce the uncertainty per hour?
+
+**Observed** — Fit collection finished with 1,577 wins in 4,796 games and 3,197,174 charged decisions. The memory gate held the learner until the user stopped the queue. At that stop the update, calibration and scoring were still pending.
+
+**Expected** — Compare a centered advantage readout and a matched PPO step on independent games with public and privileged baselines.
+
+**Next** — Reuse the verified fit data for one isolated CPU update under the 14 GiB admission rule, then calibrate and score independently.
+
+Reviewed 2026-12-24 · [resume](../../docs/evidence/signal/resume.md) · [overnight](../../docs/evidence/signal/overnight.md) · [overnight](../../docs/evidence/signal/overnight.json) · [README](../../docs/evidence/signal/README.md) · [README](../../docs/evidence/kick02/README.md)
+
+### SIGNAL-04 · Separate combat and strategic sampling costs across full runs
+
+How much does greedy combat change wins when strategic choices still explore?
+
+**Observed** — At user stop 885 of 4,096 matched groups were available. With strategic sampling, greedy combat won 344 games against 300 for sampled combat, a descriptive +4.97 points (paired 95% interval −2.82 to +12.76). Fully greedy play won 407 games. The fixed primary test did not run.
+
+**Expected** — Run all four public sampling combinations on matched development seeds with frozen KICK-02 raw v128. Fix the primary contrast at 4,096 seed groups.
+
+**Next** — Resume the partial block only after the priority studies finish and before 23:00 UTC on 24 December. Keep the 4,096-group test fixed.
+
+Reviewed 2026-12-24 · [resume](../../docs/evidence/signal/resume.md) · [overnight](../../docs/evidence/signal/overnight.md) · [overnight](../../docs/evidence/signal/overnight.json) · [modes](../../docs/evidence/signal/modes.md) · [README](../../docs/evidence/kick02/README.md)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -111,6 +135,30 @@ A horizon can hide the eventual outcome. Late labels and pre-fight cases also ha
 Reviewed 2026-12-12 · [schema13-aux-coverage](../../docs/archive/schema13/schema13-aux-coverage.md) · [aux-coverage-v21292](../../docs/evidence/aux-coverage-v21292.json) · [aux-counts-v21292](../../docs/evidence/aux-counts-v21292.json) · [aux_coverage](../../experiments/silent_online/public_ppo/aux_coverage.py) · [aux_gradients](../../experiments/silent_online/public_ppo/aux_gradients.py)
 
 ## Planned trials
+
+### SIGNAL-02 · Measure the interaction between strategic choices and combat sampling
+
+Does the better rest-site choice depend on how the player will fight?
+
+**Observed** — At the first stop during SIGNAL-01 the rest-site study had used no games or decisions.
+
+**Expected** — Randomize Smith versus Heal and greedy versus sampled combat. Estimate the interaction on full-game victory.
+
+**Next** — Run after SIGNAL-01 within the original five-million-decision budget.
+
+Reviewed 2026-12-24 · [resume](../../docs/evidence/signal/resume.md) · [overnight](../../docs/evidence/signal/overnight.md) · [README](../../docs/evidence/signal/README.md) · [schema13-campfire-swap](../../docs/archive/schema13/schema13-campfire-swap.md)
+
+### SIGNAL-03 · Test randomized acquisition of rarely chosen cards
+
+Can randomized evidence support a better public choice where the incumbent almost always declines?
+
+**Observed** — At the first stop the card study had used no games, decisions or randomized offers.
+
+**Expected** — Score a public selector on independent randomized games against both fixed choices and report the full-population effect.
+
+**Next** — Run after SIGNAL-02 and freeze the selector before scoring.
+
+Reviewed 2026-12-24 · [resume](../../docs/evidence/signal/resume.md) · [overnight](../../docs/evidence/signal/overnight.md) · [README](../../docs/evidence/signal/README.md) · [cards](../../docs/evidence/phase3/cards.md)
 
 ### AUDIT-06 · Price the last potion across both Silent A10 bosses
 
@@ -521,54 +569,6 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
-
-### SIGNAL-01 · Estimate update value on independent completed games
-
-Which policy changes predict better terminal outcomes, and can action corrections reduce the uncertainty per hour?
-
-**Observed** — Fit collection finished with 1,577 wins in 4,796 games and 3,197,174 charged decisions. The memory gate held the learner until the user stopped the queue. No update, calibration or independent scoring ran.
-
-**Expected** — Compare a centered advantage readout and a matched PPO step on independent games with public and privileged baselines.
-
-**Next** — Retain the fit trajectories. Verify memory headroom before any separately approved learner work.
-
-Reviewed 2026-12-24 · [overnight](../../docs/evidence/signal/overnight.md) · [overnight](../../docs/evidence/signal/overnight.json) · [README](../../docs/evidence/signal/README.md) · [README](../../docs/evidence/kick02/README.md)
-
-### SIGNAL-02 · Measure the interaction between strategic choices and combat sampling
-
-Does the better rest-site choice depend on how the player will fight?
-
-**Observed** — The user stopped the queue during SIGNAL-01. No games or decisions were charged to the rest-site study.
-
-**Expected** — Randomize Smith versus Heal and greedy versus sampled combat. Estimate the interaction on full-game victory.
-
-**Next** — Leave the rest-site interaction open. No run is scheduled.
-
-Reviewed 2026-12-24 · [overnight](../../docs/evidence/signal/overnight.md) · [README](../../docs/evidence/signal/README.md) · [schema13-campfire-swap](../../docs/archive/schema13/schema13-campfire-swap.md)
-
-### SIGNAL-03 · Test randomized acquisition of rarely chosen cards
-
-Can randomized evidence support a better public choice where the incumbent almost always declines?
-
-**Observed** — The user stopped the queue before the card study started. Zero games, decisions or randomized offers.
-
-**Expected** — Score a public selector on independent randomized games against both fixed choices and report the full-population effect.
-
-**Next** — Leave the card acquisition question open. No run is scheduled.
-
-Reviewed 2026-12-24 · [overnight](../../docs/evidence/signal/overnight.md) · [README](../../docs/evidence/signal/README.md) · [cards](../../docs/evidence/phase3/cards.md)
-
-### SIGNAL-04 · Separate combat and strategic sampling costs across full runs
-
-How much does greedy combat change wins when strategic choices still explore?
-
-**Observed** — At user stop 885 of 4,096 matched groups were available. With strategic sampling, greedy combat won 344 games against 300 for sampled combat, a descriptive +4.97 points (paired 95% interval −2.82 to +12.76). Fully greedy play won 407 games. The fixed primary test did not run.
-
-**Expected** — Run all four public sampling combinations on matched development seeds with frozen KICK-02 raw v128. Fix the primary contrast at 4,096 seed groups.
-
-**Next** — Retain the partial result. Keep the rollout policy and training settings unchanged.
-
-Reviewed 2026-12-24 · [overnight](../../docs/evidence/signal/overnight.md) · [overnight](../../docs/evidence/signal/overnight.json) · [modes](../../docs/evidence/signal/modes.md) · [README](../../docs/evidence/kick02/README.md)
 
 ### KICK-03 · Repeat the KICK-02 training schedule from offline pass 10
 

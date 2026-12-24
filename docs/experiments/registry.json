@@ -4,46 +4,46 @@
     {
       "id": "SIGNAL-01",
       "title": "Estimate update value on independent completed games",
-      "status": "closed",
+      "status": "active",
       "updated": "2026-12-24",
       "why": "Which policy changes predict better terminal outcomes, and can action corrections reduce the uncertainty per hour?",
-      "result": "Fit collection finished with 1,577 wins in 4,796 games and 3,197,174 charged decisions. The memory gate held the learner until the user stopped the queue. No update, calibration or independent scoring ran.",
+      "result": "Fit collection finished with 1,577 wins in 4,796 games and 3,197,174 charged decisions. The memory gate held the learner until the user stopped the queue. At that stop the update, calibration and scoring were still pending.",
       "expectation": "Compare a centered advantage readout and a matched PPO step on independent games with public and privileged baselines.",
-      "next": "Retain the fit trajectories. Verify memory headroom before any separately approved learner work.",
-      "evidence": ["docs/evidence/signal/overnight.md", "docs/evidence/signal/overnight.json", "docs/evidence/signal/README.md", "docs/evidence/kick02/README.md"]
+      "next": "Reuse the verified fit data for one isolated CPU update under the 14 GiB admission rule, then calibrate and score independently.",
+      "evidence": ["docs/evidence/signal/resume.md", "docs/evidence/signal/overnight.md", "docs/evidence/signal/overnight.json", "docs/evidence/signal/README.md", "docs/evidence/kick02/README.md"]
     },
     {
       "id": "SIGNAL-02",
       "title": "Measure the interaction between strategic choices and combat sampling",
-      "status": "closed",
+      "status": "planned",
       "updated": "2026-12-24",
       "why": "Does the better rest-site choice depend on how the player will fight?",
-      "result": "The user stopped the queue during SIGNAL-01. No games or decisions were charged to the rest-site study.",
+      "result": "At the first stop during SIGNAL-01 the rest-site study had used no games or decisions.",
       "expectation": "Randomize Smith versus Heal and greedy versus sampled combat. Estimate the interaction on full-game victory.",
-      "next": "Leave the rest-site interaction open. No run is scheduled.",
-      "evidence": ["docs/evidence/signal/overnight.md", "docs/evidence/signal/README.md", "docs/archive/schema13/schema13-campfire-swap.md"]
+      "next": "Run after SIGNAL-01 within the original five-million-decision budget.",
+      "evidence": ["docs/evidence/signal/resume.md", "docs/evidence/signal/overnight.md", "docs/evidence/signal/README.md", "docs/archive/schema13/schema13-campfire-swap.md"]
     },
     {
       "id": "SIGNAL-03",
       "title": "Test randomized acquisition of rarely chosen cards",
-      "status": "closed",
+      "status": "planned",
       "updated": "2026-12-24",
       "why": "Can randomized evidence support a better public choice where the incumbent almost always declines?",
-      "result": "The user stopped the queue before the card study started. Zero games, decisions or randomized offers.",
+      "result": "At the first stop the card study had used no games, decisions or randomized offers.",
       "expectation": "Score a public selector on independent randomized games against both fixed choices and report the full-population effect.",
-      "next": "Leave the card acquisition question open. No run is scheduled.",
-      "evidence": ["docs/evidence/signal/overnight.md", "docs/evidence/signal/README.md", "docs/evidence/phase3/cards.md"]
+      "next": "Run after SIGNAL-02 and freeze the selector before scoring.",
+      "evidence": ["docs/evidence/signal/resume.md", "docs/evidence/signal/overnight.md", "docs/evidence/signal/README.md", "docs/evidence/phase3/cards.md"]
     },
     {
       "id": "SIGNAL-04",
       "title": "Separate combat and strategic sampling costs across full runs",
-      "status": "closed",
+      "status": "active",
       "updated": "2026-12-24",
       "why": "How much does greedy combat change wins when strategic choices still explore?",
       "result": "At user stop 885 of 4,096 matched groups were available. With strategic sampling, greedy combat won 344 games against 300 for sampled combat, a descriptive +4.97 points (paired 95% interval −2.82 to +12.76). Fully greedy play won 407 games. The fixed primary test did not run.",
       "expectation": "Run all four public sampling combinations on matched development seeds with frozen KICK-02 raw v128. Fix the primary contrast at 4,096 seed groups.",
-      "next": "Retain the partial result. Keep the rollout policy and training settings unchanged.",
-      "evidence": ["docs/evidence/signal/overnight.md", "docs/evidence/signal/overnight.json", "docs/evidence/signal/modes.md", "docs/evidence/kick02/README.md"]
+      "next": "Resume the partial block only after the priority studies finish and before 23:00 UTC on 24 December. Keep the 4,096-group test fixed.",
+      "evidence": ["docs/evidence/signal/resume.md", "docs/evidence/signal/overnight.md", "docs/evidence/signal/overnight.json", "docs/evidence/signal/modes.md", "docs/evidence/kick02/README.md"]
     },
     {
       "id": "KICK-03",

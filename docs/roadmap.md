@@ -60,7 +60,7 @@ Use the [paired EMA panel](combat_practice.md#paired-full-game-evaluation) every
 
 ## S15 learning efficiency
 
-The user [stopped the signal studies on 24 December](evidence/signal/overnight.md). SIGNAL-01 collected 4,796 fit games before a memory hold kept the learner idle. SIGNAL-02 and SIGNAL-03 never started. SIGNAL-04 recorded 885 of 4,096 planned paired groups. Keep production players frozen. Any subsequent learner comparison requires a separate decision and sufficient memory.
+On 24 December the user approved [continuing the CPU signal studies](evidence/signal/resume.md) with 14 GiB available RAM for the isolated learner and restarts. Reuse the 4,796 fit games, then proceed through SIGNAL-02 and SIGNAL-03 in order. SIGNAL-04 can resume its partial block only after those studies finish and before its original deadline. Keep production players frozen.
 
 Improve fresh Silent A10 wins per million fresh decisions and per training hour before considering S16. The following sequence is proposed work. See the [S15 hypotheses and decision criteria](ideas.md#s15-learning-efficiency). Register each approved experiment before it starts.
 
