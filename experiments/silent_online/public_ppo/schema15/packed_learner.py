@@ -225,6 +225,9 @@ class Learner:
             self.controller.begin_update()
             if hasattr(self.optimizer, "reset_momentum"):
                 self.optimizer.reset_momentum()
+        self._set_rates()
+
+    def _set_rates(self):
         for group in self.optimizer.param_groups:
             group["lr"] = group.get("lr_scale", 1) * (
                 1e-5 + 4e-5 * min(1, self.controller.completed / 63)
@@ -338,6 +341,28 @@ class Learner:
             self.warmed += 1
             return dict(aux_microbatches=0)
         return self.controller.end_update()
+
+
+class ScratchLearner(Learner):
+    """SCRATCH-01 uses constant rates for both groups, including the first update."""
+
+    LR = 2e-4
+    shuffle_chunk = 8
+
+    def __init__(self, model, *, seed=9, effective_rows=4096, practice_lanes=0):
+        if effective_rows not in (4096, 8192) or practice_lanes not in (0, 6):
+            raise ValueError("Invalid scratch configuration")
+        super().__init__(model, seed=seed, optimizer="normuon", normuon_lr=self.LR)
+        self.effective_rows = effective_rows
+        self.practice_lanes = practice_lanes
+        self.ema5m = {
+            k: v.clone() for k, v in model.state_dict().items() if not k.startswith("aux_heads.")
+        }
+        self._set_rates()
+
+    def _set_rates(self):
+        for group in self.optimizer.param_groups:
+            group["lr"] = self.LR
 
 
 class Reservoir:

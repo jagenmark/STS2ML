@@ -692,7 +692,37 @@ def SharedMemoryOwner(descriptor):
         block.close()
 
 
-def make_group(stack, folder, group, shape, streams, dual=False):
+class FreshOnly:
+    """Expose the Student counters without enabling any Collector practice hooks."""
+
+    active = replay_seed = None
+    rows = 0
+
+    def __bool__(self):
+        return False
+
+
+class FreshBank:
+    def __init__(self, state, generation):
+        self.generation = generation
+        if state is not None and state != self.checkpoint():
+            raise ValueError("Unexpected fresh bank state")
+
+    def checkpoint(self):
+        return dict(generation=self.generation, practice_lanes=0)
+
+    def plan(self):
+        return {}
+
+    def finish(self, reports, plans):
+        if plans or set(reports) != set(range(8)) or any(
+            report != dict(used=[], new=[], results=[]) for report in reports.values()
+        ):
+            raise ValueError("Unexpected practice activity")
+        self.generation += 1
+
+
+def make_group(stack, folder, group, shape, streams, dual=False, *, fresh_only=False):
     binary = bundle.verify(bundle.ROOT / bundle.NAME)
     vocab, _ = vocabulary()
     private = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
@@ -700,10 +730,10 @@ def make_group(stack, folder, group, shape, streams, dual=False):
     configure(enc, vocab, bundle.ROOT / "perf06-s14-20261216-opt4-mode", single=True)
     report = (
         replacement_report(live_pool(bundle.ROOT / "human-decks", group, reset=True))
-        if group in LANES
+        if not fresh_only and group in LANES
         else Report()
     )
-    practice = bank_practice()
+    practice = None if fresh_only else bank_practice()
     cache = SaveCache()
     lanes = {}
     templates = {}
@@ -732,8 +762,8 @@ def make_group(stack, folder, group, shape, streams, dual=False):
 
                 c.cache_type = Addresses
         c.encode_actions, c.templates, c.facts = enc.encode_actions, templates, facts
-        c.practice = practice(c, [], report, openings=True, cache=cache)
-        c.overlap_restore = i in LANES
+        c.practice = FreshOnly() if fresh_only else practice(c, [], report, openings=True, cache=cache)
+        c.overlap_restore = not fresh_only and i in LANES
         if streams:
             c.restore(streams[i])
         lanes[i] = c
@@ -767,13 +797,15 @@ def summarize(c, rows, stream, version):
     )
 
 
-def worker(conn, cancel, folder, group, shape, streams, frozen=None):
+def worker(conn, cancel, folder, group, shape, streams, frozen=None, *, fresh_only=False):
     # Match the grouped collector. Release cyclic references in full after
     # every generation, avoiding repeated scans of still-live staged blocks.
     gc.set_threshold(1 << 20, 10, 10)
     try:
         with ExitStack() as stack:
-            lanes, report, encoder = make_group(stack, folder, group, shape, streams, frozen is not None)
+            lanes, report, encoder = make_group(
+                stack, folder, group, shape, streams, frozen is not None, fresh_only=fresh_only
+            )
             if frozen is not None:
                 from .fading_collect import open_actor
 

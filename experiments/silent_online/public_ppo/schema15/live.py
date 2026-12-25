@@ -51,8 +51,43 @@ def episode(version, record):
     )
 
 
+def scratch_protocol(effective_rows, practice_lanes):
+    from .packed_learner import ScratchLearner
+
+    if effective_rows not in (4096, 8192) or practice_lanes not in (0, 6):
+        raise ValueError("Invalid scratch protocol")
+    return dict(
+        schema=15,
+        width=256,
+        heads=4,
+        layers=4,
+        ffn=768,
+        optimizer="normuon",
+        normuon_lr=ScratchLearner.LR,
+        ppo_reference="start",
+        temperature=1.0,
+        init_seed=515,
+        lr=ScratchLearner.LR,
+        effective_rows=effective_rows,
+        practice_lanes=practice_lanes,
+        warmups=0,
+        manifest=manifest_hash(),
+    )
+
+
 class Segment:
-    def __init__(self, folder, start, optimizer, normuon_lr, *, temperature=1.0):
+    def __init__(
+        self,
+        folder,
+        start,
+        optimizer,
+        normuon_lr,
+        *,
+        temperature=1.0,
+        shuffle_chunk=512,
+        effective_rows=8192,
+        practice_lanes=6,
+    ):
         self.folder = folder
         self.train = folder / "train"
         self.train.mkdir(exist_ok=True)
@@ -67,25 +102,45 @@ class Segment:
             metrics=self.metrics.name,
             episodes=self.episodes.name,
         )
-        protocol = dict(
-            schema=15,
-            width=256,
-            heads=4,
-            layers=4,
-            ffn=768,
-            optimizer=optimizer,
-            normuon_lr=normuon_lr if optimizer == "normuon" else None,
-            ppo_reference="start",
-            temperature=float(temperature),
-            student_sha256=SHA256,
-            warmups=2,
-            manifest=manifest_hash(),
-        )
+        self.practice_lanes = practice_lanes
+        self.effective_rows = effective_rows
+        self.shuffle_chunk = shuffle_chunk
+        if shuffle_chunk == 8:
+            protocol = scratch_protocol(effective_rows, practice_lanes)
+            if optimizer != "normuon" or normuon_lr != protocol["lr"] or temperature != 1.0:
+                raise ValueError("Invalid scratch protocol")
+        else:
+            protocol = dict(
+                schema=15,
+                width=256,
+                heads=4,
+                layers=4,
+                ffn=768,
+                optimizer=optimizer,
+                normuon_lr=normuon_lr if optimizer == "normuon" else None,
+                ppo_reference="start",
+                temperature=float(temperature),
+                student_sha256=SHA256,
+                warmups=2,
+                manifest=manifest_hash(),
+            )
         path = self.train / "protocol.json"
+        if path.exists() and json.loads(path.read_bytes()) != protocol:
+            # Keep the original SCRATCH-01 protocol byte-for-byte on the one-way switch.
+            if not (
+                start
+                and shuffle_chunk == 8
+                and practice_lanes == 6
+                and json.loads(path.read_bytes()) == scratch_protocol(effective_rows, 0)
+            ):
+                raise ValueError("Live training protocol changed")
+            path = self.train / "protocol-practice.json"
         if path.exists() and json.loads(path.read_bytes()) != protocol:
             raise ValueError("Live training protocol changed")
         if not path.exists():
             write_json(path, protocol)
+        if shuffle_chunk == 8:
+            self.header.update(protocol=path.name, shuffle_chunk=8, practice_lanes=practice_lanes)
         self.metrics.touch(exist_ok=False)
         self.episodes.touch(exist_ok=False)
         (folder / "supervisor.pid").write_text(str(os.getpid()), encoding="ascii")
@@ -108,14 +163,16 @@ class Segment:
             learning_rate=row["lr"],
             optimizer_steps=row["steps"],
             micro_rows=row["micro"],
-            effective_rows=8192,
+            effective_rows=self.effective_rows,
+            shuffle_chunk=self.shuffle_chunk,
             epochs=2,
             gamma=1,
             combat_lambda=0.95,
             macro_lambda=0.95,
-            practice_lanes=6,
-            practice_bank="silent-mix-v2",
-            solver_mix="gap-v4",
+            practice_lanes=self.practice_lanes,
+            practice_bank="silent-mix-v2" if self.practice_lanes else None,
+            human_mix="human-mix-v3" if self.practice_lanes else None,
+            solver_mix="gap-v4" if self.practice_lanes else None,
             practice_rows=row["practice"],
             seed_replay_rows=row["seed_replay"],
             fresh_decision_fraction=row["fresh"] / row["rows"],
@@ -169,13 +226,18 @@ class Segment:
         (self.folder / "supervisor.pid").unlink(missing_ok=True)
 
 
-def archive_ema(journal, version, ema):
+def archive_ema(journal, version, ema, ema5m=None):
     import torch
 
     folder = journal.train / "ema" / journal.sid
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"v{version}.pt"
     temp = path.with_suffix(".partial")
+    if path.exists():
+        raise FileExistsError(path)
+    payload = dict(version=version, timestamp=time(), ema=ema)
+    if ema5m is not None:
+        payload.update(ema5m=ema5m, ema_halflives=dict(ema=40_000_000, ema5m=5_000_000))
     with temp.open("xb") as stream:
-        torch.save(dict(version=version, timestamp=time(), ema=ema), stream)
+        torch.save(payload, stream)
     temp.rename(path)

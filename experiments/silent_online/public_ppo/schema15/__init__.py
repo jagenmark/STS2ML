@@ -14,6 +14,7 @@ manifest.EXECUTION_FILES += (
     "stream_forest.h",
     "stream_forest.py",
     "block_transfer.py",
+    "mix.py",
 )
 
 __all__ = ["manifest_hash"]
