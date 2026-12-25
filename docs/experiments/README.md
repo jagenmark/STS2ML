@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### SCRATCH-01 · Bounded Schema 15 cold-start check from random weights with Hybrid NorMuon
-
-Does Schema 15 (4x256x768) climb cleanly from random weights at or ahead of Schema 14's scratch curve using Hybrid NorMuon + Adam once offline distillation kickstart is removed?
-
-**Expected** — Single shared S15 4x256x768 BF16 model from random weights (no pass-6.pt, no critic warmup), Hybrid NorMuon + Adam (eps=1e-5, constant RMS-matched LR 2e-4 on both NorMuon hidden projections and Adam params, between-update momentum reset), T=1.0, 0.01/0.05 entropy, 2 epochs, 8-row fine sequence shuffling in 512-row microbatches, effective_rows=4096 (488.28 steps/M decisions matching S14 v0-v4000), 100% fresh full games (practice=0, seed_replay=0). Gate at v256 (25.17M decisions) vs S14 scratch (17.42% A1 clear, 16.79 mean floor) before optional extension to v512 (50.33M decisions, S14 55.45% A1 clear, 1.16% A2 clear, 22.51 mean floor), evaluating raw, 5M diagnostic EMA, and 40M EMA on Block 1.
-
-**Next** — Complete CPU verification with Hybrid NorMuon, run v0-v256 on GPU with mechanistic watchdog, and inspect the 25M learning curve before deciding whether to continue to v512.
-
-Reviewed 2026-12-25 · [trunk_ablation](../../docs/evidence/trunk_ablation.json) · [adam01](../../docs/evidence/adam01.json) · [perf17](../../docs/evidence/perf17.md)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -531,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### SCRATCH-01 · Bounded Schema 15 cold-start check from random weights with Hybrid NorMuon
+
+Does Schema 15 (4x256x768) climb cleanly from random weights at or ahead of Schema 14's scratch curve using Hybrid NorMuon + Adam once offline distillation kickstart is removed?
+
+**Observed** — Completed 512 updates (50,331,648 fresh decisions, 0 practice, 0 seed_replay, 0 nonfinites) at 3,938.8 dec/s median (collect 23.93 s, learner 24.86 s — GPU-bound). S15 reached ~3.7-4.0x higher sample efficiency than S14 from scratch: at 45-50M fresh decisions S15 hit 62.63% Act 1 clear, 9.88% Act 2 clear, 25.09 mean floor, and 2 fresh sampled wins (v480-512), surpassing S14 at 190-200M (63.73% Act 1, 8.64% Act 2, 25.12 floor; S14 had only 2 total wins across 0-200M). On paired Block 1 greedy eval (192 seeds, 0 caps): v256 raw reached 145/192 Act 2 and 23/192 Act 3 (ema5m 153/17); v512 raw won 2/192 (1.04%) with 150/192 Act 2, 46/192 (24.0%) Act 3, Smith 36.1%, Skip 32.6% (ema5m 159/192 Act 2, 54/192 = 28.1% Act 3).
+
+**Expected** — Single shared S15 4x256x768 BF16 model from random weights (no pass-6.pt, no critic warmup), Hybrid NorMuon + Adam (eps=1e-5, constant RMS-matched LR 2e-4 on both NorMuon hidden projections and Adam params, between-update momentum reset), T=1.0, 0.01/0.05 entropy, 2 epochs, 8-row fine sequence shuffling in 512-row microbatches, effective_rows=4096 (488.28 steps/M decisions matching S14 v0-v4000), 100% fresh full games (practice=0, seed_replay=0). Gate at v256 (25.17M decisions) vs S14 scratch (17.42% A1 clear, 16.79 mean floor) before optional extension to v512 (50.33M decisions, S14 55.45% A1 clear, 1.16% A2 clear, 22.51 mean floor), evaluating raw, 5M diagnostic EMA, and 40M EMA on Block 1.
+
+**Next** — Closed bounded 50M screen cleanly at v512 with checkpoint preserved. Ready for user decision to promote SCRATCH-01 (and port 8-row shuffling, ema5m, and Hybrid NorMuon cold-start into schema15/) as the new S15 main run.
+
+Reviewed 2026-12-25 · [scratch01](../../docs/evidence/scratch01.json) · [trunk_ablation](../../docs/evidence/trunk_ablation.json) · [adam01](../../docs/evidence/adam01.json) · [perf17](../../docs/evidence/perf17.md)
 
 ### TRUNK-02 · Split combat and macro actors with detached critic and 8-row shuffling on pass-6
 
