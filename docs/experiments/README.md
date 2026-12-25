@@ -6,13 +6,13 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### SCRATCH-01 · Bounded Schema 15 cold-start check from random weights
+### SCRATCH-01 · Bounded Schema 15 cold-start check from random weights with Hybrid NorMuon
 
-Does Schema 15 (4x256x768) climb cleanly from random weights at or ahead of Schema 14's scratch curve once offline distillation kickstart is removed?
+Does Schema 15 (4x256x768) climb cleanly from random weights at or ahead of Schema 14's scratch curve using Hybrid NorMuon + Adam once offline distillation kickstart is removed?
 
-**Expected** — Single shared S15 4x256x768 BF16 model from random weights (no pass-6.pt, no critic warmup), plain Adam eps=1e-5 constant LR 2e-4, T=1.0, 0.01/0.05 entropy, 2 epochs, 8-row fine sequence shuffling in 512-row microbatches, effective_rows=4096 (488.28 Adam steps/M decisions matching S14 v0-v4000), 100% fresh full games (practice=0, seed_replay=0). Gate at v256 (25.17M decisions) vs S14 scratch (17.42% A1 clear, 16.79 mean floor) before optional extension to v512 (50.33M decisions, S14 55.45% A1 clear, 1.16% A2 clear, 22.51 mean floor), evaluating raw, 5M diagnostic EMA, and 40M EMA on Block 1.
+**Expected** — Single shared S15 4x256x768 BF16 model from random weights (no pass-6.pt, no critic warmup), Hybrid NorMuon + Adam (eps=1e-5, constant RMS-matched LR 2e-4 on both NorMuon hidden projections and Adam params, between-update momentum reset), T=1.0, 0.01/0.05 entropy, 2 epochs, 8-row fine sequence shuffling in 512-row microbatches, effective_rows=4096 (488.28 steps/M decisions matching S14 v0-v4000), 100% fresh full games (practice=0, seed_replay=0). Gate at v256 (25.17M decisions) vs S14 scratch (17.42% A1 clear, 16.79 mean floor) before optional extension to v512 (50.33M decisions, S14 55.45% A1 clear, 1.16% A2 clear, 22.51 mean floor), evaluating raw, 5M diagnostic EMA, and 40M EMA on Block 1.
 
-**Next** — Complete CPU verification, run v0-v256 on GPU with mechanistic watchdog, and inspect the 25M learning curve before deciding whether to continue to v512.
+**Next** — Complete CPU verification with Hybrid NorMuon, run v0-v256 on GPU with mechanistic watchdog, and inspect the 25M learning curve before deciding whether to continue to v512.
 
 Reviewed 2026-12-25 · [trunk_ablation](../../docs/evidence/trunk_ablation.json) · [adam01](../../docs/evidence/adam01.json) · [perf17](../../docs/evidence/perf17.md)
 
