@@ -204,7 +204,7 @@ def test_legacy_v512():
 
 def test_enable_practice_preserves_source_streams(tmp_path):
     _, _, bank, streams, _ = verified_restore(SCRATCH, SCRATCH_SHA, 6)
-    assert bank.checkpoint()["gap"] == "gap-v4"
+    assert bank.checkpoint()["gap"] == "gap-v5"
     assert bank.checkpoint()["entries"] == [] and set(bank.plan()) == set(range(6))
     assert not any("practice" in row for row in streams.values())
     (tmp_path / "train").mkdir()
@@ -228,7 +228,7 @@ def test_scratch_protocol_cli_and_archive(lanes, tmp_path, monkeypatch):
     runner.configure_curriculum(6)
     runner.configure_curriculum(lanes)
     assert [os.getenv("STS2_S14_" + name) for name in ("BANK", "HUMAN", "GAP")] == (
-        ["silent-mix-v2", "human-mix-v3", "gap-v4"] if lanes else [None] * 3
+        ["silent-mix-v2", "human-mix-v3", "gap-v5"] if lanes else [None] * 3
     )
     journal = Segment(
         tmp_path, 0, "normuon", 2e-4, shuffle_chunk=8, effective_rows=4096, practice_lanes=lanes

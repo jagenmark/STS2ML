@@ -172,7 +172,7 @@ class Segment:
             practice_lanes=self.practice_lanes,
             practice_bank="silent-mix-v2" if self.practice_lanes else None,
             human_mix="human-mix-v3" if self.practice_lanes else None,
-            solver_mix="gap-v4" if self.practice_lanes else None,
+            solver_mix=os.getenv("STS2_S14_GAP", "gap-v5") if self.practice_lanes else None,
             practice_rows=row["practice"],
             seed_replay_rows=row["seed_replay"],
             fresh_decision_fraction=row["fresh"] / row["rows"],
