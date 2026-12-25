@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### SCRATCH-01 · Bounded Schema 15 cold-start check from random weights
+
+Does Schema 15 (4x256x768) climb cleanly from random weights at or ahead of Schema 14's scratch curve once offline distillation kickstart is removed?
+
+**Expected** — Single shared S15 4x256x768 BF16 model from random weights (no pass-6.pt, no critic warmup), plain Adam eps=1e-5 constant LR 2e-4, T=1.0, 0.01/0.05 entropy, 2 epochs, 8-row fine sequence shuffling in 512-row microbatches, effective_rows=4096 (488.28 Adam steps/M decisions matching S14 v0-v4000), 100% fresh full games (practice=0, seed_replay=0). Gate at v256 (25.17M decisions) vs S14 scratch (17.42% A1 clear, 16.79 mean floor) before optional extension to v512 (50.33M decisions, S14 55.45% A1 clear, 1.16% A2 clear, 22.51 mean floor), evaluating raw, 5M diagnostic EMA, and 40M EMA on Block 1.
+
+**Next** — Complete CPU verification, run v0-v256 on GPU with mechanistic watchdog, and inspect the 25M learning curve before deciding whether to continue to v512.
+
+Reviewed 2026-12-25 · [trunk_ablation](../../docs/evidence/trunk_ablation.json) · [adam01](../../docs/evidence/adam01.json) · [perf17](../../docs/evidence/perf17.md)
+
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -521,6 +531,30 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### TRUNK-02 · Split combat and macro actors with detached critic and 8-row shuffling on pass-6
+
+Do cross-domain shared-trunk interference and 512-row contiguous block shuffling explain the pass-6 Schema 15 PPO regression?
+
+**Observed** — At v51 (3,805,078 fresh, 955,397 practice, 253,029 seed_replay decisions; 3,330.3/s median), Block 1 raw fell to 74/192 (-15.63 pp vs 104, 95% CI -22.92 to -7.81, p=0.00018) and EMA to 95/192 (-4.69 pp, p=0.093). Safety raw was 77 vs 84 (-3.65 pp, p=0.457). Isolating actor_macro protected macro metrics (Smith 53.7%, Act 2 HP 41.6%, Elites 3.89) and 8-row shuffling cut minibatch advantage SD 65.1%, yet Act 3 clear fell to 55.2% and fresh sampled wins declined from 21.77% (v0-v24, 658/3022) to 19.11% (v25-v50, 604/3160; overall 1262/6182).
+
+**Expected** — Clone pass-6.pt into separate actor_combat and actor_macro with detached critic context and 8-row sequence shuffling across all 24 lanes per Adam step; plain Adam eps=1e-5, LR 1e-5 to 5e-5, T=1.0, two critic warmups; evaluate raw and EMA on 192 paired Block 1 and Safety seeds at v51.
+
+**Next** — Closed after v51. Shared-trunk interference and 512-row block shuffling are ruled out as the root cause of pass-6 kickstart regression. Retain 8-row shuffling for SCRATCH-01.
+
+Reviewed 2026-12-25 · [trunk_ablation](../../docs/evidence/trunk_ablation.json) · [adam01](../../docs/evidence/adam01.json) · [perf17](../../docs/evidence/perf17.md)
+
+### TRUNK-01 · Detach critic gradients from shared actor trunk on pass-6
+
+Do critic gradients flowing into the shared actor trunk cause the pass-6 Schema 15 PPO regression under plain Adam and T=1?
+
+**Observed** — At v51 (3,806,581 fresh, 951,745 practice, 255,178 seed_replay decisions; 3,392.8/s median), Block 1 raw fell to 82/192 (-11.46 pp vs 104, 95% CI -19.27 to -3.65, p=0.0071) and EMA to 101/192 (-1.56 pp, p=0.690). Safety raw dropped to 64 vs 84 (-10.42 pp, p=0.0091), triggering strength_stop. Elites fell to 3.43, Smith to 49.2%, Act 3 clear to 60.3%, and fresh sampled games won 1255/6215 (20.19%).
+
+**Expected** — Detach policy.context before critic forward on pass-6.pt (verified 0.0 critic gradient on actor params) with the ADAM-01 recipe (plain Adam eps=1e-5, LR 1e-5 to 5e-5, T=1.0, two critic warmups) and evaluate raw and EMA at v51.
+
+**Next** — Closed by strength_stop at v51. Critic gradient interference alone is ruled out; followed by TRUNK-02.
+
+Reviewed 2026-12-25 · [trunk_ablation](../../docs/evidence/trunk_ablation.json) · [adam01](../../docs/evidence/adam01.json) · [perf17](../../docs/evidence/perf17.md)
 
 ### ADAM-01 · Test plain Adam and unit temperature together on the pass-6 student
 

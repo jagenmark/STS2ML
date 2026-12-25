@@ -1,5 +1,7 @@
 # Research roadmap
 
+[TRUNK-01 and TRUNK-02](evidence/trunk_ablation.json) closed at v51 on pass-6.pt under plain Adam and T=1.0 (TRUNK-01 critic detach: 82 raw / 101 EMA Block 1, 64/192 Safety strength_stop; TRUNK-02 split actors + detached critic + 8-row fine shuffling: 74 raw / 95 EMA Block 1, 77/192 Safety, 3,330/s). Independent CPU and RX 9070 XT GPU audits also cleared S15 PPO math and PERF-17 parity. Shared-trunk interference, critic gradients, and 512-row block shuffling are ruled out for pass-6 kickstart regression. Next: **SCRATCH-01** tests whether S15 learns cleanly from random weights (no distillation) with 8-row shuffling and S14-matched scratch hyperparameters (25M gate at v256, optional 50M at v512). Both main runs remain paused.
+
 [ADAM-01](evidence/adam01.json) closed at v256 with 64 raw and 89 EMA wins from 104/192. Both main runs remain paused.
 
 [DISTILL-01](evidence/distill01/README.md) reduced mean validation KL by 8.67% from pass 6 to pass 10. [DISTILL-02](evidence/distill01/gameplay.md) found no clear gameplay improvement on Block 1. [KICK-03](evidence/kick03/README.md) stopped at v256 with 86 raw and 103 EMA wins from 100/192 at initialization. Neither paired change established improvement. Both main runs stay paused.

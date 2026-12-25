@@ -1,5 +1,7 @@
 # Research backlog
 
+[TRUNK-01 and TRUNK-02](evidence/trunk_ablation.json) ruled out critic-to-trunk interference (82 raw / 64 Safety at v51) and combat/macro trunk sharing + 512-row block shuffling (74 raw / 95 EMA at v51, despite protecting Smith at 53.7% and cutting minibatch advantage SD 65.1%) as the root cause of pass-6 kickstart regression. **SCRATCH-01** now tests cold-start S15 learning from random weights with 8-row shuffling and S14-matched scratch hyperparameters.
+
 [ADAM-01](evidence/adam01.json) did not preserve strength. Consider a shared-trunk interference diagnostic before any new training approval.
 
 [KICK-03](evidence/kick03/README.md) found no clear v256 advantage over pass 6 after [DISTILL-02](evidence/distill01/gameplay.md). Teacher weight and entropy both change near v129, so this comparison cannot isolate either effect. The Escape Plan loop offers a specific case for checking simulator parity and repeated zero-cost actions in combat.
