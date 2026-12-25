@@ -1,6 +1,6 @@
 # Research roadmap
 
-ADAM-01 tests Adam and unit temperature together from pass 6 through v256. Both main runs remain paused.
+[ADAM-01](evidence/adam01.json) closed at v256 with 64 raw and 89 EMA wins from 104/192. Both main runs remain paused.
 
 [DISTILL-01](evidence/distill01/README.md) reduced mean validation KL by 8.67% from pass 6 to pass 10. [DISTILL-02](evidence/distill01/gameplay.md) found no clear gameplay improvement on Block 1. [KICK-03](evidence/kick03/README.md) stopped at v256 with 86 raw and 103 EMA wins from 100/192 at initialization. Neither paired change established improvement. Both main runs stay paused.
 

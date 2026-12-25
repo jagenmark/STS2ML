@@ -1,6 +1,6 @@
 # Research backlog
 
-ADAM-01 tests a joint optimizer and temperature change. Separating their effects would require another approved comparison.
+[ADAM-01](evidence/adam01.json) did not preserve strength. Consider a shared-trunk interference diagnostic before any new training approval.
 
 [KICK-03](evidence/kick03/README.md) found no clear v256 advantage over pass 6 after [DISTILL-02](evidence/distill01/gameplay.md). Teacher weight and entropy both change near v129, so this comparison cannot isolate either effect. The Escape Plan loop offers a specific case for checking simulator parity and repeated zero-cost actions in combat.
 

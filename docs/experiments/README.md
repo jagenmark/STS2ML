@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### ADAM-01 · Test plain Adam and unit temperature together on the pass-6 student
-
-Does the pass-6 Schema 15 policy retain 104/192 Block 1 wins through v256 with Adam and T=1?
-
-**Expected** — One private PERF-17 run, two critic warmups, Adam eps 1e-5, LR 1e-5 to 5e-5 over 63 policy updates, T=1 for sampling and loss, no teacher KL. Retain the main entropy and lambda settings. Compare raw and EMA separately on 192 paired seeds at v51, v128 and v256.
-
-**Next** — Stop if v51 raw loses more than 10 percentage points on 192 disjoint safety seeds versus matched v0. Stop at v256 without promotion or final-panel use. Report both changes jointly. Private artifacts/s15-adam-t1-v256-20261225.
-
-Reviewed 2026-12-25 · [perf17](../../docs/evidence/perf17.md) · [README](../../docs/evidence/kick02/README.md)
-
 ### AUDIT-04 · Check Silent A10 progress after two EMA half-lives at full event transfer
 
 Does the first scheduled panel with at least 75% EMA weight from the full-coefficient period show more whole-game wins?
@@ -531,6 +521,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### ADAM-01 · Test plain Adam and unit temperature together on the pass-6 student
+
+Does the pass-6 Schema 15 policy retain 104/192 Block 1 wins through v256 with Adam and T=1?
+
+**Observed** — Block 1 raw/EMA wins were 79/101, 83/96 and 64/89 at v51/128/256 versus 104/192 initially. Paired v256 changes were -20.83 pp (95% CI -28.65 to -13.02) and -7.81 pp (-15.10 to -0.52). Safety at v51 was 67 vs 84, above the -10 pp stop threshold. Fresh sampled games won 6314/32931. MissingShiv forced a v64 restart. Eight discarded updates are costed separately, incomplete collection unknown. Only aggregate value drift was recorded, no act-specific bias or drift. Elite counts refer to Block 1. The v51 main reference uses the T0.5 control. KICK-02 diverged after v128.
+
+**Expected** — One private PERF-17 run, two critic warmups, Adam eps 1e-5, LR 1e-5 to 5e-5 over 63 policy updates, T=1 for sampling and loss, no teacher KL. Retain the main entropy and lambda settings. Compare raw and EMA separately on 192 paired seeds at v51, v128 and v256.
+
+**Next** — Stopped at v256. No promotion or final panel. The joint intervention failed to preserve strength. Check shared-trunk interference before another long run. Neither variable is isolated.
+
+Reviewed 2026-12-25 · [adam01](../../docs/evidence/adam01.json) · [perf17](../../docs/evidence/perf17.md) · [README](../../docs/evidence/kick02/README.md)
 
 ### PERF-17 · Integrate S15 native projection, streaming forest, AVX-512 memo actor, and pinned transfers
 

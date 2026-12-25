@@ -4,13 +4,14 @@
     {
       "id": "ADAM-01",
       "title": "Test plain Adam and unit temperature together on the pass-6 student",
-      "status": "active",
+      "status": "closed",
       "updated": "2026-12-25",
       "why": "Does the pass-6 Schema 15 policy retain 104/192 Block 1 wins through v256 with Adam and T=1?",
-      "result": null,
+      "result": "Block 1 raw/EMA wins were 79/101, 83/96 and 64/89 at v51/128/256 versus 104/192 initially. Paired v256 changes were -20.83 pp (95% CI -28.65 to -13.02) and -7.81 pp (-15.10 to -0.52). Safety at v51 was 67 vs 84, above the -10 pp stop threshold. Fresh sampled games won 6314/32931. MissingShiv forced a v64 restart. Eight discarded updates are costed separately, incomplete collection unknown. Only aggregate value drift was recorded, no act-specific bias or drift. Elite counts refer to Block 1. The v51 main reference uses the T0.5 control. KICK-02 diverged after v128.",
       "expectation": "One private PERF-17 run, two critic warmups, Adam eps 1e-5, LR 1e-5 to 5e-5 over 63 policy updates, T=1 for sampling and loss, no teacher KL. Retain the main entropy and lambda settings. Compare raw and EMA separately on 192 paired seeds at v51, v128 and v256.",
-      "next": "Stop if v51 raw loses more than 10 percentage points on 192 disjoint safety seeds versus matched v0. Stop at v256 without promotion or final-panel use. Report both changes jointly. Private artifacts/s15-adam-t1-v256-20261225.",
+      "next": "Stopped at v256. No promotion or final panel. The joint intervention failed to preserve strength. Check shared-trunk interference before another long run. Neither variable is isolated.",
       "evidence": [
+        "docs/evidence/adam01.json",
         "docs/evidence/perf17.md",
         "docs/evidence/kick02/README.md"
       ]
