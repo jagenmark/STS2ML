@@ -85,8 +85,12 @@ class Trace:
 
 
 def game(dual, arm, seed, index):
+    from schema15.distill_collect import Dual
+
     trace = Trace(dual)
-    router = Router(*(actors[k] for k in arm))
+    macro, combat = (actors[k] for k in arm)
+    native = type(dual) is Dual and type(macro) is ev.NativeActor and type(combat) is ev.NativeActor
+    router = Router(macro, combat, session=dual if native else None)
     row = ev.run_game(trace, router, seed, index)
     if sum(router.counts.values()) != row["steps"]:
         raise ValueError((arm, seed, row))
