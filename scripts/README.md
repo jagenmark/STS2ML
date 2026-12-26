@@ -62,6 +62,18 @@ mkdir -p ~/.config/systemd/user && python scripts/omarchy_curriculum_loop.py --p
 
 Inspect `journalctl --user -u omarchy-curriculum.service` and `~/.local/state/omarchy-curriculum/recommendation-vN.json`. The first run establishes the anchor baseline. Two further non-improving intervals with solver gap ≥0.5 and sampled gap ≤0.1 flag a possible ceiling. Each encounter per track votes for a five-point transfer between its eligible practice bucket and seed replay (sampled gap ≥0.2 favors practice, solver failure ≥0.5 or suspected ceiling favors replay, ties hold). Current shares come from the checked-out gap module. Fresh rates condition on losses. Small panels and solver failures warrant human review.
 
+## Before sharing a compute window
+
+Agree on the owner, end time and handoff. Check pending evaluations and watchdogs. For a run with a published checkpoint, take a [read-only snapshot](schema15_compute_audit.py) from the repository root.
+
+```powershell
+.venv/cpu/Scripts/python.exe scripts/schema15_compute_audit.py artifacts/public-ppo-schema15-v114-main
+```
+
+The one-second process sample can miss brief or scheduled work. Match parent PIDs to the supervisor and confirm availability with the owner. Keep the restart guards in force.
+
+`error_tails` counts logged updates lost between an error and the next recorded restart. Fresh, practice and seed replay counts are decision rows. Learner time overlaps collection. Incomplete segments and errors without a later start are excluded.
+
 ## Host patches & archives
 
 - `headless/` and `headless-*.patch` — Headless C# host patches and observation export helpers.
