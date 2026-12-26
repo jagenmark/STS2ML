@@ -195,8 +195,6 @@ def compare(arms, repetitions=("1", "2"), *, omit_caps=False):
     if not np.isfinite(paired).all() or np.any(paired[:, :, :3] <= 0):
         raise ValueError("Invalid warm interval")
     values = paired.mean(axis=1)
-    draws = np.random.default_rng(SEED).integers(len(positions), size=(SAMPLES, len(positions)))
-    sample = paired[:, draws].mean(axis=2)
 
     def changes(v):
         a, b = v
@@ -210,9 +208,18 @@ def compare(arms, repetitions=("1", "2"), *, omit_caps=False):
             epochs_s=b[..., 6] - a[..., 6],
         )
 
-    boot = changes(sample)
+    # Draw whole rows in stream order and retain only the contrasts for exact quantiles.
+    points = changes(values)
+    boot = {name: np.empty(SAMPLES, dtype=paired.dtype) for name in points}
+    rng = np.random.default_rng(SEED)
+    batch = 256
+    for start in range(0, SAMPLES, batch):
+        stop = min(start + batch, SAMPLES)
+        draws = rng.integers(len(positions), size=(stop - start, len(positions)))
+        for name, result in changes(paired[:, draws].mean(axis=2)).items():
+            boot[name][start:stop] = result
     contrasts = {name: dict(delta=float(point), bootstrap95=np.quantile(boot[name], [.025, .975]).tolist())
-                 for name, point in changes(values).items()}
+                 for name, point in points.items()}
     output = {}
     for kind, means in zip("AB", values, strict=True):
         rows = [arms[kind + n] for n in repetitions]
