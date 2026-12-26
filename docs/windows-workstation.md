@@ -112,6 +112,18 @@ See [project status](../PROJECT_STATUS.md) for holds and ownership. Verify the p
 
 **[KICK-03](evidence/kick03/README.md) only.** For the private v128 to v256 continuation, the user approved **14 / 26 / 15 GiB** for four consecutive restart samples. Keep the private disk budget, operating floors and learner limit unchanged. Other runs retain their own settings.
 
+## Before sharing a compute window
+
+For a Schema 15 run with a published checkpoint, use the CPU environment for a [read-only snapshot](../scripts/schema15_compute_audit.py). It samples visible Python, pwsh, dotnet and Sts2Headless processes for one second without recording command lines. Match parent PIDs to the supervisor and check waiting evaluations and watchdogs with the owner. A quiet sample can miss a short job, a scheduled launch or a different executable. It cannot grant a compute slot or replace the restart guards.
+
+```powershell
+.venv/cpu/Scripts/python.exe scripts/schema15_compute_audit.py artifacts/public-ppo-schema15-v114-main
+```
+
+- Before a timed run, agree on the owner, end time, pending jobs and release signal. Recheck before launch. Keep other heavy CPU evaluations out of the measurement window. [PERF-03](experiments/README.md) measured two concurrent probes consuming 8.13% of CPU capacity together. [PERF-16](evidence/perf16.md) needed another run after a competing GPU probe.
+- If a competing job appears, notify the owner and separate affected intervals from timing evidence. Do not pause another owner's run. At handoff, confirm the prior job and its pending launches have finished before using the slot.
+- Review `error_tails` before planning more throughput work. Each record counts only logged updates in a closed error segment beyond the very next restart version. `fresh`, `practice` and `seed_replay` count decision rows. `learner_s` overlaps collection and is neither elapsed downtime nor GPU busy time. Investigate recurring errors before assuming faster kernels would save more time. Missing end records and the final segment without a subsequent start are outside this count.
+
 ## Inspect an existing run
 
 Set `$run` to the **training directory** specified in [Run settings](#run-settings). The directory contains the supervisor journal and a `train` subdirectory. This example reads the latest files without starting or stopping anything.
@@ -125,7 +137,7 @@ $protocol | Select-Object schema, layers, width, heads, act_list, commit_smith,
 Get-Content -LiteralPath "$run/segments.jsonl" -Tail 4
 Test-Path -LiteralPath "$run/STOP"
 Get-CimInstance Win32_Process -Filter "Name = 'python.exe'" |
-    Where-Object { $_.CommandLine -match 'ppo_(long|timed)\.py' } |
+    Where-Object { $_.CommandLine -match 'ppo_(long|timed)\.py|schema15[.]s15_main|schema15_.*[.]py' } |
     Select-Object ProcessId, ParentProcessId, CommandLine
 ```
 
