@@ -4,12 +4,12 @@ import argparse
 import os
 from pathlib import Path
 from contextlib import contextmanager
-from .overlap_runner import ROOT, SHAPES, run, restart_gate, isolated
 
 
 @contextmanager
 def exclusive():
     import msvcrt
+    from .overlap_runner import ROOT, isolated
 
     isolated()
     with (ROOT / "watch.lock").open("a+b") as lock:
@@ -57,6 +57,10 @@ def main():
         parser.error("Expected an isolated run name and supported optimizer")
     if not 1 <= args.updates <= 256:
         parser.error("Expected an isolated run name and 1-256 updates")
+
+    # Keep help and argument errors independent of the runner's dependencies.
+    from .overlap_runner import ROOT, SHAPES, restart_gate, run
+
     os.environ.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
     if args.qualify:
         from .watch import qualify
