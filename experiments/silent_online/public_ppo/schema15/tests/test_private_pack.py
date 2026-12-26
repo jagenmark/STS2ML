@@ -73,6 +73,29 @@ def test_private_pack(pack):
         assert actual.shape == expected.shape and actual.tobytes() == expected.tobytes()
 
 
+def test_private_pack_broadcast_has_disjoint_memory_bounds(pack, monkeypatch):
+    overlaps = []
+
+    class CheckedArray(np.ndarray):
+        def __setitem__(self, key, value):
+            if isinstance(value, np.ndarray):
+                target = self[key]
+                if target.size > value.size:
+                    # Interleaved plane bounds can trigger a full temporary even when
+                    # the actual elements are disjoint. Check bounds only.
+                    overlaps.append(np.may_share_memory(target, value, max_work=0))
+            super().__setitem__(key, value)
+
+    def zeros(shape, dtype):
+        return np.zeros(shape, dtype).view(CheckedArray)
+
+    monkeypatch.setattr(oc, "np", SimpleNamespace(zeros=zeros, int16=np.int16))
+    pair = tuple(range(64)), tuple(range(32))
+    pack(observations([pair] * 128))
+    assert overlaps, "Expected a multi-row broadcast"
+    assert not any(overlaps), "Overlapping bounds can force NumPy to copy the entire run"
+
+
 def test_private_pack_mixed_episode_boundaries(pack):
     wide = tuple(range(1, 9))
     a, b = (11, 12), (21,)
