@@ -102,6 +102,33 @@ def test_private_pack_never_compares_values(pack):
     assert pack(obs).tobytes() == reference(obs).tobytes()
 
 
+def test_private_pack_checks_ids_before_missing_slots(pack):
+    obs = [SimpleNamespace(future_ids=(32768,))]
+    with pytest.raises(OverflowError):
+        pack(obs)
+
+
+@pytest.mark.parametrize("field", ["ids", "slots"])
+def test_private_pack_reconverts_nonstandard_values_at_cut(pack, field):
+    class Token(int):
+        calls = 0
+
+        def __int__(self):
+            self.calls += 1
+            return 7 if self.calls == 1 else 32768
+
+    def rows():
+        value = (Token(7),)
+        pair = (value, (1,)) if field == "ids" else ((1,), value)
+        return observations([pair, pair])
+
+    with pytest.raises(OverflowError) as error:
+        reference(rows())
+    with pytest.raises(OverflowError) as actual:
+        pack(rows(), cut=True)
+    assert str(actual.value) == str(error.value)
+
+
 @pytest.mark.parametrize(
     "pairs",
     [

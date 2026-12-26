@@ -863,23 +863,29 @@ def worker(conn, cancel, folder, group, shape, streams, frozen=None, *, fresh_on
                             size = len(obs)
                             j = 0
                             while j < size:
-                                ids, slots = obs[j].future_ids, obs[j].future_slots
+                                ids = obs[j].future_ids
                                 private[0, j, : len(ids)] = ids
+                                slots = obs[j].future_slots
                                 private[1, j, : len(slots)] = slots
-                                # Convert once per shared tuple pair, then broadcast the padded row.
                                 j += 1
                                 if j == size or obs[j].future_ids is not ids:
                                     continue
-                                if type(ids) is tuple and type(slots) is tuple:
+                                # Other values can run conversion code on every assignment.
+                                if (
+                                    type(ids) is tuple
+                                    and type(slots) is tuple
+                                    and all(type(v) is int for v in ids + slots)
+                                    and obs[j].future_slots is slots
+                                ):
                                     start = j
+                                    j += 1
                                     while (
                                         j < size
                                         and obs[j].future_ids is ids
                                         and obs[j].future_slots is slots
                                     ):
                                         j += 1
-                                    if j > start:
-                                        private[:, start:j] = private[:, start - 1 : start]
+                                    private[:, start:j] = private[:, start - 1 : start]
                             result.update(private=private, cut=c.cut)
                             if c.teacher is not None:
                                 result["teacher"] = c.teacher.finish(count)
