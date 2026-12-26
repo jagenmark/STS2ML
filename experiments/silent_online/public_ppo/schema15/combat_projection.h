@@ -41,7 +41,7 @@ Obj context_row(Obj fast, Obj state, Obj source, Obj spec, Obj records, Obj enco
     };
     if (truth(source) || find(state,KEY(map_boss)) || find(state,KEY(event_id)) ||
         find(state,KEY(subset_progress)) || find(state,KEY(card_selection))) return fallback();
-    Ref encoded(PyObject_CallOneArg(encode,field(state,KEY(context))));
+    Ref encoded(encode_key(encode, field(state, KEY(context))));
     Ref key(PyTuple_Pack(3,KEY(ctx),encoded.x,field(state,KEY(act_name))));
     Obj base = find(records,key);
     if (!base) return fallback();
@@ -85,7 +85,7 @@ void enemies(Obj fast, Obj state, Obj spec, Obj records, Obj encode, Obj board, 
     Ref raw(collection(state,KEY(enemies))), seq(PySequence_Fast(raw,"Expected public enemies"));
     for (Py_ssize_t i=0; i<PySequence_Fast_GET_SIZE(seq.x); ++i) {
         Obj enemy = PySequence_Fast_GET_ITEM(seq.x,i);
-        Ref encoded(PyObject_CallOneArg(encode,enemy)), key(PyTuple_Pack(2,KEY(enemy),encoded.x));
+        Ref encoded(encode_key(encode, enemy)), key(PyTuple_Pack(2, KEY(enemy), encoded.x));
         Obj row = find(records,key);
         if (!row) {
             Ref build(ATTR(fast,enemy_template)), made(PyObject_CallOneArg(build,enemy));
@@ -116,7 +116,7 @@ void inventory(Obj player, Obj spec, Obj records, Obj encode, Obj board, Obj ref
     // Potion previews depend on enemy addresses. Inactive enemies also move
     // the first inventory position, even though they have no target address.
     Ref raw(PyTuple_Pack(3,field(player,KEY(potion_slots)),field(player,KEY(potions)),field(player,KEY(relics))));
-    Ref encoded(PyObject_CallOneArg(encode,raw)), offset(PyLong_FromSsize_t(PyList_GET_SIZE(board)));
+    Ref encoded(encode_key(encode, raw)), offset(PyLong_FromSsize_t(PyList_GET_SIZE(board)));
     Ref key(PyTuple_Pack(4,KEY(combat_inventory),addresses,offset.x,encoded.x));
     Obj cached = find(records,key);
     if (!cached) {
@@ -155,7 +155,7 @@ struct Piles {
         return cards(nullptr,args);
     }
     Obj pile(Obj raw, Obj role) {
-        Ref encoded(PyObject_CallOneArg(encode,raw));
+        Ref encoded(encode_key(encode, raw));
         Ref key(PyTuple_Pack(4,KEY(pile),role,addresses,encoded.x));
         if (Obj cached=find(records,key)) return Py_NewRef(cached);
         Ref value(batch(raw,role,Py_None));

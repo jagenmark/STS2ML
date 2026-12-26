@@ -16,7 +16,7 @@ Before any larger study, predeclare seed counts, repeats and a budget for an ind
 
 ## Later engine check
 
-Use the workstation's CPython 3.14 actor environment with NumPy, the materialized certified source, game assets, staged .NET 9 SDK, Schema 13 native CPU library and a readable EMA checkpoint. See [the saved run](../../../AGENTS.md#active-main-run) for dependencies and [storage and timing](../../windows-workstation.md#experiment-storage) before scheduling. The paths below pin a reproduction case. No supervisor, boundary edit, training directory output or STOP change is involved. Keep the local captures private.
+Use the workstation's CPython 3.14 actor environment with NumPy, the materialized certified source, game assets, staged .NET 9 SDK, Schema 13 native CPU library and a readable EMA checkpoint. See [the saved run](../../windows-workstation.md#run-settings) for dependencies and [storage and timing](../../windows-workstation.md#experiment-storage) before scheduling. The paths below pin a reproduction case. No supervisor, boundary edit, training directory output or STOP change is involved. Keep the local captures private.
 
 ```powershell
 $script = "experiments/silent_online/public_ppo/counterfactual_run.py"

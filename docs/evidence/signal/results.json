@@ -1,0 +1,717 @@
+{
+  "SIGNAL-01": {
+    "sha256": "8e1a8ce1139ed9d84054d01fd1aa9eda7412155405f78133f615fbe8547a01c0",
+    "games": 11904,
+    "charges": {
+      "cal": 797181,
+      "fit": 3197174,
+      "score": 3997329
+    },
+    "cpu_lower_bound_s": 45455.859375,
+    "squared_loss_gain": {
+      "ci95": [
+        -0.004598464832016151,
+        -0.0011375099489798971
+      ],
+      "estimate": -0.0028679873904980243,
+      "method": "normal influence",
+      "n": 5945,
+      "se": 0.0008829128775670944,
+      "variance": 0.0046343364630272825
+    },
+    "standardized_readout_minus_ppo": {
+      "constant": {
+        "ci95": [
+          -0.0035757148339876366,
+          0.033098728342820356
+        ],
+        "estimate": 0.01476150675441636,
+        "method": "normal influence",
+        "n": 5945,
+        "se": 0.009355897217012996,
+        "variance": 0.520382571711427
+      },
+      "future": {
+        "ci95": [
+          -0.003465316767325928,
+          0.030935065090444233
+        ],
+        "estimate": 0.013734874161559153,
+        "method": "normal influence",
+        "n": 5945,
+        "se": 0.008775768873590531,
+        "variance": 0.45784893937333504
+      },
+      "privileged": {
+        "ci95": [
+          -0.0022315200538123216,
+          0.03227754132518302
+        ],
+        "estimate": 0.01502301063568535,
+        "method": "normal influence",
+        "n": 5945,
+        "se": 0.00880349375070114,
+        "variance": 0.46074643068977916
+      },
+      "public": {
+        "ci95": [
+          -0.0020046401566796677,
+          0.03266891460422619
+        ],
+        "estimate": 0.01533213722377326,
+        "method": "normal influence",
+        "n": 5945,
+        "se": 0.008845457119214035,
+        "variance": 0.4651493537464936
+      }
+    }
+  },
+  "SIGNAL-02": {
+    "sha256": "4e26ac84365b43318dbfea18f0228c6d10f93a2a4b9bb24b51a77a84e23883d3",
+    "games": 7325,
+    "charges": {
+      "all": 4997043
+    },
+    "cpu_lower_bound_s": 20212.96875,
+    "effects": {
+      "greedy_minus_sampled": {
+        "population": {
+          "ci95": [
+            0.03447307681152661,
+            0.0794150313142295
+          ],
+          "estimate": 0.05694405406287806,
+          "method": "normal influence",
+          "n": 7325,
+          "se": 0.011464994983887282,
+          "variance": 0.9628427556076059
+        },
+        "reached": {
+          "ci95": [
+            0.03483007435297572,
+            0.08023618661546064
+          ],
+          "estimate": 0.05753313048421818,
+          "method": "normal influence",
+          "n": 7250,
+          "se": 0.011583404751475675,
+          "variance": 0.9727706758646921
+        }
+      },
+      "interaction": {
+        "population": {
+          "ci95": [
+            -0.034424045464550704,
+            0.05545831093868443
+          ],
+          "estimate": 0.010517132737066861,
+          "method": "normal influence",
+          "n": 7325,
+          "se": 0.0229295938885142,
+          "variance": 3.851237970910275
+        },
+        "reached": {
+          "ci95": [
+            -0.03478018160055185,
+            0.05603204292441799
+          ],
+          "estimate": 0.01062593066193307,
+          "method": "normal influence",
+          "n": 7250,
+          "se": 0.02316680950295135,
+          "variance": 3.8910827034587685
+        }
+      },
+      "smith_minus_heal_greedy": {
+        "population": {
+          "ci95": [
+            -0.005123904075821362,
+            0.05880728230679179
+          ],
+          "estimate": 0.026841689115485214,
+          "method": "normal influence",
+          "n": 7325,
+          "se": 0.01630927580478371,
+          "variance": 1.9483948960503867
+        },
+        "reached": {
+          "ci95": [
+            -0.005176871008543207,
+            0.05941559453155816
+          ],
+          "estimate": 0.027119361761507477,
+          "method": "normal influence",
+          "n": 7250,
+          "se": 0.01647797256725085,
+          "variance": 1.9685459544712687
+        }
+      },
+      "smith_minus_heal_sampled": {
+        "population": {
+          "ci95": [
+            -0.015265237940273117,
+            0.04791435069710983
+          ],
+          "estimate": 0.016324556378418356,
+          "method": "normal influence",
+          "n": 7325,
+          "se": 0.01611753816287837,
+          "variance": 1.9028521418632336
+        },
+        "reached": {
+          "ci95": [
+            -0.015423153612078057,
+            0.04841001581122687
+          ],
+          "estimate": 0.016493431099574407,
+          "method": "normal influence",
+          "n": 7250,
+          "se": 0.016284271018960763,
+          "variance": 1.9225367489874994
+        }
+      }
+    },
+    "cells": {
+      "greedy_heal": {
+        "ci95": [
+          0.4159768720209405,
+          0.46147420617895846
+        ],
+        "estimate": 0.43859649122807015,
+        "method": "Wilson",
+        "n": 1824,
+        "wins": 800
+      },
+      "greedy_smith": {
+        "ci95": [
+          0.4429137157950585,
+          0.48866217471451373
+        ],
+        "estimate": 0.46571585298957763,
+        "method": "Wilson",
+        "n": 1823,
+        "wins": 849
+      },
+      "sample_heal": {
+        "ci95": [
+          0.3640918224221402,
+          0.4091472021168736
+        ],
+        "estimate": 0.38637632607481853,
+        "method": "Wilson",
+        "n": 1791,
+        "wins": 692
+      },
+      "sample_smith": {
+        "ci95": [
+          0.38051498341779044,
+          0.425635493932469
+        ],
+        "estimate": 0.40286975717439294,
+        "method": "Wilson",
+        "n": 1812,
+        "wins": 730
+      }
+    }
+  },
+  "SIGNAL-03": {
+    "sha256": "2b8d15ef3d0360ab649de25f38bf15e6b217a306eaf6d37eb83ce4f5c2801903",
+    "games": 7228,
+    "charges": {
+      "fit": 2497083,
+      "score": 2497562
+    },
+    "cpu_lower_bound_s": 19958.140625,
+    "contrasts": {
+      "selector_minus_skip": {
+        "population": {
+          "ci95": [
+            -0.008836438281783533,
+            0.01876199659443862
+          ],
+          "estimate": 0.004962779156327543,
+          "method": "normal influence",
+          "n": 3627,
+          "se": 0.0070405464319536195,
+          "variance": 0.1797878295574148
+        },
+        "reached": {
+          "ci95": [
+            -0.05538525814352445,
+            0.11756142394663326
+          ],
+          "estimate": 0.031088082901554404,
+          "method": "normal influence",
+          "n": 579,
+          "se": 0.04411986226643425,
+          "variance": 1.1270595406708857
+        }
+      },
+      "selector_minus_take": {
+        "population": {
+          "ci95": [
+            -0.0043377052434307485,
+            0.02308598205622369
+          ],
+          "estimate": 0.009374138406396471,
+          "method": "normal influence",
+          "n": 3627,
+          "se": 0.00699596714938871,
+          "variance": 0.17751827890076738
+        },
+        "reached": {
+          "ci95": [
+            -0.027122782446953438,
+            0.14456665118615897
+          ],
+          "estimate": 0.05872193436960276,
+          "method": "normal influence",
+          "n": 579,
+          "se": 0.043799129725693116,
+          "variance": 1.1107326197775667
+        }
+      },
+      "take_minus_skip": {
+        "population": {
+          "ci95": [
+            -0.023867248601006124,
+            0.015044530100868269
+          ],
+          "estimate": -0.0044113592500689275,
+          "method": "normal influence",
+          "n": 3627,
+          "se": 0.009926656563285228,
+          "variance": 0.3573991776756755
+        },
+        "reached": {
+          "ci95": [
+            -0.14958146237614542,
+            0.09431375944004869
+          ],
+          "estimate": -0.027633851468048358,
+          "method": "normal influence",
+          "n": 579,
+          "se": 0.062219312125122835,
+          "variance": 2.241449581966282
+        }
+      }
+    },
+    "rates": {
+      "BURST": {
+        "skip": {
+          "ci95": [
+            0.4690452309131966,
+            0.6440025330046214
+          ],
+          "estimate": 0.5583333333333333,
+          "method": "Wilson",
+          "n": 120,
+          "wins": 67
+        },
+        "take": {
+          "ci95": [
+            0.3930921034542956,
+            0.5872695289971671
+          ],
+          "estimate": 0.4897959183673469,
+          "method": "Wilson",
+          "n": 98,
+          "wins": 48
+        }
+      },
+      "REFLEX": {
+        "skip": {
+          "ci95": [
+            0.4587738410724954,
+            0.6650422257280392
+          ],
+          "estimate": 0.5647058823529412,
+          "method": "Wilson",
+          "n": 85,
+          "wins": 48
+        },
+        "take": {
+          "ci95": [
+            0.5322052958094291,
+            0.7181763946567546
+          ],
+          "estimate": 0.63,
+          "method": "Wilson",
+          "n": 100,
+          "wins": 63
+        }
+      },
+      "TACTICIAN": {
+        "skip": {
+          "ci95": [
+            0.487382730957907,
+            0.6907087672214898
+          ],
+          "estimate": 0.5930232558139535,
+          "method": "Wilson",
+          "n": 86,
+          "wins": 51
+        },
+        "take": {
+          "ci95": [
+            0.4202456391287088,
+            0.6223794441795434
+          ],
+          "estimate": 0.5222222222222223,
+          "method": "Wilson",
+          "n": 90,
+          "wins": 47
+        }
+      },
+      "all": {
+        "skip": {
+          "ci95": [
+            0.5130186499443153,
+            0.6260391344120354
+          ],
+          "estimate": 0.570446735395189,
+          "method": "Wilson",
+          "n": 291,
+          "wins": 166
+        },
+        "take": {
+          "ci95": [
+            0.49087473629898737,
+            0.6050677665693356
+          ],
+          "estimate": 0.5486111111111112,
+          "method": "Wilson",
+          "n": 288,
+          "wins": 158
+        }
+      }
+    }
+  },
+  "SIGNAL-04": {
+    "sha256": "7fc07dd24505d7b0b914c8bf9cdc362bc852b6f98aa7911cc75e199469959a75",
+    "sessions": "1d95b1f4e27acf29b6057ed7df2d41e05ea7e2c2d87a524a335b1ba541443f7a",
+    "tally": {
+      "charged": 19540991,
+      "completed": 28591,
+      "elapsed_s": 84863.875174,
+      "failed_decisions": 0,
+      "failed_games": 1,
+      "gpu_s": 0,
+      "matched_play_decisions": 14751458,
+      "matched_play_games": 21443,
+      "observed_cpu_s": 79535.734375,
+      "practice": 0,
+      "resets": 28592,
+      "scored_decisions": 19537363,
+      "seed_first_arm_decisions": 4788623,
+      "seed_first_arm_games": 7148,
+      "session_wall_s": 16948.703999999707,
+      "smoke_replay_decisions": 910,
+      "smoke_replay_games": 1,
+      "unpaired_games": 3,
+      "upper_bound_charges": 0
+    },
+    "results": {
+      "decisions": 19537363,
+      "descriptive": {
+        "arms": {
+          "combat_greedy_macro_greedy": {
+            "cap_losses": 7,
+            "cap_rate": {
+              "ci95": [
+                0.0004745239742001083,
+                0.002020491322032807
+              ],
+              "estimate": 0.0009794319294809011,
+              "method": "Wilson"
+            },
+            "combat_greedy": true,
+            "decisions": 4965443,
+            "games": 7147,
+            "macro_greedy": true,
+            "mean_length": 694.7590597453477,
+            "win_rate": {
+              "ci95": [
+                0.4414052393099228,
+                0.4644799626099376
+              ],
+              "estimate": 0.4529173079613824,
+              "method": "Wilson"
+            },
+            "wins": 3237,
+            "wins_per_million_decisions": 651.9055802271821
+          },
+          "combat_greedy_macro_sampled": {
+            "cap_losses": 7,
+            "cap_rate": {
+              "ci95": [
+                0.0004745239742001083,
+                0.002020491322032807
+              ],
+              "estimate": 0.0009794319294809011,
+              "method": "Wilson"
+            },
+            "combat_greedy": true,
+            "decisions": 4888323,
+            "games": 7147,
+            "macro_greedy": false,
+            "mean_length": 683.9685182594095,
+            "win_rate": {
+              "ci95": [
+                0.37286627450769394,
+                0.3954127441865243
+              ],
+              "estimate": 0.38407723520358195,
+              "method": "Wilson"
+            },
+            "wins": 2745,
+            "wins_per_million_decisions": 561.5422712451693
+          },
+          "combat_sampled_macro_greedy": {
+            "cap_losses": 1,
+            "cap_rate": {
+              "ci95": [
+                2.46995392055733e-05,
+                0.0007921915713487767
+              ],
+              "estimate": 0.00013991884706870015,
+              "method": "Wilson"
+            },
+            "combat_greedy": false,
+            "decisions": 4895809,
+            "games": 7147,
+            "macro_greedy": true,
+            "mean_length": 685.0159507485658,
+            "win_rate": {
+              "ci95": [
+                0.4005607027159901,
+                0.42337610146990046
+              ],
+              "estimate": 0.41192108577025327,
+              "method": "Wilson"
+            },
+            "wins": 2944,
+            "wins_per_million_decisions": 601.3306483157329
+          },
+          "combat_sampled_macro_sampled": {
+            "cap_losses": 0,
+            "cap_rate": {
+              "ci95": [
+                0.0,
+                0.0005372037462745892
+              ],
+              "estimate": 0.0,
+              "method": "Wilson"
+            },
+            "combat_greedy": false,
+            "decisions": 4787788,
+            "games": 7147,
+            "macro_greedy": false,
+            "mean_length": 669.9017769693578,
+            "win_rate": {
+              "ci95": [
+                0.33257798886074114,
+                0.3545916941923463
+              ],
+              "estimate": 0.3435007695536589,
+              "method": "Wilson"
+            },
+            "wins": 2455,
+            "wins_per_million_decisions": 512.7628875798176
+          }
+        },
+        "contrasts": [
+          {
+            "baseline": "combat_sampled_macro_sampled",
+            "baseline_win_rate": 0.3435007695536589,
+            "both_lost": 3489,
+            "both_won": 1542,
+            "candidate": "combat_greedy_macro_sampled",
+            "candidate_win_rate": 0.38407723520358195,
+            "cap_loss_difference": 0.0009794319294809011,
+            "decisions": 9676111,
+            "discordant_pairs_per_million_decisions": 218.6828985322719,
+            "displaced": 913,
+            "mean_length_difference": 14.06674129005177,
+            "paired_win_difference": {
+              "ci95": [
+                0.018712508038757236,
+                0.062440423261088854
+              ],
+              "estimate": 0.040576465649923045,
+              "method": "paired empirical Bernstein, pointwise",
+              "n": 7147,
+              "se": 0.006418794895328707
+            },
+            "rescued": 1203
+          },
+          {
+            "baseline": "combat_sampled_macro_sampled",
+            "baseline_win_rate": 0.3435007695536589,
+            "both_lost": 3398,
+            "both_won": 1650,
+            "candidate": "combat_sampled_macro_greedy",
+            "candidate_win_rate": 0.41192108577025327,
+            "cap_loss_difference": 0.00013991884706870015,
+            "decisions": 9683597,
+            "discordant_pairs_per_million_decisions": 216.75829756236243,
+            "displaced": 805,
+            "mean_length_difference": 15.114173779208059,
+            "paired_win_difference": {
+              "ci95": [
+                0.04673186592110298,
+                0.09010876651208577
+              ],
+              "estimate": 0.06842031621659438,
+              "method": "paired empirical Bernstein, pointwise",
+              "n": 7147,
+              "se": 0.006359510182627622
+            },
+            "rescued": 1294
+          },
+          {
+            "baseline": "combat_sampled_macro_sampled",
+            "baseline_win_rate": 0.3435007695536589,
+            "both_lost": 3187,
+            "both_won": 1732,
+            "candidate": "combat_greedy_macro_greedy",
+            "candidate_win_rate": 0.4529173079613824,
+            "cap_loss_difference": 0.0009794319294809011,
+            "decisions": 9753231,
+            "discordant_pairs_per_million_decisions": 228.43711996568112,
+            "displaced": 723,
+            "mean_length_difference": 24.857282775989926,
+            "paired_win_difference": {
+              "ci95": [
+                0.08738085846140695,
+                0.13145221835404008
+              ],
+              "estimate": 0.10941653840772352,
+              "method": "paired empirical Bernstein, pointwise",
+              "n": 7147,
+              "se": 0.006476801077376745
+            },
+            "rescued": 1505
+          },
+          {
+            "baseline": "combat_greedy_macro_sampled",
+            "baseline_win_rate": 0.38407723520358195,
+            "both_lost": 3193,
+            "both_won": 1735,
+            "candidate": "combat_sampled_macro_greedy",
+            "candidate_win_rate": 0.41192108577025327,
+            "cap_loss_difference": -0.0008395130824122009,
+            "decisions": 9784132,
+            "discordant_pairs_per_million_decisions": 226.7957954778206,
+            "displaced": 1010,
+            "mean_length_difference": 1.0474324891562894,
+            "paired_win_difference": {
+              "ci95": [
+                0.005492947795712338,
+                0.05019475333763032
+              ],
+              "estimate": 0.02784385056667133,
+              "method": "paired empirical Bernstein, pointwise",
+              "n": 7147,
+              "se": 0.006583280368703939
+            },
+            "rescued": 1209
+          },
+          {
+            "baseline": "combat_greedy_macro_sampled",
+            "baseline_win_rate": 0.38407723520358195,
+            "both_lost": 3069,
+            "both_won": 1904,
+            "candidate": "combat_greedy_macro_greedy",
+            "candidate_win_rate": 0.4529173079613824,
+            "cap_loss_difference": 0.0,
+            "decisions": 9853766,
+            "discordant_pairs_per_million_decisions": 220.6263067338924,
+            "displaced": 841,
+            "mean_length_difference": 10.790541485938157,
+            "paired_win_difference": {
+              "ci95": [
+                0.046814712646662045,
+                0.09086543286893892
+              ],
+              "estimate": 0.06884007275780048,
+              "method": "paired empirical Bernstein, pointwise",
+              "n": 7147,
+              "se": 0.006473315134575399
+            },
+            "rescued": 1333
+          },
+          {
+            "baseline": "combat_sampled_macro_greedy",
+            "baseline_win_rate": 0.41192108577025327,
+            "both_lost": 3176,
+            "both_won": 2210,
+            "candidate": "combat_greedy_macro_greedy",
+            "candidate_win_rate": 0.4529173079613824,
+            "cap_loss_difference": 0.0008395130824122009,
+            "decisions": 9861252,
+            "discordant_pairs_per_million_decisions": 178.57773029225905,
+            "displaced": 734,
+            "mean_length_difference": 9.743108996781867,
+            "paired_win_difference": {
+              "ci95": [
+                0.02081038331821789,
+                0.0611820610640404
+              ],
+              "estimate": 0.040996222191129146,
+              "method": "paired empirical Bernstein, pointwise",
+              "n": 7147,
+              "se": 0.005851942243668958
+            },
+            "rescued": 1027
+          }
+        ],
+        "interaction": {
+          "ci95": [
+            -0.030511428182532323,
+            0.031350941264944525
+          ],
+          "estimate": 0.00041975654120610047,
+          "method": "paired empirical Bernstein, pointwise",
+          "n": 7147,
+          "se": 0.00851497515657757
+        },
+        "interaction_definition": "Combat effect under greedy macro minus that under sampled macro"
+      },
+      "games": 28588,
+      "n_seeds": 7147,
+      "primary": {
+        "contrast": "combat greedy minus sampled, macro sampled, ordinals 0..4095",
+        "result": {
+          "baseline": "combat_sampled_macro_sampled",
+          "baseline_win_rate": 0.34326171875,
+          "both_lost": 2006,
+          "both_won": 879,
+          "candidate": "combat_greedy_macro_sampled",
+          "candidate_win_rate": 0.381591796875,
+          "cap_loss_difference": 0.000732421875,
+          "decisions": 5535020,
+          "discordant_pairs_per_million_decisions": 218.7887306640265,
+          "displaced": 527,
+          "exact_mcnemar_p_two_sided": 7.163931051915226e-06,
+          "log10_exact_mcnemar_p_two_sided": -5.144848602599211,
+          "mean_length_difference": 12.5693359375,
+          "paired_win_difference": {
+            "ci95": [
+              0.008244280324614023,
+              0.06841587592538598
+            ],
+            "estimate": 0.038330078125,
+            "method": "paired empirical Bernstein, pointwise",
+            "n": 4096,
+            "se": 0.00847585239047013
+          },
+          "rescued": 684
+        },
+        "status": "fixed",
+        "target_seeds": 4096
+      },
+      "scope": "All available counts are descriptive except the fixed primary. Intervals are pointwise. Costs cover fresh complete games only. Account for replays, failures and compute separately."
+    }
+  }
+}

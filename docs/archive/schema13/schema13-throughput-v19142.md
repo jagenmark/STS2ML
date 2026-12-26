@@ -6,7 +6,7 @@ Keep frozen collection apart from end-to-end training. The topology trial includ
 
 ## Historical cross-check
 
-Intersect local `artifacts/throughput-v18063/stage8.jsonl` arm B with `queue21.jsonl` arm T by root index and repeat. Check identical digest, action, jobs and steps. For the 48 shared rows on 24 roots, divide 12,854 steps by 37.881 and 4.955 seconds respectively. The resulting 339 and 2,594 steps/s were measured at different times under different load. They do not isolate a code change or predict simultaneous PPO performance. Follow the [separate closeout rules](../../roadmap.md#when-to-close-a-performance-track).
+Intersect local `artifacts/throughput-v18063/stage8.jsonl` arm B with `queue21.jsonl` arm T by root index and repeat. Check identical digest, action, jobs and steps. For the 48 shared rows on 24 roots, divide 12,854 steps by 37.881 and 4.955 seconds respectively. The resulting 339 and 2,594 steps/s were measured at different times under different load. They do not isolate a code change or predict simultaneous PPO performance. Follow the [separate closeout rules](../roadmap-2026-12-26.md#when-to-close-a-performance-track).
 
 ## Concurrent load on 12 December
 
