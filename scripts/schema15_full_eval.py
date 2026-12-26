@@ -38,7 +38,8 @@ if __name__ in ("__main__", "__mp_main__"):
 import numpy as np
 from schema15_scratch_eval import KEYS, LIVE, block1, check, panel, torch
 from schema15.model import Actor, Critic, SHAPES
-from schema15.native_actor import DLL, NativeActor
+from schema15.accelerated import FastRows
+from schema15.native_actor import DLL, NativeActor, Staged
 from schema15.export import export_actor
 from schema15.manifest import manifest_hash, execution_fingerprint
 from schema15.overlap_runner import digest, state_fingerprint, verify_native_parity
@@ -120,6 +121,12 @@ def init(path, key, fingerprint, work, idle, stack=None):
         idle_process(psutil.Process(session.env._host._proc.pid))
 
 
+def _predict(native, decision, cache):
+    if isinstance(native, NativeActor) and isinstance(cache, FastRows):
+        decision = Staged.accelerated(decision, cache)
+    return native.predict([decision])
+
+
 @torch.inference_mode()
 def play(seed):
     check()
@@ -131,7 +138,7 @@ def play(seed):
         if frame.steps % 128 == 0:
             check()
         _, _, d = observer.observe(frame)
-        result = policy.native.predict([d])
+        result = _predict(policy.native, d, session.cache)
         logits = result.logits[0]
         if (
             not result.legal.all()
