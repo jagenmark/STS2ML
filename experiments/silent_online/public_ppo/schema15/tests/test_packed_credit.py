@@ -1,6 +1,7 @@
 """Bitwise parity with the shared scalar clocks on synthetic CPU inputs."""
 
 import inspect
+import json
 import shutil
 from pathlib import Path
 from unittest.mock import patch
@@ -19,7 +20,8 @@ def reference_spy(**kwargs):
     )
 
 
-def test_credit_source_is_fingerprinted(tmp_path):
+@pytest.fixture
+def changed_credit_fingerprint(tmp_path):
     source = Path(inspect.getfile(packed_learner.split_advantages)).relative_to(manifest.HERE)
     assert str(source) in manifest.EXECUTION_FILES
     for name in manifest.EXECUTION_FILES:
@@ -28,7 +30,51 @@ def test_credit_source_is_fingerprinted(tmp_path):
     assert manifest.execution_fingerprint(tmp_path) == expected
     with (tmp_path / source).open("ab") as f:
         f.write(b"\n")
-    assert manifest.execution_fingerprint(tmp_path) != expected
+    return manifest.execution_fingerprint(tmp_path)
+
+
+def test_credit_source_is_fingerprinted(changed_credit_fingerprint):
+    assert changed_credit_fingerprint != manifest.execution_fingerprint()
+
+
+def test_stale_credit_native_report_rejected(tmp_path, monkeypatch, changed_credit_fingerprint):
+    from .. import native_actor, overlap_runner as runner
+
+    class ReachedDeviceSetup(Exception):
+        pass
+
+    # Keep the real isolation and parity checks entirely inside a synthetic tree.
+    monkeypatch.setattr(runner.bundle, "ROOT", tmp_path)
+    monkeypatch.setattr(runner, "ROOT", tmp_path / "qualification")
+    monkeypatch.setattr(runner, "STOP", tmp_path / "STOP")
+    runner.STOP.touch()
+    dll = tmp_path / "synthetic.bin"
+    dll.write_bytes(b"synthetic native identity")
+    monkeypatch.setattr(native_actor, "DLL", dll)
+    shape = runner.SHAPES[0]
+    proof = dict(
+        manifest=manifest.manifest_hash(),
+        execution_fingerprint=changed_credit_fingerprint,
+        shape=shape,
+        dll_sha256=runner.digest(dll),
+        gate=dict(mask_errors=0, rows=10000, fp32_max_error=0, bf16_mean_kl=0, bf16_top1=1),
+    )
+    report = tmp_path / ("report-" + "x".join(map(str, shape)) + ".json")
+
+    def preflight():
+        report.write_text(json.dumps(proof), encoding="utf8")
+        # Stop immediately after validation, before any device or learner work.
+        with (
+            patch.dict("os.environ"),
+            patch.object(torch, "set_num_threads", side_effect=ReachedDeviceSetup),
+        ):
+            runner.run(runner.ROOT / "probe", shape, micro=512, updates=0)
+
+    with pytest.raises(RuntimeError, match="Missing or stale native parity"):
+        preflight()
+    proof["execution_fingerprint"] = manifest.execution_fingerprint()
+    with pytest.raises(ReachedDeviceSetup):
+        preflight()
 
 
 def fixture(kind="mixed", n=8192):
