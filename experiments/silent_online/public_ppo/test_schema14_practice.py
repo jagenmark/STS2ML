@@ -1,13 +1,80 @@
 import os
 from contextlib import closing
+from copy import deepcopy
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from schema14_practice import damage, reward, enemies, Practice
+from schema14_bank import Report, bank_practice, unpack
 from schema14_eval import choose
-from schema14_env import _LEGACY_SNAPSHOT, _SNAPSHOT
-from schema14_practice import RULE
+from schema14_env import Action, Frame, _history, _LEGACY_SNAPSHOT, _SNAPSHOT
+from schema14_practice import damage, reward, enemies, Practice, RULE, signature
+from schema14_private import PrivateRecord
+from schema14_save import MapSave, SaveCache
+
+
+def opening(history):
+    move = Action("select_map_node", dict(row=1, col=2))
+    env = SimpleNamespace(_seed="seed", commands=[move.command()], _history=history)
+    record = PrivateRecord(0, 0, "test", (), (), ("draw_order",))
+    state = dict(decision="combat_play", context=dict(act=1, room_type="Monster"),
+                 player=dict(hp=44, max_hp=70), enemies=[dict(id="MONSTER.X", hp=100, max_hp=100)],
+                 observed_history=deepcopy(history))
+    frame = Frame(state, (Action("end_turn", {}),), 0., False, False, False, 1)
+    return SimpleNamespace(lane=0, env=env, _record=record), frame
+
+
+@pytest.mark.parametrize("size", [0, 16, 128])
+def test_offer_history_and_bank_roundtrip(size):
+    action = Action("play_card", dict(card_index=0, target_index=0))
+    history = [_history(dict(decision="combat_play", round=i, hand=[dict(id="CARD.X")],
+                             enemies=[dict(id="MONSTER.X")]), action) for i in range(size)]
+    collector, frame = opening(history)
+    practice = Practice(collector, [], Report())
+    bank = bank_practice()(collector, [], Report(), cache=SaveCache())
+    bank.pending = MapSave("{}", (), "seed", collector.env.commands[0], 0)
+    expected = dict(seed="seed", prefix=collector.env.commands.copy(), history=deepcopy(history),
+                    digest=signature(frame), hp=44, maximum=70, boss=False,
+                    opening={"MONSTER.X": [[100, 100]]}, private=collector._record.checkpoint(),
+                    group=[1, "Monster", 0, "MONSTER.X", 2])
+    practice.offer(frame)
+    bank.offer(frame)
+    history.append(["end_turn", {}])
+    if size:
+        history[0][0] = "changed"
+        history[-2][1]["round"] = -1
+    assert practice.checkpoint()["queue"] == [expected]
+    assert not bank.queue
+    ticket, = bank.selection.export()["new"]
+    assert unpack(ticket[-1]) == (expected, bank.pending)
+    if size:
+        practice.queue[0]["history"][0][1]["id"] = "changed"
+        assert history[0][1]["id"] == "CARD.X"
+
+
+def test_offer_preserves_shared_rows():
+    row = dict(phase="map_select", round=None)
+    history = [["a", row], ["b", row]]
+    collector, frame = opening(history)
+    practice = Practice(collector, [])
+    practice.offer(frame)
+    copied = practice.queue[0]["history"]
+    assert copied == history and copied[0][1] is copied[1][1]
+    copied[0][1]["phase"] = "changed"
+    assert row["phase"] == "map_select"
+
+
+@pytest.mark.parametrize("pair", [list, tuple])
+def test_offer_isolates_nested_metadata(pair):
+    nested = {"items": [1]}
+    history = [["end_turn", dict(phase="combat_play", round=1)], pair(["other", dict(extra=nested)])]
+    collector, frame = opening(history)
+    practice = Practice(collector, [])
+    practice.offer(frame)
+    copied = practice.queue[0]["history"]
+    assert copied == history
+    nested["items"].append(2)
+    assert copied[1][1]["extra"]["items"] == [1]
 
 
 @pytest.mark.parametrize("version", [_LEGACY_SNAPSHOT, _SNAPSHOT])

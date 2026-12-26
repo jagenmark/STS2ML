@@ -46,6 +46,28 @@ def signature(frame):
     return hashlib.sha256(_canonical([frame.state, [a.command() for a in frame.actions]])).hexdigest()
 
 
+def _copy_history(history):
+    """Copy Lane's scalar rows, retaining deepcopy semantics for other histories."""
+    if type(history) is not list:
+        return deepcopy(history)
+    result = []
+    seen = set()
+    for pair in history:
+        if type(pair) is not list or len(pair) != 2:
+            return deepcopy(history)
+        kind, row = pair
+        # A repeated row (including a repeated pair) must stay shared in the copy.
+        if type(kind) is not str or type(row) is not dict or id(row) in seen:
+            return deepcopy(history)
+        seen.add(id(row))
+        for key, value in row.items():
+            if (type(key) is not str or
+                    (type(value) is not str and type(value) is not int and value is not None)):
+                return deepcopy(history)
+        result.append([kind, row.copy()])
+    return result
+
+
 def _first_decision(state, openings):
     if state["decision"] == "combat_play":
         return True
@@ -141,7 +163,7 @@ class Practice:
         if ctx.get("room_type") not in ("Monster", "Elite", "Boss"):
             return
         hp, maximum = health(frame.state)
-        entry = dict(seed=env._seed, prefix=env.commands.copy(), history=deepcopy(env._history),
+        entry = dict(seed=env._seed, prefix=env.commands.copy(), history=_copy_history(env._history),
                      digest=signature(frame), hp=hp, maximum=maximum,
                      boss=ctx["room_type"] == "Boss", opening=enemies(frame.state),
                      private=self.c._record.checkpoint())
