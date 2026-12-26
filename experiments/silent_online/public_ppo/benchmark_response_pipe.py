@@ -15,8 +15,11 @@ def main():
     if not ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), 1):
         raise ctypes.WinError()
     diagnostic = b"diagnostic line\n"
-    reply = b"{}\n"
-    for lines, calls in ((0, 10000), (3, 10000), (1024, 20), (8191, 3)):
+    for lines, size, calls in (
+        (0, 3, 20000), (0, 4096, 10000), (1, 3, 10000), (3, 3, 10000),
+        (1024, 3, 20), (8191, 3, 3),
+    ):
+        reply = b"{" + b" " * (size - 3) + b"}\n"
         payload = diagnostic * lines + reply
         reader = ResponsePipe(None)
         reader._receive = lambda deadline, data=payload: data
