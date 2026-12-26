@@ -2,13 +2,51 @@
 
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
 import schema15_full_eval as full
+from schema15.native_actor import Prepared, Staged
+from schema15.tests.fixtures import commands, fight
+
+
+def test_native_prediction_uses_episode_cache_and_preserves_inputs():
+    cache = full.FastRows(json.dumps)
+    state = fight()
+    d = full.panel.cross.project_student(state, commands(state), calculate=True, cache=cache)
+    # Equal but distinct priors may be interned into different slots.
+    row = next(r for r in d.board if r.prior is not None)
+    d = replace(d, board=(*d.board, row, replace(row, prior=replace(row.prior))))
+    native = Mock(spec=full.NativeActor)
+    native.predict.side_effect = Prepared
+    expected = Staged(d)
+    actual, = full._predict(native, d, cache).rows
+    assert isinstance(native.predict.call_args.args[0][0], Staged)
+
+    def priors(staged):
+        table = staged.arrays[7].view("float32").reshape(-1, 128)
+        return [None if i == -1 else table[i].tobytes() for i in staged.nodes["prior"]]
+
+    assert priors(actual) == priors(expected)
+    for field in expected.nodes.dtype.names:
+        if field != "prior":
+            assert actual.nodes[field].tobytes() == expected.nodes[field].tobytes()
+    for i in (1, 2, 3, 4, 5, 6, 8, 9):
+        assert actual.arrays[i].tobytes() == expected.arrays[i].tobytes()
+    with pytest.raises(ValueError):
+        full._predict(native, replace(d, refs=d.refs[:-1]), cache)
+    native.predict.assert_called_once()
+
+
+def test_prediction_without_fast_rows_keeps_decision():
+    native = Mock(spec=full.NativeActor)
+    decision = object()
+    full._predict(native, decision, None)
+    native.predict.assert_called_once_with([decision])
 
 
 @pytest.mark.parametrize(
