@@ -874,8 +874,9 @@ def worker(conn, cancel, folder, group, shape, streams, frozen=None, *, fresh_on
                                 if (
                                     type(ids) is tuple
                                     and type(slots) is tuple
-                                    and all(type(v) is int for v in ids + slots)
-                                    and obs[j].future_slots is slots
+                                    and getattr(obs[j], "future_slots", None) is slots
+                                    and all(type(v) is int for v in ids)
+                                    and all(type(v) is int for v in slots)
                                 ):
                                     start = j
                                     j += 1
@@ -885,7 +886,9 @@ def worker(conn, cancel, folder, group, shape, streams, frozen=None, *, fresh_on
                                         and obs[j].future_slots is slots
                                     ):
                                         j += 1
-                                    private[:, start:j] = private[:, start - 1 : start]
+                                    # Broadcast each plane separately to avoid NumPy's overlap copy.
+                                    private[0, start:j] = private[0, start - 1]
+                                    private[1, start:j] = private[1, start - 1]
                             result.update(private=private, cut=c.cut)
                             if c.teacher is not None:
                                 result["teacher"] = c.teacher.finish(count)

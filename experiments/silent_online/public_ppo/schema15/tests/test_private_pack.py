@@ -108,7 +108,7 @@ def test_private_pack_checks_ids_before_missing_slots(pack):
         pack(obs)
 
 
-@pytest.mark.parametrize("field", ["ids", "slots"])
+@pytest.mark.parametrize("field", ["ids", "slots", "ids_before_missing_slots"])
 def test_private_pack_reconverts_nonstandard_values_at_cut(pack, field):
     class Token(int):
         calls = 0
@@ -119,6 +119,9 @@ def test_private_pack_reconverts_nonstandard_values_at_cut(pack, field):
 
     def rows():
         value = (Token(7),)
+        if field == "ids_before_missing_slots":
+            # Looking ahead for a shared pair must not preempt the second ID conversion.
+            return observations([(value, (1,))]) + [SimpleNamespace(future_ids=value)]
         pair = (value, (1,)) if field == "ids" else ((1,), value)
         return observations([pair, pair])
 
