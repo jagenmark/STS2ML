@@ -73,6 +73,25 @@ def test_private_pack(pack):
         assert actual.shape == expected.shape and actual.tobytes() == expected.tobytes()
 
 
+def test_private_pack_mixed_episode_boundaries(pack):
+    wide = tuple(range(1, 9))
+    a, b = (11, 12), (21,)
+    x, y = (4,), (5, 6)
+    # Break active runs by changing only one tuple, then switch on every row.
+    episodes = [(5, wide, wide), (3, a, x), (2, b, x), (2, b, y)]
+    episodes += [(1, a, y), (1, a, x), (1, b, x), (1, b, y)] * 8
+    episodes += [(4, wide, wide), (3, (), ()), (2, a, x)]
+    obs = [
+        Observation(0, trajectory, step, {}, {}, ids, slots)
+        for trajectory, (length, ids, slots) in enumerate(episodes)
+        for step in range(length)
+    ]
+    actual = pack(obs)
+    expected = reference(obs)
+    assert actual.flags.c_contiguous and actual.shape == expected.shape
+    assert actual.tobytes() == expected.tobytes()
+
+
 def test_private_pack_never_compares_values(pack):
     class Token(int):
         def __eq__(self, other):
