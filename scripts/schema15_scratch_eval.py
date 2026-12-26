@@ -135,6 +135,10 @@ def select_full_eval_ema(version):
     return "ema" if score("ema") > score("ema5m") else "ema5m"
 
 
+def select_full_eval_keys(version):
+    return (select_full_eval_ema(version), "raw")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", type=int, required=True)
@@ -146,8 +150,11 @@ if __name__ == "__main__":
         if not args.skip_full_eval:
             import schema15_full_eval
 
-            weight_key = select_full_eval_ema(args.version)
-            print(f"v{args.version} exporting full Karta + card stats ({weight_key}, 192 seeds)...", flush=True)
-            schema15_full_eval.evaluate(
-                version=args.version, weight_key=weight_key, workers=args.workers, limit=192, idle=False
-            )
+            for weight_key in select_full_eval_keys(args.version):
+                print(
+                    f"v{args.version} exporting full Karta + card stats ({weight_key}, 192 seeds)...",
+                    flush=True,
+                )
+                schema15_full_eval.evaluate(
+                    version=args.version, weight_key=weight_key, workers=args.workers, limit=192, idle=False
+                )
