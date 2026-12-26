@@ -9,6 +9,7 @@ Evaluates on S15_BLOCK1 (192 paired seeds) with full strategic telemetry:
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from functools import lru_cache
 import json
 import math
 from pathlib import Path
@@ -178,6 +179,28 @@ def _eval_seed(task):
     return i, seed, raw_res, ema_res
 
 
+@lru_cache(maxsize=1)
+def _block1_draws():
+    # Keep the original Python Random stream and its exact paired seed order.
+    rng = random.Random(17664)
+    draws = np.fromiter((rng.randrange(192) for _ in range(20000 * 192)), dtype=np.uint8,
+                        count=20000 * 192).reshape(20000, 192)
+    draws.flags.writeable = False
+    return draws
+
+
+def _paired_interval(diffs):
+    n = len(diffs)
+    if n == 192:
+        # Integer sums fit in int16. Partition at the original order statistics.
+        sums = np.asarray(diffs, dtype=np.int8)[_block1_draws()].sum(axis=1, dtype=np.int16)
+        sums.partition((500, 19500))
+        return [100.0 * int(sums[i]) / n for i in (500, 19500)]
+    rng = random.Random(17664)
+    boots = sorted(100.0 * sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(20000))
+    return [boots[500], boots[19500]]
+
+
 def paired_stats(wins_a, wins_b):
     n = len(wins_a)
     wa, wb = sum(wins_a), sum(wins_b)
@@ -189,15 +212,13 @@ def paired_stats(wins_a, wins_b):
         if disc == 0
         else min(1.0, 2.0 * sum(math.comb(disc, j) for j in range(min(ao, bo) + 1)) / (2**disc))
     )
-    rng = random.Random(17664)
     diffs = [int(a) - int(b) for a, b in zip(wins_a, wins_b)]
-    boots = sorted(100.0 * sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(20000))
     return dict(
         wins_a=wa,
         wins_b=wb,
         n=n,
         delta_pp=100.0 * (wa - wb) / n,
-        ci95=[boots[500], boots[19500]],
+        ci95=_paired_interval(diffs),
         a_only=ao,
         b_only=bo,
         p_value=pval,
