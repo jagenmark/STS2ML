@@ -41,9 +41,14 @@ def calibrate(folder, monitor):
             train, predictions, domains = [], [], []
             for boot, slices in runner.student_batches(batch, 1024, 512, "cuda"):
                 monitor.check()
-                predictions.append(target_pass(model, boot))
+                if boot is not None:
+                    predictions.append(target_pass(model, boot))
+                    domains.append(boot.public.macro)
+                else:
+                    for sl in slices:
+                        predictions.append(target_pass(model, sl))
+                        domains.append(sl.public.macro)
                 train.extend(slices)
-                domains.append(boot.public.macro)
             terminal = batch.join("terminal")
             cuts, successor = runner.successors(terminal, batch.count)
             labels = targets(

@@ -82,7 +82,7 @@ The [earlier clipping trial](schema13-ppo-strength.md) reduced reversal yet gain
 
 ## Offline reproduction
 
-Use the original Windows workstation, a clean shell without PUBLIC_* overrides, CPython 3.14 with NumPy, psutil and pytest, the checked native encoder, the archived tokens7 DLL and the [main runtime resources](../../../AGENTS.md#active-main-run). No game process is launched. The fixture reader checks the v16916 combat cache, v18583 archive and actor hashes. Local-only inputs also include the original REG-02 critic-65-a folder under artifacts/schema13-pilots/run-trend-v205xx, retained main weights, EMA receipts and training logs through the cutoff. The report pins the exact log prefixes. Use an unused direct child of artifacts on the training volume.
+Use the original Windows workstation, a clean shell without PUBLIC_* overrides, CPython 3.14 with NumPy, psutil and pytest, the checked native encoder, the archived tokens7 DLL and the [main runtime resources](../../windows-workstation.md#run-settings). No game process is launched. The fixture reader checks the v16916 combat cache, v18583 archive and actor hashes. Local-only inputs also include the original REG-02 critic-65-a folder under artifacts/schema13-pilots/run-trend-v205xx, retained main weights, EMA receipts and training logs through the cutoff. The report pins the exact log prefixes. Use an unused direct child of artifacts on the training volume.
 
 ~~~powershell
 py -3.14 -B scripts/reg08_panel.py artifacts/reg08-offline-panel01

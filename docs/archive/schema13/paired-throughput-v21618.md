@@ -1,6 +1,6 @@
 # Matched private trials from the v21618 pause
 
-This is an interim measurement for PERF-01 and PERF-02 on Windows, Ryzen 7 9800X3D, RX 9070 XT, 12 December 2026. All trials were private. The [saved run](../../../AGENTS.md#active-main-run) remained stopped. See the [earlier measurements](shared-panels-v21618.md) for frozen collection, concurrent search and workload definitions. This [evidence file](../../evidence/paired-throughput-v21618.json) contains the launch, CPU and memory records.
+This is an interim measurement for PERF-01 and PERF-02 on Windows, Ryzen 7 9800X3D, RX 9070 XT, 12 December 2026. All trials were private. The [saved run](../../windows-workstation.md#run-settings) remained stopped. See the [earlier measurements](shared-panels-v21618.md) for frozen collection, concurrent search and workload definitions. This [evidence file](../../evidence/paired-throughput-v21618.json) contains the launch, CPU and memory records.
 
 ## A full learner with changing weights
 
@@ -83,4 +83,4 @@ On the same archived data, bit-exact deduplication reduced staged bytes from 4.8
 
 Local inputs and logs are under `artifacts/throughput-v21293` and `artifacts/throughput-v18063`. The first directory contains `lab26b`, `plan26.txt`, `plan27.txt`, `plan27b.txt`, `plan28.txt` and the private GPU summaries. The second contains `p26s.jsonl`, `p26q.jsonl` and `p27t.jsonl`. The versioned evidence records hashes, timing blocks and workload definitions. Original game files, checkpoint data and work directories remain local. The [release gates](../../../AGENTS.md#verification--test-commands) cover native bindings and PIMC. The [packed tests](../../../experiments/silent_online/public_ppo/test_schema13_packed.py) also compare both backward paths.
 
-The [follow-up comparison](learner-overlap-v21618.md) measured the direct reader and PyTorch gradient map with the learner and shared weights together. Compare search CPU cost for additional workloads without mixing measurements from simultaneous training and the manual pause. Neither track met its [closing rule](../../roadmap.md#when-to-close-a-performance-track) in these experiments.
+The [follow-up comparison](learner-overlap-v21618.md) measured the direct reader and PyTorch gradient map with the learner and shared weights together. Compare search CPU cost for additional workloads without mixing measurements from simultaneous training and the manual pause. Neither track met its [closing rule](../roadmap-2026-12-26.md#when-to-close-a-performance-track) in these experiments.

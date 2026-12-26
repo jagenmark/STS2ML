@@ -108,54 +108,58 @@ class PublicForest:
 
     def plan(self, live, history, actions):
         import torch
-        from .packed_batch import Level
+        from .packed_batch import Level, SparseSlice
 
-        # Descend the selected roots and keep every incoming edge. All linked
-        # enemies are already present as live roots of their respective owners.
-        active = np.zeros(len(self.layouts), bool)
-        active[live] = active[history] = active[actions] = True
-        local = np.empty(len(active), np.int64)
-        selected = []
-        for records, parents, children, weights in reversed(self.levels):
-            take = active[parents]
-            edges = children[take]
-            active[edges] = True
-            ids = records[active[records]]
-            local[ids] = np.arange(len(ids))
-            selected.append((ids, parents[take], edges, weights[take]))
-        selected.reverse()
-        records = np.concatenate([r for r, *_ in selected])
-        plans = []
-        target = np.full(len(active), -1, np.int64)
-        target[self.targets] = self.links
-        start = 0
-        for ids, parents, edges, weights in selected:
-            connected = np.flatnonzero(target[ids] >= 0)
-            plans.append(
-                Level(
-                    torch.arange(start, start + len(ids)),
-                    _tensor(local[parents]),
-                    _tensor(weights),
-                    _tensor(connected),
-                    _tensor(local[target[ids[connected]]]),
-                    _tensor(local[edges]),
-                )
+        sparse_bufs, uniq_tags, uniq_priors, dst_b, prior_inv_b, plans_raw, tag_inv_b, live_b, hist_b, act_b = (
+            kernels().forest_plan(
+                tuple(self.levels),
+                self.targets,
+                self.links,
+                self.offsets,
+                self.layouts,
+                self.flags,
+                self.ordinals,
+                self.values,
+                self.tag_ids,
+                self.prior_ids,
+                len(self.tags),
+                len(self.priors),
+                np.ascontiguousarray(live, dtype=np.int64),
+                np.ascontiguousarray(history, dtype=np.int64),
+                np.ascontiguousarray(actions, dtype=np.int64),
             )
-            start += len(ids)
-        local[selected[5][0]] += len(selected[2][0])
-        tag_ids, tag_inverse = np.unique(self.tag_ids[records], return_inverse=True)
-        priors = self.prior_ids[records]
-        dst = np.flatnonzero(priors >= 0)
-        prior_ids, inverse = np.unique(priors[dst], return_inverse=True)
+        )
+        off_b, lay_b, flg_b, ord_b, val_b, rows_b = sparse_bufs
+        sparse = SparseSlice(
+            _tensor(np.frombuffer(off_b, np.int32)),
+            _tensor(np.frombuffer(lay_b, np.uint16)),
+            _tensor(np.frombuffer(flg_b, np.uint8)),
+            _tensor(np.frombuffer(ord_b, np.uint8)),
+            _tensor(np.frombuffer(val_b, np.float32)),
+            _tensor(np.frombuffer(rows_b, np.int32)),
+        )
+        plans = tuple(
+            Level(
+                torch.arange(start, start + count),
+                _tensor(np.frombuffer(par_b, np.int64)),
+                _tensor(np.frombuffer(w_b, np.float32)),
+                _tensor(np.frombuffer(conn_b, np.int64)),
+                _tensor(np.frombuffer(link_b, np.int64)),
+                _tensor(np.frombuffer(edg_b, np.int64)),
+            )
+            for start, count, par_b, w_b, conn_b, link_b, edg_b in plans_raw
+        )
+        tag_ids = np.frombuffer(uniq_tags, np.int64)
+        prior_ids = np.frombuffer(uniq_priors, np.int64)
         return (
-            self.sparse(records),
+            sparse,
             _tensor(self.tags[tag_ids]),
             _tensor(self.priors[prior_ids]),
-            _tensor(dst),
-            _tensor(inverse),
-            tuple(plans),
-            _tensor(tag_inverse),
-            _tensor(local[live]),
-            _tensor(local[history]),
-            _tensor(local[actions]),
+            _tensor(np.frombuffer(dst_b, np.int64)),
+            _tensor(np.frombuffer(prior_inv_b, np.int64)),
+            plans,
+            _tensor(np.frombuffer(tag_inv_b, np.int64)),
+            _tensor(np.frombuffer(live_b, np.int64)),
+            _tensor(np.frombuffer(hist_b, np.int64)),
+            _tensor(np.frombuffer(act_b, np.int64)),
         )

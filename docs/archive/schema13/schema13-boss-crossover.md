@@ -4,7 +4,7 @@
 
 ## Protocol fixed before the new panel
 
-Use the sampled v19903 EMA as A and the sampled v21618 EMA as B. The former predates the decline. The latter is the [paused checkpoint](../../../AGENTS.md#active-main-run). They are selected endpoints. The comparison cannot identify the average effect across training updates, the benefit of EMA, or which change in training produced the policies.
+Use the sampled v19903 EMA as A and the sampled v21618 EMA as B. The former predates the decline. The latter is the [paused checkpoint](../../windows-workstation.md#run-settings). They are selected endpoints. The comparison cannot identify the average effect across training updates, the benefit of EMA, or which change in training produced the policies.
 
 Run all eight combinations on each of **2,048 new TIME1129_EVAL indices 130000–132047**. Use the same frozen fast17 host, native tokens7 DLL, two game lanes, legal actions, original priors, binding Smith rule, no search and unit temperature in both domains. Preserve one policy draw per decision including forced choices. The two policies may start making different choices at different times. Use complete paired games as the statistical units.
 

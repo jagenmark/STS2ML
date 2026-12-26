@@ -1,71 +1,74 @@
-from contextlib import closing
 import sqlite3
 import zlib
 
+from schema11_distill import batches
 import numpy as np
 import pytest
-
-from numeric import pack
-from schema11_distill import batches
 
 
 @pytest.fixture
 def db():
-    with closing(sqlite3.connect(":memory:")) as conn:
-        conn.execute("""CREATE TABLE decisions (
-            id INTEGER PRIMARY KEY, split TEXT, board BLOB, candidates BLOB, offsets BLOB,
-            prior BLOB, mask BLOB, policy BLOB, value REAL, combat INTEGER, macro_value REAL
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.execute("""CREATE TABLE decisions (
+            id INTEGER PRIMARY KEY, split, board, candidates, offsets, prior, mask, policy,
+            value, combat, macro_value
         )""")
-        for key, width, active in [(31, 1, True), (7, 3, False), (4, 4, True), (2, 2, True)]:
-            data, offsets = pack([bytes([key, i]) for i in range(width)])
-            prior = np.arange(width, dtype="<f4")
-            conn.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?,?,?,?,?,?)", (
-                key, "train" if key == 4 else "validation", zlib.compress(bytes([key])),
-                zlib.compress(data), offsets.astype("<i8").tobytes(), prior.tobytes(),
-                (prior < 2).tobytes(), (prior == 0).astype("<f4").tobytes(),
-                key / 2, active, -key if active else None,
+        for i in range(1, 8):
+            connection.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?,?,?,?,?,?)", (
+                i, "train", zlib.compress(bytes([i])), zlib.compress(b"x" * i),
+                np.arange(i + 1, dtype="<i8"), np.arange(i, dtype="<f4"),
+                bytes(j % 2 for j in range(i)), np.full(i, 1 / i, dtype="<f4"),
+                i, i % 2, i / 2 if i % 2 else None,
             ))
-        yield conn
+        yield connection
+    finally:
+        connection.close()
 
 
-def test_ordered_batches_stream_one_select_and_pad_per_batch(db):
-    queries = []
-    db.set_trace_callback(queries.append)
-    first, last = batches(db, "validation", 2)
-    assert len(queries) == 1
-    for batch, keys, widths, labels, masks, combat, macro in [
-        (first, [2, 7], [2, 3], [[1, 0, 0], [1, 0, 0]], [[1, 1, 0], [1, 1, 0]], [1, 0], [-2, 0]),
-        (last, [31], [1], [[1]], [[1]], [1], [-31]),
-    ]:
-        rows, *arrays = batch
-        for (board, docs, prior), key, width in zip(rows, keys, widths, strict=True):
-            assert board == bytes([key])
-            assert docs == [bytes([key, i]) for i in range(width)]
-            np.testing.assert_array_equal(prior, np.arange(width, dtype="<f4"), strict=True)
-        expected = [labels, masks, [key / 2 for key in keys], combat, macro]
-        for actual, values, dtype in zip(arrays, expected, [np.float32, bool, np.float32, bool, np.float32], strict=True):
-            np.testing.assert_array_equal(actual, np.asarray(values, dtype), strict=True)
+@pytest.mark.parametrize("size", [1, 3, 2**40])
+def test_shuffled_batches_match_padded_rows(db, size):
+    ids = np.arange(1, 8)
+    np.random.default_rng(42).shuffle(ids)
+    chunks = [sorted(ids[start:start + size]) for start in range(0, len(ids), size)]
+    for chunk, batch in zip(chunks, batches(db, "train", size, np.random.default_rng(42)), strict=True):
+        rows, labels, masks, values, combat, macro = batch
+        width = max(chunk)
+        for i, (board, docs, prior) in zip(chunk, rows, strict=True):
+            assert board == bytes([i]) and docs == [b"x"] * i
+            np.testing.assert_array_equal(prior, np.arange(i, dtype="<f4"), strict=True)
+        expected = [np.pad(np.full(i, 1 / i, dtype="<f4"), (0, width - i)) for i in chunk]
+        legal = [np.pad(np.arange(i) % 2 == 1, (0, width - i)) for i in chunk]
+        np.testing.assert_array_equal(labels, np.asarray(expected), strict=True)
+        np.testing.assert_array_equal(masks, np.asarray(legal), strict=True)
+        np.testing.assert_array_equal(values, np.asarray(chunk, np.float32), strict=True)
+        np.testing.assert_array_equal(combat, np.asarray(chunk) % 2 == 1, strict=True)
+        secondary = [i / 2 if i % 2 else 0 for i in chunk]
+        np.testing.assert_array_equal(macro, np.asarray(secondary, np.float32), strict=True)
 
 
-def test_shuffle_sorts_only_within_each_batch(db):
-    result = batches(db, "validation", 2, np.random.default_rng(0))
-    assert [[board[0] for board, _, _ in rows] for rows, *_ in result] == [[2, 31], [7]]
+def test_short_targets_are_padded_independently(db):
+    db.execute("UPDATE decisions SET policy=?, mask=? WHERE id=2", (np.array([.5], "<f4"), b""))
+    _, labels, masks, *_ = next(batches(db, "train", 2))
+    np.testing.assert_array_equal(labels[1], [.5, 0])
+    np.testing.assert_array_equal(masks[1], [False, False])
 
 
-def test_empty_split_and_invalid_size(db):
-    assert list(batches(db, "missing", 2)) == []
-    for size in (0, -1):
-        with pytest.raises(ValueError):
-            next(batches(db, "validation", size))
+@pytest.mark.parametrize("width,policy,mask", [
+    (1, bytes(8), b"x"), (1, bytes(4), b"xx"), (1, bytes(3), b"x"),
+    (0, bytes(4), b""), (0, b"", b"x"),
+])
+def test_invalid_targets(db, width, policy, mask):
+    db.execute("UPDATE decisions SET prior=?, policy=?, mask=? WHERE id=1", (bytes(4 * width), policy, mask))
+    with pytest.raises(ValueError):
+        next(batches(db, "train", 1))
 
 
-def test_ordered_cursor_released_on_close_and_decode_error(db):
-    stream = batches(db, "validation", 1)
-    next(stream)
-    stream.close()
-    db.execute("UPDATE decisions SET board = X'00' WHERE id = 7")
-    stream = batches(db, "validation", 1)
-    next(stream)
-    with pytest.raises(zlib.error):
-        next(stream)
-    db.execute("DROP TABLE decisions")  # An unfinished SELECT would keep the table locked.
+def test_empty_split_and_unavailable_database(db):
+    assert list(batches(db, "validation", 3)) == []
+    db.execute("DROP TABLE decisions")
+    with pytest.raises(sqlite3.OperationalError):
+        next(batches(db, "train", 3))
+    db.close()
+    with pytest.raises(sqlite3.ProgrammingError):
+        next(batches(db, "train", 3))

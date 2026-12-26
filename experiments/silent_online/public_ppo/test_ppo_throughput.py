@@ -1,6 +1,6 @@
 import pytest
 
-from ppo_throughput import summarize
+from ppo_throughput import progress, summarize
 
 
 def segment(version, start):
@@ -46,6 +46,34 @@ def test_actor_progress_belongs_to_second_endpoint_and_excludes_replays():
     assert result["wall_progress"]["fresh_terminals"] == 2
     assert summarize([a], episodes=receipts)["windows"][0]["fresh_other"] == 1
     assert summarize([a], episodes=[])["windows"][0]["fresh_steps_per_floor"] is None
+
+
+def test_one_pass_over_unordered_receipts_across_restarts():
+    a, b = segment(10, 0), segment(14, 90)
+    receipts = [
+        dict(version=17, status="step_limit"),
+        dict(version=14, status="terminal", floor=5, steps=50),
+        dict(version=12, status="terminal", floor=2, steps=10),
+        dict(version=16, status="terminal", replayed=True),
+        dict(version=15, status="host_error"),
+        dict(version=9), dict(version=18),
+        dict(version=16, status="terminal", floor=0, steps=7),
+        dict(version=12, status="terminal", floor=1, steps=8),
+        dict(version=13, status="host_error"),
+    ]
+    report = summarize([a, b], episodes=iter(receipts))
+    first, second = report["windows"]
+    assert (first["fresh_terminals"], first["fresh_step_limits"], first["fresh_other"]) == (2, 0, 1)
+    assert first["fresh_steps_per_floor"] == 6
+    assert (second["fresh_terminals"], second["fresh_step_limits"], second["fresh_other"]) == (1, 1, 0)
+    assert second["fresh_steps_per_floor"] is None
+    # Both leading updates of the restart count only towards wall progress.
+    assert report["wall_progress"] == dict(
+        fresh_terminals=4, fresh_step_limits=1, fresh_other=2,
+        fresh_terminals_per_hour=4 * 3600 / 150, fresh_terminal_floors_per_hour=8 * 3600 / 150,
+        fresh_steps_per_floor=75 / 8,
+    )
+    assert progress(a + b, 150, receipts) == report["wall_progress"]
 
 
 def test_rejects_missing_versions_reset_clocks_and_nonoverlap():

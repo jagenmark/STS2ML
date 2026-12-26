@@ -22,7 +22,11 @@ sts2rl = "sts2rl.cli:main"
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = [
+    "tests",
+    "experiments/silent_online/public_ppo/schema15/tests/test_contract.py",
+    "experiments/silent_online/public_ppo/test_rollout_shard.py",
+]
 pythonpath = ["src", "."]
 
 [tool.ruff]

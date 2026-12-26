@@ -86,7 +86,7 @@ A boss-heavy selection rule is a hypothesis worth checking against random select
 
 ## When to resume
 
-The initial pause preceded the second paired test. The later [two approved checks](pimc-teacher-fast18b.md) are complete. The broader pilot remains paused. There have been useful gains since the earlier sequence of small results. The [normal stop criteria](../../roadmap.md#when-to-close-a-performance-track) have not been met.
+The initial pause preceded the second paired test. The later [two approved checks](pimc-teacher-fast18b.md) are complete. The broader pilot remains paused. There have been useful gains since the earlier sequence of small results. The [normal stop criteria](../roadmap-2026-12-26.md#when-to-close-a-performance-track) have not been met.
 
 Keep T. Reopen snapshot work only for a changed workload with enough restore cost to make a repeatable 5% gain plausible. The completed follow-up used the protocol from `artifacts/throughput-v21293/plan35.txt`. The original plan called for testing `codec35.py` against the original T control on all 280 questions twice in opposite orders, one active lane, paused training and adequate memory. The [follow-up](pimc-teacher-fast18b.md#private-iterator-decision) checked every digest against `teach33a.jsonl` and used `teacherstats33.py` for the whole panel, additional questions and long prefixes. The [record](../../evidence/pimc-closeout-v21618.json) has build hashes and pilot counts. Reject any invalid restore or changed job, score or decision. Require a reproducible 5% improvement in complete steps per CPU-second to pursue the extra state machinery. Validate on fresh cases before deployment.
 

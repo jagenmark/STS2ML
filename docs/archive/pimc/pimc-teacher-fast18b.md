@@ -1,6 +1,6 @@
 # A separate fast18b teacher and the private restore test
 
-**PERF-02 · 12 December 2026.** Both requested checks are complete. Use the separate teacher for offline batches. Keep codec35 private and retain T. Keep existing services, the default search host and [main training](../../../AGENTS.md#active-main-run) unchanged. The earlier [teacher panel](../schema13/search-reuse-v21618.md#current-teacher-on-earlier-questions) measured a 14.93% increase in steps per CPU-second relative to fast16 on 96 archived questions. This timing excludes concurrent training and does not measure playing strength.
+**PERF-02 · 12 December 2026.** Both requested checks are complete. Use the separate teacher for offline batches. Keep codec35 private and retain T. Keep existing services, the default search host and [main training](../../windows-workstation.md#run-settings) unchanged. The earlier [teacher panel](../schema13/search-reuse-v21618.md#current-teacher-on-earlier-questions) measured a 14.93% increase in steps per CPU-second relative to fast16 on 96 archived questions. This timing excludes concurrent training and does not measure playing strength.
 
 ## Decision rules
 
@@ -48,7 +48,7 @@ V recorded 774 successful restores (387 and 387 by pass), 498 fallbacks, 0 disab
 
 The gain is concentrated in long prefixes. They consumed 17.52 of 51.88 CPU seconds for T and 15.73 for V. If their relative saving held and other requests cost the same in both variants, their share of baseline CPU would have to rise from 33.8% to about 47% to reach a 5% overall throughput gain. This is a workload estimate. The observed interval includes 5%, but the overall estimate and first pass missed the threshold.
 
-Local inputs are in `artifacts/throughput-v21293`. The private runner, `teach35e.jsonl` and per-panel summaries are in `artifacts/perf02-evening-21618`. The runner preserves the original schedule and scoring, isolates new output, checks the frozen manifests and enforces the higher disk floor. The [original analysis](pimc-closeout-v21618.md#restoring-long-teacher-prefixes) and its 1.03% result describe the earlier build. No new concurrent timing or strength experiment ran. The two requested decisions are complete. Broader PERF-02 work is paused before its [ordinary exit criteria](../../roadmap.md#when-to-close-a-performance-track). Reopen only for a concrete CPU constraint or a decision about timely corrections per lost PPO hour.
+Local inputs are in `artifacts/throughput-v21293`. The private runner, `teach35e.jsonl` and per-panel summaries are in `artifacts/perf02-evening-21618`. The runner preserves the original schedule and scoring, isolates new output, checks the frozen manifests and enforces the higher disk floor. The [original analysis](pimc-closeout-v21618.md#restoring-long-teacher-prefixes) and its 1.03% result describe the earlier build. No new concurrent timing or strength experiment ran. The two requested decisions are complete. Broader PERF-02 work is paused before its [ordinary exit criteria](../roadmap-2026-12-26.md#when-to-close-a-performance-track). Reopen only for a concrete CPU constraint or a decision about timely corrections per lost PPO hour.
 
 ## Using the separate teacher
 
