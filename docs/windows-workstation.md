@@ -145,6 +145,17 @@ if ($latest) {
 
 If the writer is between records, retry after the next flush. Compare values with the run record. For throughput within one warmed-up segment, sum `unique` **after** a reference row and divide by the elapsed `learner_end` time since that row. This counts trained decisions once across PPO epochs.
 
+For repeated observations in a warm Node REPL, the optional [log helpers](../scripts/agent_logs.mjs) read fresh data on every call. Run from the repository root. Set `metrics` and `episodes` to the exact paths for the verified segment. Choose a window wholly after warm-up.
+
+```js
+const { pathToFileURL } = await import('node:url')
+const logs = await import(pathToFileURL('scripts/agent_logs.mjs').href)
+nodeRepl.write(logs.recentRate(metrics, 32))
+nodeRepl.write(logs.lineProgress(episodes))
+```
+
+`recentRate` reads backward for 32 updates plus a reference in this example. It requires consecutive versions, increasing learner times and a final newline. Retry after a flush on a partial write. `lineProgress` scans the file with a 1 MiB buffer and reports physical LF delimiters (including blank lines) and a partial suffix. Use it only when a count is needed. It cannot validate records, distinguish game types or establish liveness. Keep the supervisor, process and checkpoint checks above.
+
 | Local file | What to check |
 | --- | --- |
 | `segments.jsonl` | Supervisor arguments, actor library, segment IDs, stop reasons and published generations |
