@@ -63,6 +63,16 @@ def test_paired_matches_exact_binomial_tail(gained, lost):
         gained=gained, lost=lost, floor_delta=0, exact_two_sided_p=min(1., 2 * tail / (1 << n)))
 
 
+def test_paired_numpy_wins_avoid_fixed_width_coefficient_overflow():
+    import numpy as np
+
+    before = [receipt(i, np.bool_(28 <= i < 62)) for i in range(63)]
+    after = [receipt(i, np.bool_(i < 28)) for i in range(63)]
+    expected = 2 * sum(math.comb(62, i) for i in range(29)) / (1 << 62)
+    assert paired(before, after) == dict(
+        gained=28, lost=34, floor_delta=0, exact_two_sided_p=expected)
+
+
 def test_paired_rejects_empty_or_duplicate_panels():
     rows = [receipt(0), receipt(1)]
     duplicate = [*rows, rows[0]]
