@@ -24,6 +24,7 @@ from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 import re
+from types import MappingProxyType
 
 
 VERSION = 1
@@ -39,6 +40,7 @@ _VISITS = ("normal_encounters_visited", "elite_encounters_visited",
 _CAPACITY = 64
 SLOTS = 3 * len(_FIELDS) * _CAPACITY
 _PATHS = tuple(f"acts[{i}].rooms.{key}" for i in range(3) for key in _FIELDS)
+_VOCAB_CACHE = None
 
 
 def _identity(lane, trajectory):
@@ -49,13 +51,24 @@ def _identity(lane, trajectory):
 
 def _vocabulary(vocab):
     """Use a separate frozen, sorted list of content names. Reserve 0 for padding."""
+    global _VOCAB_CACHE
+    # Keep one strong reference and read the key and result from the same snapshot.
+    cached = _VOCAB_CACHE
+    if cached is not None and vocab is cached[0]:
+        return cached[1]
     if not isinstance(vocab, (list, tuple)):
         raise ValueError("Expected a sequence of private names in ID order")
     names = tuple(vocab)
     if (any(not isinstance(s, str) or not re.fullmatch(r"(EVENT|ENCOUNTER)\.[A-Z0-9_]+", s)
             for s in names) or names != tuple(sorted(set(names)))):
         raise ValueError("Expected sorted unique private content names")
-    return {name: i for i, name in enumerate(names, 1)}, sha256("\n".join(names).encode()).hexdigest()
+    lookup = {name: i for i, name in enumerate(names, 1)}
+    digest = sha256("\n".join(names).encode()).hexdigest()
+    if type(vocab) is tuple and all(type(name) is str for name in names):
+        result = MappingProxyType(lookup), digest
+        _VOCAB_CACHE = vocab, result
+        return result
+    return lookup, digest
 
 
 def build_private_vocab(runtime, *, combat_v2=False):
