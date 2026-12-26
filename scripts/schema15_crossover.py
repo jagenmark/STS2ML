@@ -4,6 +4,7 @@ from collections import Counter, deque
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import schema15_eval_milestone as ev
+from schema15.native_actor import Staged
 from schema15.overlap_collect import project_student, student_event
 from schema14_practice import combat
 
@@ -28,13 +29,17 @@ def encounter_identity(state):
 
 
 class Router:
-    def __init__(self, macro, combat):
+    def __init__(self, macro, combat, *, session=None):
         self.actors = (combat, macro)
         self.counts = Counter()
+        self.session = session
 
     def predict(self, decisions):
         d, = decisions
         self.counts["macro" if d.macro else "combat"] += 1
+        if self.session is not None:
+            # StudentGame.start replaces the projection cache after Router construction.
+            decisions = [Staged.accelerated(d, self.session.cache)]
         return self.actors[int(d.macro)].predict(decisions)
 
 

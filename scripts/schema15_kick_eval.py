@@ -57,7 +57,9 @@ def play(job):
         if (ARM / "STOP").exists():
             raise InterruptedError("KICK-01 paused")
         trace = cross.Trace(session)
-        actor = cross.Router(actors[name], actors[name])
+        actor = cross.Router(
+            actors[name], actors[name], session=session if type(session) is StudentGame else None
+        )
         try:
             row = run_game(trace, actor, seed, i)
         except TimeoutError:
