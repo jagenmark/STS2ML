@@ -157,8 +157,18 @@ def choose_micro_action(state, logits):
     would incorrectly favor a unique end_turn over several equally good attacks.
     """
     actions = legal_actions(state)
-    indices = {a.id: i for i, a in enumerate(actions)}
     groups = equivalent_groups(state, actions)
+    # Groups partition actions in first-seen order. With only singletons,
+    # Python max on the unpadded scores keeps the same tie and NaN behavior.
+    if (len(groups) == len(actions) and type(logits) is torch.Tensor
+            and logits.device.type == "cpu" and logits.dtype in (torch.float32, torch.float64)
+            and logits.layout == torch.strided and not logits.is_nested
+            and logits.ndim == 1 and len(logits) >= len(actions)
+            and not any(getattr(logits, "names", ()))):
+        scores = logits[:len(actions)].tolist()
+        return actions[max(range(len(actions)), key=scores.__getitem__)]
+
+    indices = {a.id: i for i, a in enumerate(actions)}
     best = max(groups, key=lambda group: float(torch.logsumexp(
         logits[[indices[a.id] for a in group]], dim=0)))
     return max(best, key=lambda a: float(logits[indices[a.id]]))
