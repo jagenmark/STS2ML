@@ -860,9 +860,26 @@ def worker(conn, cancel, folder, group, shape, streams, frozen=None, *, fresh_on
                                 obs.append(rows[-1].cut_successor)
                             width = max(len(o.future_ids) for o in obs)
                             private = np.zeros((2, len(obs), width), np.int16)
-                            for j, o in enumerate(obs):
-                                private[0, j, : len(o.future_ids)] = o.future_ids
-                                private[1, j, : len(o.future_slots)] = o.future_slots
+                            size = len(obs)
+                            j = 0
+                            while j < size:
+                                ids, slots = obs[j].future_ids, obs[j].future_slots
+                                private[0, j, : len(ids)] = ids
+                                private[1, j, : len(slots)] = slots
+                                # Convert once per shared tuple pair, then broadcast the padded row.
+                                j += 1
+                                if j == size or obs[j].future_ids is not ids:
+                                    continue
+                                if type(ids) is tuple and type(slots) is tuple:
+                                    start = j
+                                    while (
+                                        j < size
+                                        and obs[j].future_ids is ids
+                                        and obs[j].future_slots is slots
+                                    ):
+                                        j += 1
+                                    if j > start:
+                                        private[:, start:j] = private[:, start - 1 : start]
                             result.update(private=private, cut=c.cut)
                             if c.teacher is not None:
                                 result["teacher"] = c.teacher.finish(count)
