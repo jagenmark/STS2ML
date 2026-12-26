@@ -11,7 +11,76 @@ import pytest
 
 import schema15_full_eval as full
 from schema15.native_actor import Prepared, Staged
-from schema15.tests.fixtures import commands, fight
+from schema15.tests.fixtures import commands, fight, macro_states
+
+
+def test_full_combat_trace_matches_legacy_export(tmp_path):
+    state = fight()
+    state["context"].update(act=2, floor=2, room_type="Boss")
+    player = state["player"]
+    player.update(gold=24, deck_size=4)
+    player["deck"].append(dict(id="CARD.INJURY", type="Curse", upgrades=0))
+    actions = commands(state)
+    d = full.panel.cross.project_student(
+        state, actions, calculate=True, cache=full.FastRows(json.dumps)
+    )
+    combat = SimpleNamespace(state=state, actions=d.bindings)
+    route = macro_states()[2]
+    route.update(
+        player=dict(player, deck=[], deck_size=0),
+        context=dict(state["context"], act_name="Test"),
+        map_boss=route["map_rows"].pop()[0],
+    )
+    start = SimpleNamespace(state=route, actions=commands(route))
+    terminal = dict(
+        state, decision="game_over", victory=False, player=dict(player, hp=0, deck=[], deck_size=0)
+    )
+    lane = SimpleNamespace(
+        frame=SimpleNamespace(state=terminal, step_limit=False),
+        terminal_report=lambda: dict(status="terminal", win=False),
+    )
+
+    def export(trace):
+        trace.step(start, 0, state, full.np.zeros(len(start.actions)), 0.25)
+        end = next(i for i, a in enumerate(d.bindings) if a.kind == "end_turn")
+        for after in (state, terminal):
+            trace.step(combat, end, after, full.np.zeros(len(d.bindings)), None)
+        receipt, episode = trace.finish(lane)
+        assert receipt["reached_a2_boss"] and episode.encounters[0]["end_turns"] == 2
+        assert ("CARD.INJURY", 0) in episode.removable_curses
+        full.legacy.publish_routes(tmp_path, [(receipt, episode)])
+        payload = (tmp_path / "routes/test.json").read_bytes()
+        assert json.loads(payload)["acts"]["2"]["visits"][-1]["fights"]
+        return receipt, full.telemetry(episode, []), payload, episode.cards
+
+    assert export(full.Trace("test")) == export(
+        full.Trace("test", episode_factory=full._FullEpisode)
+    )
+
+
+@pytest.mark.parametrize(
+    "bad", [None, {"id": 7}, {"id": "CARD.X", "upgrades": None}, {"id": "CARD.X", "upgrades": "invalid"}]
+)
+def test_combat_inventory_preserves_errors(bad):
+    state = fight()
+    state["play_pile"] = [dict(id="CARD.X"), bad]
+    with pytest.raises((AttributeError, TypeError, ValueError)) as expected:
+        full.legacy.EpisodeTrace().observe_card_state(state, state)
+    with pytest.raises(type(expected.value)) as actual:
+        full._FullEpisode().observe_card_state(state, state)
+    assert actual.value.args == expected.value.args
+
+
+def test_combat_inventory_preserves_later_shop_validation():
+    state = fight()
+    state["player"]["deck"] = [dict(id="CARD.X", upgrades=0, enchantment="A")]
+    state["discard_pile"] = [dict(id="CARD.X", upgrades=0)]
+    for episode in (full.legacy.EpisodeTrace(), full._FullEpisode()):
+        episode.observe_card_state(state, state)
+        # A better pile entry suppresses the shop payload read at this level only.
+        episode.observe_cards([dict(id="CARD.X", upgrades=0)], "shop")
+        with pytest.raises(KeyError, match="card_cost"):
+            episode.observe_cards([dict(id="CARD.X", upgrades=1)], "shop")
 
 
 def test_native_prediction_uses_episode_cache_and_preserves_inputs():
