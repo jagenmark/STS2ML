@@ -6,7 +6,12 @@ measures macro values and the effect of adding each offered card to that deck.
 
 # Set native thread limits and process priority before importing NumPy or Torch.
 # ruff: noqa: E402
-import argparse
+from schema15_eval_cli import parse_full_args
+
+if __name__ == "__main__":
+    args = parse_full_args(__doc__)
+
+
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import ExitStack
@@ -412,11 +417,4 @@ def publish(folder, identity, seeds, workers, idle, ck, meta):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", type=int, required=True)
-    parser.add_argument("--weight-key", choices=KEYS, default="ema5m")
-    parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--limit", type=int, default=192)
-    parser.add_argument("--idle", action="store_true")
-    parser.add_argument("--output", type=Path, help="Override the ema-eval parent directory")
-    print(evaluate(**vars(parser.parse_args())))
+    print(evaluate(**vars(args)))

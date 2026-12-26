@@ -7,13 +7,30 @@ Evaluates on S15_BLOCK1 (192 paired seeds) with full strategic telemetry:
 """
 
 import argparse
+from pathlib import Path
+
+
+def _parse_args():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--label", type=str, required=True)
+    ap.add_argument("--workers", type=int, default=6)
+    return ap.parse_args()
+
+
+if __name__ == "__main__":
+    args = _parse_args()
+
+
+# Import the evaluation stack only after CLI validation, or directly in workers.
+# ruff: noqa: E402
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from functools import lru_cache
 import hashlib
 import json
 import math
-from pathlib import Path
 import random
 import statistics
 import sys
@@ -302,13 +319,10 @@ def summarize(items):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", type=Path, required=True)
-    ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--label", type=str, required=True)
-    ap.add_argument("--workers", type=int, default=6)
-    args = ap.parse_args()
+    _evaluate(_parse_args())
 
+
+def _evaluate(args):
     torch.set_num_threads(1)
     guard()
     phase3 = (REPO / "artifacts" / "s15-phase3").resolve()
@@ -374,4 +388,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    _evaluate(args)
