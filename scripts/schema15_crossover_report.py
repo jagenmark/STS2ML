@@ -97,18 +97,45 @@ def describe(arm, rows, encounters):
                 combat=sum(r["routed"].get("combat",0) for r in rows))
 
 
+def _pack_wins(w):
+    if len(ARMS) > 8 or type(w) is not dict:
+        return None
+    lanes = np.zeros((192, 8), dtype=np.uint8)
+    for i, arm in enumerate(ARMS):
+        x = w[arm]
+        if type(x) is not np.ndarray or x.shape != (192,) or x.dtype != np.int8:
+            return None
+        if x.min() < 0 or x.max() > 1:
+            return None
+        lanes[:, i] = x
+    return lanes.view(np.uint64).ravel()
+
+
+def _bootstrap_totals(w, indices):
+    # Each byte sums to at most 192, so no carry can reach another arm.
+    # Use the same native byte order for packing and unpacking.
+    packed = _pack_wins(w) if indices.shape[1] == 192 else None
+    totals = {arm: np.empty(len(indices), dtype=np.int16) for arm in ARMS}
+    for start in range(0, len(indices), 1000):
+        chunk = slice(start, start + 1000)
+        idx = indices[chunk]
+        if packed is None:
+            for arm in ARMS:
+                totals[arm][chunk] = w[arm][idx].sum(axis=1, dtype=np.int16)
+        else:
+            sums = packed[idx].sum(axis=1).view(np.uint8).reshape(-1, 8)
+            for i, arm in enumerate(ARMS):
+                totals[arm][chunk] = sums[:, i]
+    return totals
+
+
 def contrasts(w):
     # All contrasts are linear. Resample each arm once on the same paired
     # indices and combine integer totals before dividing by the panel size.
     # Keep one RNG call. Splitting int16 draws can discard buffered bits.
     indices = np.random.default_rng(15192).integers(0, 192, (50000, 192), dtype=np.int16)
-    totals = {arm: np.empty(50000, dtype=np.int16) for arm in ARMS}
-    for start in range(0, 50000, 1000):
-        idx = indices[start:start+1000]
-        for arm in ARMS:
-            totals[arm][start:start+1000] = w[arm][idx].sum(axis=1, dtype=np.int16)
-
-    del indices, idx
+    totals = _bootstrap_totals(w, indices)
+    del indices
 
     def estimate(x, draws):
         lo, hi = np.percentile(draws / 192 * 100, [2.5, 97.5])
