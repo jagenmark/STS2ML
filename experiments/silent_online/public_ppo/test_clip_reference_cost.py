@@ -50,6 +50,42 @@ def test_compare_version_positions_jointly(blocks):
     assert cost.compare(blocks)["positions"] == list(range(16))
 
 
+@pytest.mark.parametrize("samples,dtype,repetitions,omit_caps", [
+    (1, "float64", ("1",), False),
+    (512, "float32", ("2",), True),
+    (513, "float64", ("1", "2"), True),
+])
+def test_bootstrap_matches_single_draw_matrix(blocks, monkeypatch, samples, dtype, repetitions, omit_caps):
+    import numpy as np
+
+    monkeypatch.setattr(cost, "SAMPLES", samples)
+    keys = ("duration", "actor", "learner", "combat", "prepass", "update", "epochs")
+    data = np.random.default_rng(42).uniform(.1, 10., (2, 2, 16, len(keys))).astype(dtype)
+    for arm, kind in enumerate("AB"):
+        for rep, n in enumerate("12"):
+            for row, values in zip(blocks[kind + n]["intervals"], data[arm, rep], strict=True):
+                row.update(zip(keys, values, strict=True))
+    blocks["B2"]["intervals"][3]["cap"] = 1
+    result = cost.compare(blocks, repetitions, omit_caps=omit_caps)
+
+    positions = [i for i in range(16) if not omit_caps or i != 3]
+    assert result["positions"] == positions
+    paired = data[:, [int(n) - 1 for n in repetitions]][:, :, positions].mean(axis=1)
+    draws = np.random.default_rng(cost.SEED).integers(len(positions), size=(samples, len(positions)))
+    a, b = paired[:, draws].mean(axis=2)
+    expected = dict(
+        decisions_pct=100 * (a[:, 0] / b[:, 0] - 1),
+        combat_pct=100 * (b[:, 3] * a[:, 0] / (a[:, 3] * b[:, 0]) - 1),
+        actor_pct=100 * (b[:, 1] / a[:, 1] - 1),
+        learner_pct=100 * (b[:, 2] / a[:, 2] - 1),
+    )
+    for i in (0, 2, 4, 5, 6):
+        expected[keys[i] + "_s"] = b[:, i] - a[:, i]
+    assert {k: v["bootstrap95"] for k, v in result["changes"].items()} == {
+        k: np.quantile(v, [.025, .975]).tolist() for k, v in expected.items()
+    }
+
+
 def test_background_screen_and_clock(blocks):
     assert cost.low_background(blocks, "1")
     for field, value in (("coverage", .9), ("background_cores", 1.8)):
