@@ -3,6 +3,7 @@
 from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import Mock
+import weakref
 
 import numpy as np
 import pytest
@@ -12,8 +13,8 @@ from .. import overlap_collect as oc
 
 
 @pytest.fixture
-def pack(monkeypatch):
-    # Exercise one worker reply without opening a game, model or shared memory.
+def worker_lane(monkeypatch):
+    # Exercise worker replies without opening a game, model or shared memory.
     monkeypatch.delenv("S15_PROFILE_GROUPS", raising=False)
     monkeypatch.setattr(oc.gc, "set_threshold", lambda *args: None)
     lane = Mock(buffer=None, teacher=None)
@@ -22,6 +23,12 @@ def pack(monkeypatch):
     monkeypatch.setattr(oc, "behavior_for", lambda *a: nullcontext(SimpleNamespace(actor=None)))
     monkeypatch.setattr(oc, "Scorer", lambda *a: None)
     monkeypatch.setattr(oc, "summarize", lambda *a: {})
+    return lane
+
+
+@pytest.fixture
+def pack(monkeypatch, worker_lane):
+    lane = worker_lane
 
     def run(obs, cut=False):
         rows = [Decision(o, 0, 0, 0.0, 0.0) for o in obs]
@@ -43,6 +50,39 @@ def pack(monkeypatch):
 
 def observations(pairs):
     return [Observation(0, 0, i, {}, {}, ids, slots) for i, (ids, slots) in enumerate(pairs)]
+
+
+def test_private_pack_releases_inputs_between_jobs(monkeypatch, worker_lane):
+    refs = []
+
+    def pipeline(*args):
+        worker_lane.position = 2
+        worker_lane.cut = 0
+        pair = (1, 2), (3,)
+        if refs:
+            # Arrays also let us track the last pair of local variables by weak reference.
+            pair = np.array(pair[0]), np.array(pair[1])
+            refs.extend(weakref.ref(values) for values in pair)
+        obs = observations([pair] * 3)
+        refs.extend(weakref.ref(o) for o in obs)
+        yield 0, [
+            Decision(obs[0], 0, 0, 0.0, 0.0),
+            Decision(obs[1], 0, 0, 0.0, 0.0, cut_successor=obs[2]),
+        ], None
+
+    def requests():
+        for generation in range(2):
+            yield (0, generation, None, [], 2, None)
+            yield set()
+            # The worker is still alive and waiting for the next collection job.
+            assert len(refs) == (3, 8)[generation]
+            assert all(ref() is None for ref in refs)
+        yield None
+
+    monkeypatch.setattr(oc, "pipeline", pipeline)
+    conn = Mock()
+    conn.recv.side_effect = requests()
+    oc.worker(conn, Mock(is_set=lambda: False), None, 0, True, None)
 
 
 def reference(obs):

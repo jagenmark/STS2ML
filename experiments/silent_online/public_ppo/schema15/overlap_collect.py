@@ -889,6 +889,8 @@ def worker(conn, cancel, folder, group, shape, streams, frozen=None, *, fresh_on
                                     # Broadcast each plane separately to avoid NumPy's overlap copy.
                                     private[0, start:j] = private[0, start - 1]
                                     private[1, start:j] = private[1, start - 1]
+                            # The worker frame survives the wait for the next generation.
+                            del obs, ids, slots
                             result.update(private=private, cut=c.cut)
                             if c.teacher is not None:
                                 result["teacher"] = c.teacher.finish(count)
