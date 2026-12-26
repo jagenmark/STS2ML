@@ -107,16 +107,23 @@ def metrics(prob, hp, rows):
 def paired_intervals(rows, baseline, prediction):
     """Cluster by seed, since one surviving run can contribute many fights."""
     seeds = sorted({r["seed"] for r in rows})
+    positions = {s: i for i, s in enumerate(seeds)}
     totals = np.zeros((len(seeds), 4))
     for i, row in enumerate(rows):
         dead = int(row["dead"])
         pd, ph = (float(a[i]) for a in prediction)
         bd, bh = (float(a[i]) for a in baseline)
         hp_delta = abs(ph - row["hp_out"]) - abs(bh - row["hp_out"])
-        totals[seeds.index(row["seed"])] += (
+        totals[positions[row["seed"]]] += (
             (pd - dead)**2 - (bd - dead)**2, 1, hp_delta * (1 - dead), 1 - dead)
     rng = np.random.default_rng(216)
-    sums = totals[rng.integers(len(seeds), size=(2000, len(seeds)))].sum(axis=1)
+    sums = np.empty((2000, 4))
+    # Batch whole resamples to bound the gather without changing draw or reduction order.
+    chunk = max(1, 65_536 // len(seeds)) if seeds else len(sums)
+    for start in range(0, len(sums), chunk):
+        out = sums[start:start + chunk]
+        out[:] = totals[rng.integers(len(seeds), size=(len(out), len(seeds)))].sum(axis=1)
+
     def interval(column):
         valid = sums[:, column + 1] > 0
         if valid.any():
