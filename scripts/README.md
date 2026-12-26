@@ -1,18 +1,16 @@
-# Scripts directory
+# Scripts
 
-Active operational, diagnostic, and human-data scripts for **Schema 14**. Historical scripts are archived under `scripts/archive/` and `scripts/legacy/`.
+## Schema 15
 
-> **Maintenance rule:** Keep `scripts/` root focused on active tools. Move completed one-off experiment scripts and their tests to `scripts/archive/` at closeout.
+- [Live supervisor](schema15_live_supervisor.py) coordinates segments, retries and milestones. Follow the [workstation guide](../docs/windows-workstation.md) before operating it.
+- [Scratch panels](schema15_scratch_eval.py) evaluate the three weight types. [Full evaluation](schema15_full_eval.py) exports map and card traces. [Legacy milestones](schema15_eval_milestone.py) use the earlier protocol.
+- [Kickstart watcher](schema15_kick_watch.py), [evaluation](schema15_kick_eval.py) and [report](schema15_kick_report.py) belong to separate comparisons.
+- [Crossover](schema15_crossover.py) and [report](schema15_crossover_report.py) diagnose combat and macro choices offline.
+- [Storage estimates](experiment_storage.py) and [documentation checks](check_docs.py) are independent of training.
 
-## Active Schema 14 operations
+## Schema 14 reference
 
-- `schema14_watch.ps1` — Main supervised training watcher (full native & GPU desktop modes, memory recovery, rotation).
-- `schema14_eval.ps1` — Paired sampled/greedy EMA evaluation launcher with resource-yield retries.
-- `schema14_hybrid.ps1` — Hybrid evaluation/training helper.
-- `schema14_memory.py` — Read-only Windows private working set, commit, and GPU counter sampler.
-- `perf06_sync_check.py` — Verification helper for the active `perf06-map-sync1` save adapter.
-- `experiment_storage.py` — Disk reserve and experiment storage hygiene checker.
-- `check_docs.py` — Documentation link, English prose, anti-bloat size guard, and `docs/experiments/README.md` generator.
+The old watch, evaluation and hybrid launchers belong to the stopped run. [Event and Ranwid probes](archive/schema14/) run from the repository root. Archive completed one-off scripts with their tests after checking imports, recorded commands and evidence links.
 
 ## Phase 3 offline diagnostics
 
@@ -48,6 +46,18 @@ mkdir -p ~/.config/systemd/user && python scripts/omarchy_curriculum_loop.py --p
 ```
 
 Inspect `journalctl --user -u omarchy-curriculum.service` and `~/.local/state/omarchy-curriculum/recommendation-vN.json`. The first run establishes the anchor baseline. Two further non-improving intervals with solver gap ≥0.5 and sampled gap ≤0.1 flag a possible ceiling. Each encounter per track votes for a five-point transfer between its eligible practice bucket and seed replay (sampled gap ≥0.2 favors practice, solver failure ≥0.5 or suspected ceiling favors replay, ties hold). Current shares come from the checked-out gap module. Fresh rates condition on losses. Small panels and solver failures warrant human review.
+
+## Before sharing a compute window
+
+Agree on the owner, end time and handoff. Check pending evaluations and watchdogs. For a run with a published checkpoint, take a [read-only snapshot](schema15_compute_audit.py) from the repository root.
+
+```powershell
+.venv/cpu/Scripts/python.exe scripts/schema15_compute_audit.py artifacts/public-ppo-schema15-v114-main
+```
+
+The one-second process sample can miss brief or scheduled work. Match parent PIDs to the supervisor and confirm availability with the owner. Keep the restart guards in force.
+
+`error_tails` counts logged updates lost between an error and the next recorded restart. Fresh, practice and seed replay counts are decision rows. Learner time overlaps collection. Incomplete segments and errors without a later start are excluded.
 
 ## Host patches & archives
 

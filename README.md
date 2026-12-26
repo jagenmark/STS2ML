@@ -13,13 +13,13 @@ We measure strength by complete runs won on unseen seeds. Report practice and re
 
 ## Try a CPU test
 
-Run the rollout storage tests from the repository root on Windows without a game installation, checkpoint or GPU.
+Run the Schema 15 contract and rollout storage tests from the repository root on Windows without a game installation, checkpoint or GPU.
 
 ```powershell
 py -3.14 -m venv .venv/docs-check
 $python = ".venv/docs-check/Scripts/python.exe"
 & $python -m pip install numpy pytest
-& $python -m pytest experiments/silent_online/public_ppo/test_rollout_shard.py -q
+& $python -m pytest experiments/silent_online/public_ppo/schema15/tests/test_contract.py experiments/silent_online/public_ppo/test_rollout_shard.py -q
 ```
 
 Training requires [local game files and native components](docs/windows-workstation.md). The [legacy Python package](src/sts2rl/) covers earlier offline research.

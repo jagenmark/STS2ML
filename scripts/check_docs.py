@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import subprocess
+import sys
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,17 +16,77 @@ SECTIONS = {
     "active": "In progress",
     "planned": "Planned trials",
     "hypothesis": "Hypotheses",
-    "pilot": "Pilots awaiting a decision",
-    "live": "Adopted changes",
+    "pilot": "Pilot results and reopening conditions",
+    "live": "Adopted changes by schema",
     "closed": "Closed trials",
 }
 NAV_BYTE_LIMITS = {
+    "docs/roadmap.md": 6144,
+    "docs/ideas.md": 16384,
+    "docs/windows-workstation.md": 14336,
     "AGENTS.md": 16384,
     "PROJECT_STATUS.md": 8192,
     "docs/README.md": 10240,
     "experiments/silent_online/public_ppo/README.md": 12288,
 }
-MAX_DOCS_ROOT_MD = 35
+MAX_DOCS_ROOT_MD = 20
+PPO = "experiments/silent_online/public_ppo"
+ENTRY_POINTS = (
+    "README.md", "PROJECT_STATUS.md", "docs/README.md", "docs/architecture.md",
+    "docs/windows-workstation.md", "scripts/README.md", f"{PPO}/README.md",
+)
+FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)
+EXAMPLE_PATH = re.compile(
+    r"(?<![\w./-])(?:docs|scripts|experiments|tests)[/\\][\w./\\-]+\.(?:py|md|ps1|json)\b"
+)
+
+
+def anchors(source):
+    """Match the heading and explicit anchor forms used in project Markdown."""
+    source = FENCE.sub("", source)
+    found = set(re.findall(r'<a id="([^"]+)"', source))
+    for title in re.findall(r"^#{1,6} +(.+)", source, re.M):
+        title = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", title)
+        slug = re.sub(r"[^\w -]", "", title.strip().lower()).replace(" ", "-")
+        found.add(slug)
+    return found
+
+
+def navigation_errors(docs, files):
+    # Resolve the selected supervisor from the guide, even if an older one remains tracked.
+    guide = docs.get("docs/windows-workstation.md", "")
+    supervisors = set(re.findall(r"\]\(\.\./scripts/schema(\d+)_live_supervisor\.py\)", guide))
+    if len(supervisors) != 1:
+        yield "Link the selected live supervisor in docs/windows-workstation.md"
+        return
+    version = supervisors.pop()
+    if re.search(r"\bppo_(?:long|timed)\.py\b", guide):
+        yield "Keep retired PPO launch instructions in the archive"
+    for name in ENTRY_POINTS:
+        source = docs.get(name, "")
+        if not re.search(rf"\bSchema {version}\b", source):
+            yield f"{name} must identify Schema {version}"
+        for older in re.findall(r"\b(?:active|current) Schema (\d+)\b", source, re.I):
+            if older != version:
+                yield f"{name} labels Schema {older} as current"
+    for name, source in docs.items():
+        if name in ENTRY_POINTS or name == "AGENTS.md" or (
+            name.startswith("docs/") and name.count("/") == 1 and name != "docs/changelog.md"
+        ):
+            examples = FENCE.findall(source) + re.findall(r"`([^`\n]+)`", FENCE.sub("", source))
+            for block in examples:
+                for example in EXAMPLE_PATH.findall(block):
+                    path = example.replace("\\", "/")
+                    if path not in files:
+                        yield f"{name} example references missing {path}"
+
+
+def review_warnings(experiments, today):
+    for item in experiments:
+        if item["status"] in {"active", "pilot", "planned"}:
+            age = (today - date.fromisoformat(item["updated"])).days
+            if age >= 14:
+                yield f"{item['id']} ({item['status']}, {age} days since review)"
 
 
 def english(text):
@@ -52,6 +113,8 @@ def render(data, files):
             raise ValueError(f"{key} needs a review date in YYYY-MM-DD format through today")
         if item["status"] not in SECTIONS or not isinstance(item["evidence"], list) or not item["evidence"]:
             raise ValueError(f"{key} needs a supported status and evidence")
+        if len(set(item["evidence"])) != len(item["evidence"]):
+            raise ValueError(f"{key} has duplicate evidence")
         for path in item["evidence"]:
             if path not in files or ":" in path or "\\" in path or set(path.split("/")) & {"", ".", ".."}:
                 raise ValueError(f"{key} missing evidence {path}")
@@ -64,6 +127,8 @@ def render(data, files):
         if not (item["result"] or item["expectation"]):
             raise ValueError(f"{key} needs a finding or an explicit expectation")
     for status, title in SECTIONS.items():
+        if not any(item["status"] == status for item in data["experiments"]):
+            continue
         lines.extend([f"## {title}", ""])
         for item in data["experiments"]:
             if item["status"] != status:
@@ -92,20 +157,25 @@ def main():
     errors = []
     if (ROOT / INDEX).read_text(encoding="utf-8") != expected:
         errors.append("Stale register. Run scripts/check_docs.py --write")
+    docs = {name: (ROOT / name).read_text(encoding="utf-8")
+            for name in sorted(files) if name.lower().endswith(".md")}
+    errors.extend(navigation_errors(docs, files))
+    sections = {name: anchors(source) for name, source in docs.items()}
     edges = {}
-    for name in sorted(files):
-        if not name.lower().endswith(".md"):
-            continue
+    for name, source in docs.items():
         edges[name] = set()
-        source = (ROOT / name).read_text(encoding="utf-8")
         prose = re.sub(r"```.*?```|`[^`\n]*`", "", source, flags=re.S)
         if not english(prose):
             errors.append(f"{name} may contain non-English prose")
         for link in re.findall(r"\]\(([^)\s]+)", prose):
-            path = unquote(link.split("#")[0])
-            if not path or path.startswith(("https://", "http://", "mailto:")):
+            path, _, fragment = link.partition("#")
+            path = unquote(path)
+            if path.startswith(("https://", "http://", "mailto:")):
                 continue
-            dest = posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
+            dest = posixpath.normpath(posixpath.join(posixpath.dirname(name), path)) if path else name
+            if (fragment and dest in sections and not re.fullmatch(r"L\d+(-L\d+)?", fragment)
+                    and unquote(fragment) not in sections[dest]):
+                errors.append(f"{name} links to missing section {dest}#{fragment}")
             if dest in files and (ROOT / dest).is_file():
                 edges[name].add(dest)
             elif not any(f.startswith(dest + "/") for f in files):
@@ -126,12 +196,17 @@ def main():
                     f"{nav_path} is {size} bytes (limit {limit}); update in place and move history to docs/changelog.md or docs/archive/"
                 )
     root_docs = [f for f in files if f.startswith("docs/") and f.count("/") == 1 and f.lower().endswith(".md")]
+    unlisted = set(root_docs) - {"docs/README.md"} - edges.get("docs/README.md", set())
+    errors.extend(f"Missing from docs/README.md: {name}" for name in sorted(unlisted))
     if len(root_docs) > MAX_DOCS_ROOT_MD:
         errors.append(
             f"docs/ root has {len(root_docs)} Markdown files (limit {MAX_DOCS_ROOT_MD}); archive closed reports under docs/archive/"
         )
     if errors:
         raise SystemExit("\n".join(errors))
+    overdue = list(review_warnings(data["experiments"], date.today()))
+    if overdue:
+        print("Review experiment status: " + ", ".join(overdue), file=sys.stderr)
     print(f"Checked {len(edges)} Markdown files and {len(data['experiments'])} experiments.")
 
 

@@ -124,7 +124,7 @@ Obj cards(Obj, Obj args) try {
     for (Py_ssize_t i=0; i<n; ++i) {
         Obj card=PySequence_Fast_GET_ITEM(seq.x,i);
         check(PyDict_Check(card));
-        Ref key(PyObject_CallOneArg(encode,card));
+        Ref key(encode_key(encode,card));
         Obj item=PyDict_GetItemWithError(memo,key);
         if (!item) {
             check(!PyErr_Occurred());
@@ -188,7 +188,7 @@ Obj commands(Obj, Obj args) try {
         long a=integer(at(pair,0));
         Obj row=a<0 ? Py_None : PyList_GetItem(board,a);
         check(row);
-        Ref address(PyLong_FromVoidPtr(row)), encoded(PyObject_CallOneArg(encode,action));
+        Ref address(PyLong_FromVoidPtr(row)), encoded(encode_key(encode,action));
         Ref key(PyTuple_Pack(3,address.x,at(pair,1),encoded.x));
         Obj item=PyDict_GetItemWithError(cache,key);
         if (!item) {

@@ -131,6 +131,18 @@ def _numeric(observation: Mapping[str, Any]) -> list[float]:
     return values
 
 
+def _padded(
+    values: list[int] | list[float], mask: torch.Tensor, dtype: torch.dtype, *features: int
+) -> torch.Tensor:
+    """Pack real entries in row order, allocating padding only in the output tensor."""
+    packed = torch.tensor(values, dtype=dtype).view(-1, *features)
+    if len(packed) == mask.numel():
+        return packed.view(*mask.shape, *features)
+    result = packed.new_zeros((*mask.shape, *features))
+    result[mask] = packed
+    return result
+
+
 def collate_records(
     records: Sequence[Mapping[str, Any]],
     vocab: Vocabulary,
@@ -151,7 +163,6 @@ def collate_records(
         raise ValueError("Cannot collate an empty batch")
     if max_state_tokens < 1 or max_actions < 1:
         raise ValueError("Batch limits must be positive")
-    batch_size = len(records)
     state_lengths = [
         sum(len(record["observation"].get(key, [])) for key in ("deck", "relics", "potions"))
         for record in records
@@ -162,69 +173,72 @@ def collate_records(
     if min(action_lengths) < 1 or max(action_lengths) > max_actions:
         raise ValueError(f"Each record needs 1..{max_actions} candidate actions")
     state_size, action_size = max(1, max(state_lengths)), max(action_lengths)
-    batch = {
-        "state_tokens": torch.zeros((batch_size, state_size), dtype=torch.long),
-        "state_types": torch.zeros((batch_size, state_size), dtype=torch.long),
-        "state_features": torch.zeros((batch_size, state_size, STATE_FEATURE_DIM)),
-        "state_mask": torch.zeros((batch_size, state_size), dtype=torch.bool),
-        "context_tokens": torch.zeros((batch_size, 2), dtype=torch.long),
-        "numeric": torch.zeros((batch_size, NUMERIC_DIM)),
-        "action_tokens": torch.zeros((batch_size, action_size), dtype=torch.long),
-        "action_kinds": torch.zeros((batch_size, action_size), dtype=torch.long),
-        "action_features": torch.zeros((batch_size, action_size, ACTION_FEATURE_DIM)),
-        "action_mask": torch.zeros((batch_size, action_size), dtype=torch.bool),
-        "policy_targets": torch.full((batch_size,), -1, dtype=torch.long),
-        "policy_mask": torch.zeros(batch_size, dtype=torch.bool),
-        "value_targets": torch.zeros(batch_size),
-        "value_mask": torch.zeros(batch_size, dtype=torch.bool),
-    }
-    for row, record in enumerate(records):
+    state_tokens, state_types, state_features = [], [], []
+    context_tokens, numeric = [], []
+    action_tokens, action_kinds, action_features = [], [], []
+    policy_targets, value_targets, value_mask = [], [], []
+    for record in records:
         observation = record["observation"]
-        batch["context_tokens"][row] = torch.tensor(
+        context_tokens.append(
             [
                 vocab.encode(_token("character", observation["character"])),
                 vocab.encode(_token("decision", observation["decision_type"])),
             ]
         )
-        batch["numeric"][row] = torch.tensor(_numeric(observation))
+        numeric.append(_numeric(observation))
         entities = [
             (card["id"], 1, _number_pair(card.get("upgrades"), 3.0, "upgrades"))
             for card in observation.get("deck", [])
         ]
         for key, entity_type in (("relics", 2), ("potions", 3)):
             entities.extend((entity_id, entity_type, [0.0, 0.0]) for entity_id in observation.get(key, []))
-        for col, (entity_id, entity_type, features) in enumerate(entities):
-            batch["state_tokens"][row, col] = vocab.encode(_entity_token(entity_id))
-            batch["state_types"][row, col] = entity_type
-            batch["state_features"][row, col] = torch.tensor(features)
-            batch["state_mask"][row, col] = True
+        for entity_id, entity_type, features in entities:
+            state_tokens.append(vocab.encode(_entity_token(entity_id)))
+            state_types.append(entity_type)
+            state_features.extend(features)
         action_ids = []
-        for col, action in enumerate(record["candidates"]):
+        for action in record["candidates"]:
             action_id = action["action_id"]
             if not isinstance(action_id, str) or not action_id:
                 raise ValueError("Each candidate action_id must be a nonempty string")
             action_ids.append(action_id)
-            if action.get("entity_id") is not None:
-                batch["action_tokens"][row, col] = vocab.encode(_entity_token(action["entity_id"]))
-            batch["action_kinds"][row, col] = vocab.encode(_token("action_kind", action["kind"]))
-            batch["action_features"][row, col] = torch.tensor(
-                _number_pair(action.get("upgrades"), 3.0, "action.upgrades")
-                + _number_pair(action.get("price"), 100.0, "action.price")
-            )
-            batch["action_mask"][row, col] = True
+            entity_id = action.get("entity_id")
+            action_tokens.append(0 if entity_id is None else vocab.encode(_entity_token(entity_id)))
+            action_kinds.append(vocab.encode(_token("action_kind", action["kind"])))
+            action_features.extend(_number_pair(action.get("upgrades"), 3.0, "action.upgrades"))
+            action_features.extend(_number_pair(action.get("price"), 100.0, "action.price"))
         if len(set(action_ids)) != len(action_ids):
             raise ValueError("Candidate action IDs must be unique within a decision")
         chosen = record.get("chosen_action_id")
-        if chosen is not None:
-            if chosen not in action_ids:
-                raise ValueError("Chosen action is not among the candidate actions")
-            batch["policy_targets"][row] = action_ids.index(chosen)
-            batch["policy_mask"][row] = True
+        if chosen is not None and chosen not in action_ids:
+            raise ValueError("Chosen action is not among the candidate actions")
+        policy_targets.append(-1 if chosen is None else action_ids.index(chosen))
         outcome = record.get("outcome")
         if outcome is not None:
             _number_pair(outcome, 1.0, "outcome")
             if not 0.0 <= outcome <= 1.0:
                 raise ValueError("Outcome must be in [0, 1] or null")
-            batch["value_targets"][row] = float(outcome)
-            batch["value_mask"][row] = True
+        value_targets.append(0.0 if outcome is None else float(outcome))
+        value_mask.append(outcome is not None)
+
+    state_mask = torch.arange(state_size) < torch.tensor(state_lengths)[:, None]
+    action_mask = torch.arange(action_size) < torch.tensor(action_lengths)[:, None]
+    policy = torch.tensor(policy_targets, dtype=torch.long)
+    dtype = torch.get_default_dtype()
+    batch = {
+        "state_tokens": _padded(state_tokens, state_mask, torch.long),
+        "state_types": _padded(state_types, state_mask, torch.long),
+        "state_features": _padded(state_features, state_mask, dtype, STATE_FEATURE_DIM),
+        "state_mask": state_mask,
+        "context_tokens": torch.tensor(context_tokens, dtype=torch.long),
+        "numeric": torch.tensor(numeric, dtype=dtype),
+        "action_tokens": _padded(action_tokens, action_mask, torch.long),
+        "action_kinds": _padded(action_kinds, action_mask, torch.long),
+        "action_features": _padded(action_features, action_mask, dtype, ACTION_FEATURE_DIM),
+        "action_mask": action_mask,
+        "policy_targets": policy,
+        "policy_mask": policy != -1,
+        "value_targets": torch.tensor(value_targets, dtype=dtype),
+        "value_mask": torch.tensor(value_mask, dtype=torch.bool),
+    }
     return {key: tensor.to(device=device) for key, tensor in batch.items()}
