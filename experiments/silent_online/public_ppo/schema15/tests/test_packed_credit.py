@@ -1,5 +1,8 @@
 """Bitwise parity with the shared scalar clocks on synthetic CPU inputs."""
 
+import inspect
+import shutil
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -7,7 +10,19 @@ import pytest
 import torch
 from schema14_credit import split_advantages as reference
 
-from .. import packed_credit, packed_learner
+from .. import manifest, packed_learner
+
+
+def test_credit_source_is_fingerprinted(tmp_path):
+    source = Path(inspect.getfile(packed_learner.split_advantages)).relative_to(manifest.HERE)
+    assert str(source) in manifest.EXECUTION_FILES
+    for name in manifest.EXECUTION_FILES:
+        shutil.copyfile(manifest.HERE / name, tmp_path / name)
+    expected = manifest.execution_fingerprint()
+    assert manifest.execution_fingerprint(tmp_path) == expected
+    with (tmp_path / source).open("ab") as f:
+        f.write(b"\n")
+    assert manifest.execution_fingerprint(tmp_path) != expected
 
 
 def fixture(kind="mixed", n=8192):
@@ -34,8 +49,8 @@ def fixture(kind="mixed", n=8192):
 @pytest.mark.parametrize("kind", ["mixed", "irregular", "macro", "combat", "zeros", "singletons"])
 def test_parallel_clocks(kind):
     args = fixture(kind)
-    with patch.object(packed_credit, "_reference", side_effect=AssertionError("unexpected fallback")):
-        actual = packed_credit.split_advantages(*args)
+    with patch.object(packed_learner, "_reference_advantages", side_effect=AssertionError):
+        actual = packed_learner.split_advantages(*args)
     for result, expected in zip(actual, reference(*args), strict=True):
         assert result.dtype == expected.dtype
         assert result.tobytes() == expected.tobytes()
@@ -67,8 +82,8 @@ def test_reference_fallback(case):
         args[0][0] = np.nan
     elif case == "override":
         params = dict(gamma=0.99, macro_lambda=0.4)
-    with patch.object(packed_credit, "_reference", wraps=reference) as fallback:
-        actual = packed_credit.split_advantages(*args, **params)
+    with patch.object(packed_learner, "_reference_advantages", wraps=reference) as fallback:
+        actual = packed_learner.split_advantages(*args, **params)
         fallback.assert_called_once_with(*args, **params)
     for result, expected in zip(actual, reference(*args, **params), strict=True):
         assert result.tobytes() == expected.tobytes()
@@ -87,7 +102,7 @@ def test_packed_targets():
     args = (pred, torch.zeros(n), rewards, terminal, cuts, macro, successor)
     with patch.object(packed_learner, "split_advantages", reference):
         expected = packed_learner.targets(*args)
-    with patch.object(packed_credit, "_reference", side_effect=AssertionError("unexpected fallback")):
+    with patch.object(packed_learner, "_reference_advantages", side_effect=AssertionError):
         actual = packed_learner.targets(*args)
     assert actual.numpy().tobytes() == expected.numpy().tobytes()
     pred[0, 0] = float("inf")
