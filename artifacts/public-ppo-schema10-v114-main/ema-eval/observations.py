@@ -5,10 +5,20 @@ from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
 from hashlib import blake2b
 from importlib import import_module
-from itertools import batched
 from statistics import mean, stdev
 
 from telemetry import CALIBRATION_POINTS, is_ancient, percentage, shop_details
+
+try:
+    from itertools import batched
+except ImportError:  # Python 3.11
+    from itertools import islice
+
+    def batched(iterable, n):
+        if n < 1:
+            raise ValueError("n must be at least one")
+        iterator = iter(iterable)
+        return iter(lambda: tuple(islice(iterator, n)), ())
 
 
 PHASES = ("card_reward", "map_select", "shop")
