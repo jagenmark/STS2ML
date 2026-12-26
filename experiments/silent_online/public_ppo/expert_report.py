@@ -15,12 +15,12 @@ from policy_pilot import MAIN, digest, read, write
 
 def _bootstrap_means(values, samples):
     rng = np.random.default_rng(17920)
-    batch = 256
-    # Leave unusual counts and unrepresentable sample matrices to NumPy's shape checks.
-    if type(samples) is not int or not batch < samples <= sys.maxsize // values.nbytes:
+    # Avoid batching small panels and leave unusual counts and shapes to NumPy.
+    if type(samples) is not int or not 512_000 < samples * len(values) <= sys.maxsize // values.itemsize:
         return rng.choice(values, (samples, len(values))).mean(1)
 
-    # Keep whole trials in draw order so each reduction matches the single matrix.
+    # Target 49,152 values (256 trials at 192 roots), keeping each reduction intact.
+    batch = max(1, 49_152 // len(values))
     draws = np.empty(samples)
     for start in range(0, samples, batch):
         chunk = min(batch, samples - start)

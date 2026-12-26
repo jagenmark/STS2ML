@@ -7,8 +7,8 @@ from expert_report import _bootstrap_means, effect
 
 
 @pytest.mark.parametrize("roots,samples", [
-    (1, 257), (3, 13), (7, 256), (9, 257), (17, 512), (191, 513), (192, 515),
-    (5, 20000), (7, np.int64(259)), (7, np.array(259)),
+    (1, 257), (3, 13), (7, 20000), (32, 20000), (191, 20000), (192, 20000),
+    (32, 15999), (32, 16000), (32, 16001), (7, np.int64(259)), (7, np.array(259)),
 ])
 def test_bootstrap_matches_every_single_matrix_trial(roots, samples):
     values = (np.arange(roots) - roots / 2) / 9
@@ -18,7 +18,15 @@ def test_bootstrap_matches_every_single_matrix_trial(roots, samples):
     assert effect(values, samples)["bootstrap95"] == np.quantile(expected, [.025, .975]).tolist()
 
 
-def test_bootstrap_bounds_each_matrix(monkeypatch):
+@pytest.mark.parametrize("roots,samples,batches", [
+    (7, 20000, [20000]),
+    (32, 15999, [15999]),
+    (32, 16000, [16000]),
+    (32, 16001, [1536] * 10 + [641]),
+    (192, 2667, [256] * 10 + [107]),
+    (50000, 11, [1] * 11),
+])
+def test_bootstrap_bounds_each_matrix(monkeypatch, roots, samples, batches):
     shapes = []
     rng = np.random.default_rng(17920)
 
@@ -28,8 +36,8 @@ def test_bootstrap_bounds_each_matrix(monkeypatch):
             return rng.choice(values, size)
 
     monkeypatch.setattr(np.random, "default_rng", lambda seed: Recorder())
-    effect([1, 2, 3], 515)
-    assert shapes == [(256, 3), (256, 3), (3, 3)]
+    _bootstrap_means(np.arange(roots, dtype=float), samples)
+    assert shapes == [(count, roots) for count in batches]
 
 
 @pytest.mark.parametrize("samples", [0, -1, True, None, 257.0, (257,), 2**65])
