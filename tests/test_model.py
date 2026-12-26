@@ -3,7 +3,7 @@ from copy import deepcopy
 import pytest
 import torch
 
-from sts2rl.encoding import NUMERIC_DIM, Vocabulary, collate_records
+from sts2rl.encoding import MAX_ACTIONS, MAX_STATE_TOKENS, NUMERIC_DIM, Vocabulary, collate_records
 from sts2rl.model import MacroPolicyValue, ModelConfig, policy_value_loss
 
 
@@ -104,6 +104,72 @@ def test_padding_masks_actions_and_empty_decks_remain_finite():
     torch.testing.assert_close(alone["value_logits"][0], outputs["value_logits"][1], atol=1e-6, rtol=1e-5)
 
 
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_collate_exact_ragged_batch(dtype):
+    full, empty = record(), record()
+    full["candidates"][1]["price"] = 17
+    full.update(chosen_action_id="b", outcome=0.123456789)
+    empty["observation"] = {"character": "UNKNOWN", "decision_type": "card_reward"}
+    empty["candidates"] = [empty["candidates"][-1]]
+    empty.update(chosen_action_id=None, outcome=None)
+    vocab = Vocabulary.build([full])
+    token = vocab.token_to_id
+    take = token["action_kind:take_card"]
+    skip = token["action_kind:skip"]
+    decision = token["decision:card_reward"]
+    strike, bash, fire, relic, potion = [
+        token[f"entity:{name}"]
+        for name in ("STRIKE", "BASH", "BURNING_BLOOD", "TEST_RELIC", "TEST_POTION")
+    ]
+    zero = [0.0, 0.0]
+    expected = {
+        "state_tokens": [[0] * 5, [strike, bash, fire, relic, potion]],
+        "state_types": [[0] * 5, [1, 1, 2, 2, 3]],
+        "state_features": [[zero] * 5, [[0.0, 1.0], [1 / 3, 1.0], zero, zero, zero]],
+        "state_mask": [[False] * 5, [True] * 5],
+        "context_tokens": [[1, decision], [token["character:IRONCLAD"], decision]],
+        "numeric": [
+            [0.0] * NUMERIC_DIM,
+            [1.0, 1, 1 / 3, 1, 3 / 60, 1, 0.47, 1, 0.8, 1, 0.1, 1, 0.04, 0.08, 0.2, 47 / 80, 1],
+        ],
+        "action_tokens": [[0, 0, 0], [bash, strike, 0]],
+        "action_kinds": [[skip, 0, 0], [take, take, skip]],
+        "action_features": [
+            [[0.0] * 4] * 3,
+            [[0.0, 1, 0, 0], [1 / 3, 1, 0.17, 1], [0.0] * 4],
+        ],
+        "action_mask": [[True, False, False], [True] * 3],
+        "policy_targets": [-1, 1],
+        "policy_mask": [False, True],
+        "value_targets": [0.0, 0.123456789],
+        "value_mask": [False, True],
+    }
+    previous = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(dtype)
+        actual = collate_records([empty, full], vocab, device=torch.device("cpu"))
+        tensors = {key: torch.tensor(values) for key, values in expected.items()}
+        torch.testing.assert_close(actual, tensors, rtol=0, atol=0, check_stride=True)
+    finally:
+        torch.set_default_dtype(previous)
+
+
+def test_collate_one_maximum_row_among_empty_states():
+    empty, full = record(), record()
+    empty["observation"].update(deck=[], relics=[], potions=[])
+    empty["candidates"] = empty["candidates"][:1]
+    full["observation"].update(deck=[{"id": "BASH"}] * MAX_STATE_TOKENS, relics=[], potions=[])
+    full["candidates"] = [{"action_id": str(i), "kind": "skip"} for i in range(MAX_ACTIONS)]
+    full["chosen_action_id"] = str(MAX_ACTIONS - 1)
+    vocab = Vocabulary.build([full, empty])
+    batch = collate_records([empty] * 128 + [full] + [empty] * 128, vocab)
+    assert batch["state_mask"].sum(dim=1).tolist() == [0] * 128 + [MAX_STATE_TOKENS] + [0] * 128
+    assert batch["action_mask"].sum(dim=1).tolist() == [1] * 128 + [MAX_ACTIONS] + [1] * 128
+    assert batch["policy_targets"][128].item() == MAX_ACTIONS - 1
+    assert batch["state_tokens"][128, -1].item() == vocab.encode("entity:BASH")
+    assert not batch["state_tokens"][129].any()
+
+
 def test_unknown_numeric_values_are_distinct_from_observed_zero():
     known = record()
     unknown = deepcopy(known)
@@ -175,6 +241,22 @@ def test_finite_gradients_and_learning_on_synthetic_labels():
     final = policy_value_loss(model(batch), batch)["loss"].item()
     assert final < initial * 0.3
     assert model.parameter_count == model.count_parameters()
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"action_id": ""}, "nonempty string"),
+        ({"action_id": "b"}, "must be unique"),
+        ({"price": float("inf")}, "action.price must be a finite number"),
+        ({"upgrades": True}, "action.upgrades must be a finite number"),
+    ],
+)
+def test_collate_validates_later_candidates(change, message):
+    valid, invalid = record(), record()
+    invalid["candidates"][2].update(change)
+    with pytest.raises(ValueError, match=message):
+        collate_records([valid, invalid], Vocabulary.build([valid]))
 
 
 def test_no_silent_truncation_or_invalid_labels():
