@@ -1,22 +1,52 @@
 import json
+import sys
 
 import pytest
 
+import schema14_phase3_audit as audit
 from schema14_phase3_audit import compare, window
 
 
-def test_matched_receipts_and_failures():
+def panels():
     a = [dict(seed=f"S14_EVAL_{i:07d}", win=i < 50, status="terminal", a1=True, a2=True,
               reached_a3_boss=True, act3_boss1_clear=True, step_limit=False) for i in range(192)]
     b = [dict(r, win=20 <= i < 80) for i, r in enumerate(a)]
+    return a, b
+
+
+def test_matched_receipts_and_failures():
+    a, b = panels()
     paired = compare(a, list(reversed(b)))["win"]
     assert paired["gained"] == 30 and paired["lost"] == 20
     assert paired["delta_pp"] == pytest.approx(1000/192)
+    assert paired["paired_bootstrap_95_pp"] == [-2.083, 12.5]
     with pytest.raises(ValueError, match="Unpaired"):
         compare(a, b[:-1] + [b[0]])
     b[0]["status"] = "host_error"
     with pytest.raises(ValueError, match="Incomplete"):
         compare(a, b)
+
+
+def test_compare_without_numpy(monkeypatch):
+    a, b = panels()
+    expected = compare(a, b)
+    monkeypatch.setitem(sys.modules, "numpy", None)
+    assert compare(a, b[::-1]) == expected
+
+
+def test_sparse_and_invalid_panels_skip_bootstrap(monkeypatch):
+    a, _ = panels()
+    b = [dict(r, win=i < 59) for i, r in enumerate(a)]
+    monkeypatch.setattr(audit, "bootstrap_sums", lambda diff: pytest.fail("unexpected bootstrap"))
+    assert "paired_bootstrap_95_pp" not in compare(a, b)["win"]
+    b[59]["win"] = 1
+    with pytest.raises(ValueError, match="Incomplete"):
+        compare(a, b)
+    b[59].update(win=True, step_limit=True, status="step_limit")
+    with pytest.raises(ValueError, match="Incomplete"):
+        compare(a, b)
+    with pytest.raises(ValueError, match="Unpaired"):
+        compare(a, b[:-1])
 
 
 def test_published_window_reconciles_every_terminal_and_bucket(tmp_path):

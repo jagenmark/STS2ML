@@ -12,6 +12,11 @@ import sys
 
 import numpy as np
 
+if __package__:
+    from .schema14_audit_draws import fixed_draws
+else:
+    from schema14_audit_draws import fixed_draws
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments/silent_online/public_ppo"))
 import schema14_boss_switch as experiment
 from schema14_boss_switch import ARMS, require
@@ -119,6 +124,10 @@ def load_grid(folder):
 @lru_cache(maxsize=3)
 def resamples(n):
     # Same 10,000 resampled seed indices for every assignment, as in AUDIT-02.
+    if type(n) is int and (n, TRIALS, RNG_SEED) == (192, 10000, 28832):
+        indices = fixed_draws(np)
+        if indices is not None:
+            return indices
     rng = random.Random(RNG_SEED)
     return np.array([rng.choices(range(n), k=n) for _ in range(TRIALS)], dtype=np.int16)
 

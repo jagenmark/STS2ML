@@ -1,9 +1,64 @@
 from copy import deepcopy
+from hashlib import sha256
 from itertools import product
+import random
 
+import numpy as np
 import pytest
 
+import schema14_audit_draws as draws
 import schema14_boss_report as br
+import schema14_phase3_audit as phase3
+
+EXPECTED_SHA256 = "d09bd4eec6cca5c4ef933dd8bc459388e4d89117a6617cc9a6a0b9a62d43b5e8"
+
+
+def test_fixed_draws_match_every_python_choice_and_preserve_boss_cache():
+    indices = draws.fixed_draws(np)
+    assert indices.shape == (10000, 192) and indices.dtype == np.int16
+    assert sha256(indices).hexdigest() == EXPECTED_SHA256
+    rng = random.Random(28832)
+    for row in indices:
+        assert row.tolist() == rng.choices(range(192), k=192)
+
+    br.resamples.cache_clear()
+    try:
+        cached = br.resamples(192)
+        assert np.array_equal(cached, indices)
+        cached.fill(0)
+        assert br.resamples(192) is cached
+        assert phase3.bootstrap_sums([1] + [0] * 191) == sorted((indices == 0).sum(axis=1).tolist())
+    finally:
+        br.resamples.cache_clear()
+
+
+def test_unverified_indices_fall_back_in_both_audits(monkeypatch):
+    monkeypatch.setattr(draws, "DRAW_SHA256", "0" * 64)
+    assert draws.fixed_draws(np) is None
+    br.resamples.cache_clear()
+    try:
+        indices = br.resamples(192)
+        assert sha256(indices).hexdigest() == EXPECTED_SHA256
+        diff = [-1, 0, 1] * 64
+        assert phase3.bootstrap_sums(diff) == sorted(np.asarray(diff, dtype=np.int8)[indices].sum(axis=1).tolist())
+    finally:
+        br.resamples.cache_clear()
+
+
+def test_incompatible_generator_rejects_fast_path(monkeypatch):
+    def unsupported(seed):
+        raise ValueError("unavailable generator")
+
+    monkeypatch.setattr(np.random, "RandomState", unsupported)
+    assert draws.fixed_draws(np) is None
+
+
+def test_other_panel_sizes_keep_python_sampling():
+    rng = random.Random(28832)
+    for row in br.resamples(7):
+        assert row.tolist() == rng.choices(range(7), k=7)
+    with pytest.raises(TypeError):
+        br.resamples(192.0)
 
 
 def test_costly_fight_uses_net_hp_and_combat_entries():
