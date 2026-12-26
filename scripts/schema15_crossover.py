@@ -4,7 +4,6 @@ from collections import Counter, deque
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import schema15_eval_milestone as ev
-from ppo_actor import encounter_identity
 from schema15.overlap_collect import project_student, student_event
 from schema14_practice import combat
 
@@ -13,6 +12,19 @@ PHASE = ROOT / "s15-phase3"
 LIVE = ROOT / "public-ppo-schema15-v114-main"
 OUT = ROOT / "s15-cross-v512"
 ARMS = ("00", "RR", "EE", "0R", "R0", "0E", "E0")
+
+
+def encounter_identity(state):
+    """Match legacy ppo_actor telemetry without initializing its certified rollout host."""
+    board = state.get("combat_state") or state
+    ident = (board.get("encounter_id") or state.get("encounter_id")
+             or (board.get("context") or {}).get("encounter_id")
+             or (state.get("context") or {}).get("encounter_id"))
+    if ident:
+        return ident
+    monsters = sorted(enemy["id"] for enemy in board.get("enemies") or ()
+                      if (enemy.get("id") or "").startswith("MONSTER."))
+    return "+".join(monsters) or None
 
 
 class Router:
