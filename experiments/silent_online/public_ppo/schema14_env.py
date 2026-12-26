@@ -114,6 +114,14 @@ class CardExportFailure(RuntimeError):
     """Pinned combat-v2 failed while exporting the post-action hand or pile."""
 
 
+class CardNotPlayedFailure(RuntimeError):
+    """Pinned combat-v2 left a legal played card untouched in hand."""
+
+
+class RoomActionTimeout(RuntimeError):
+    """Pinned combat-v2 timed out during a choose_option room transition."""
+
+
 _HAND_ERROR = ("Action 'play_card' failed: InvalidOperationException: "
                "Collection was modified; enumeration operation may not execute.")
 _HAND_STACK = (
@@ -142,6 +150,18 @@ _EXPORT_STACKS = {_HAND_ERROR: _HAND_STACK, _PILE_ERROR: _PILE_STACK}
 _MISSING_SHIV = re.compile(
     r"Action 'play_card' failed: InvalidOperationException: "
     r"Card CARD\.SHIV \([0-9]+\) could not be found in combat ID database!")
+_CARD_NOT_PLAYED = re.compile(
+    r"Card could not be played \(still in hand after action\): "
+    r"[A-Za-z0-9_]+ \[CARD\.[A-Z0-9_]+\]")
+_ROOM_TIMEOUT_ERROR = (
+    "Action 'choose_option' failed: TimeoutException: "
+    "Room action did not finish or reach a selection within 3 seconds")
+_ROOM_TIMEOUT_STACK = (
+    "at Sts2Headless.RunSimulator.FinishPromptTask(Task& pending, Boolean stopAtSelection)",
+    "at Sts2Headless.RunSimulator.DetectDecisionPoint()",
+    "at Sts2Headless.RunSimulator.DoChooseOption(Player player, Dictionary`2 args)",
+    "at Sts2Headless.RunSimulator.ExecuteAction(String action, Dictionary`2 args)",
+)
 
 
 class _Fast18b:
@@ -257,6 +277,15 @@ class _Fast18b:
                         and result.get("runtime_identity") == _IDENTITY and isinstance(trace, str)
                         and tuple(line.strip() for line in trace.splitlines()) == _EXPORT_STACKS[message]):
                     raise CardExportFailure(f"{message} [host stack: {trace!r}]")
+                if (self._pending is True and result["type"] == "error" and isinstance(message, str)
+                        and _CARD_NOT_PLAYED.fullmatch(message)
+                        and result.get("runtime_identity") == _IDENTITY):
+                    raise CardNotPlayedFailure(message)
+                if (self._pending is True and result["type"] == "error"
+                        and message == _ROOM_TIMEOUT_ERROR
+                        and result.get("runtime_identity") == _IDENTITY and isinstance(trace, str)
+                        and tuple(line.strip() for line in trace.splitlines()) == _ROOM_TIMEOUT_STACK):
+                    raise RoomActionTimeout(f"{message} [host stack: {trace!r}]")
                 if isinstance(trace, str) and trace:
                     # Keep the watcher's terminal failure on one line.
                     message = f"{message} [host stack: {trace!r}]"
@@ -703,9 +732,15 @@ class Lane:
         next(transition)
         return next(transition)
 
-    def replay_shiv(self, before, action):
-        """Recover one fresh training dispatch on a clean host, with no second policy draw."""
-        return self._replay_play(before, action, shiv=True)
+    def replay_shiv(self, before, action, practice=None):
+        """Recover one training Shiv dispatch on a clean host, with no second policy draw."""
+        try:
+            return self._replay_play(before, action, shiv=True, practice=practice)
+        except BaseException:
+            self.frame = None
+            if practice is not None:
+                practice.c._frame = None
+            raise
 
     def replay_card_export(self, before, action, practice=None):
         try:
@@ -716,13 +751,40 @@ class Lane:
                 practice.c._frame = None
             raise
 
-    def _replay_play(self, before, action, *, shiv, practice=None):
+    def replay_card_not_played(self, before, action, practice=None):
+        """Recover one legal play_card dropped by a reused host, with no second policy draw."""
+        try:
+            return self._replay_play(before, action, shiv=False, practice=practice)
+        except BaseException:
+            self.frame = None
+            if practice is not None:
+                practice.c._frame = None
+            raise
+
+    def replay_room_timeout(self, before, action, practice=None):
+        """Recover one fresh choose_option room timeout on a clean host, with no second policy draw."""
+        try:
+            return self._replay_play(before, action, shiv=False, practice=practice, kind="choose_option")
+        except BaseException:
+            self.frame = None
+            if practice is not None:
+                practice.c._frame = None
+            raise
+
+    def _replay_play(self, before, action, *, shiv, practice=None, kind="play_card"):
         host = self._host
+        if kind == "play_card":
+            valid_action = (before.state["decision"] == "combat_play" and action.kind == "play_card"
+                            and (not shiv or _item(before.state["hand"], action.args["card_index"])["id"] == "CARD.SHIV"))
+        elif kind == "choose_option":
+            valid_action = (practice is None and before.state["decision"] != "combat_play"
+                            and action.kind == "choose_option")
+        else:
+            valid_action = False
         if (type(host) is not _Fast18b or not host._options["combat_v2"]
                 or not host._proc.stdin.closed or self.frame is not None
                 or getattr(self, "_replayed_play", False) or len(self._choices) != before.steps + 1
-                or before.state["decision"] != "combat_play" or action.kind != "play_card"
-                or (shiv and _item(before.state["hand"], action.args["card_index"])["id"] != "CARD.SHIV")):
+                or not valid_action):
             raise RuntimeError("Not a recoverable play dispatch")
         digest, index = self._choices[-1]
         if digest != self._digest or before.actions[index] is not action:
