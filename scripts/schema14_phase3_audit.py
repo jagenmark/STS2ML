@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 import random
 from statistics import median
+import sys
 
 if __package__:
     from .schema14_audit_draws import fixed_draws
@@ -97,16 +98,19 @@ def window(root, segment, start, stop, mix):
 
 
 def bootstrap_sums(diff):
-    try:
-        import numpy as np
-    except ImportError:
-        indices = None
-    else:
-        indices = fixed_draws(np)
-    if indices is not None:
-        totals = np.asarray(diff, dtype=np.int8)[indices].sum(axis=1, dtype=np.int16)
-        totals.sort()
-        return totals.tolist()
+    # Avoid NumPy startup for standalone audits. Import to wait for initialization
+    # if another thread has already started loading it.
+    if sys.modules.get("numpy") is not None:
+        try:
+            import numpy as np
+        except ImportError:
+            pass
+        else:
+            indices = fixed_draws(np)
+            if indices is not None:
+                totals = np.asarray(diff, dtype=np.int8)[indices].sum(axis=1, dtype=np.int16)
+                totals.sort()
+                return totals.tolist()
     rng = random.Random(28832)
     return sorted(sum(rng.choices(diff, k=192)) for _ in range(10000))
 

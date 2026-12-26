@@ -1,3 +1,4 @@
+import builtins
 import json
 import sys
 
@@ -32,6 +33,20 @@ def test_compare_without_numpy(monkeypatch):
     expected = compare(a, b)
     monkeypatch.setitem(sys.modules, "numpy", None)
     assert compare(a, b[::-1]) == expected
+
+
+def test_dense_compare_does_not_import_cold_numpy(monkeypatch):
+    a, b = panels()
+    original_import = builtins.__import__
+
+    def forbid_numpy(name, *args, **kwargs):
+        if name == "numpy" or name.startswith("numpy."):
+            pytest.fail("cold comparison attempted to import NumPy")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.delitem(sys.modules, "numpy", raising=False)
+    monkeypatch.setattr(builtins, "__import__", forbid_numpy)
+    assert compare(a, b)["win"]["paired_bootstrap_95_pp"] == [-2.083, 12.5]
 
 
 def test_sparse_and_invalid_panels_skip_bootstrap(monkeypatch):
