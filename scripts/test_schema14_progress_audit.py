@@ -1,4 +1,7 @@
+import builtins
 import json
+import random
+import sys
 
 import pytest
 
@@ -158,6 +161,82 @@ def test_panel_requires_fixed_seeds_complete_receipts_and_matching_reports(tmp_p
     receipts.write_text(json.dumps(games))
     with pytest.raises(ValueError, match="Incomplete seed panel"):
         read_panel()
+
+
+def reference_interval(values):
+    rng = random.Random(audit.SWITCH)
+    n = len(values)
+    boot = sorted(sum(rng.choices(values, k=n)) / n for _ in range(10000))
+    return [round(boot[i], 3) for i in (249, 9749)]
+
+
+def test_paired_interval_exact_integer_panels(monkeypatch):
+    np = pytest.importorskip("numpy")
+    audit._panel_draws.cache_clear()
+    values = [float((i % 9 - 4) * 25) for i in range(192)]
+    for data in (values, [-100.] * 192, [100.] * 192, [-0.] * 192,
+                 [-100., 100.] * 96, [1.] + [0.] * 191, [float(i - 96) for i in range(192)]):
+        assert json.dumps(audit.paired_interval(data)) == json.dumps(reference_interval(data))
+    assert audit._panel_draws.cache_info().hits > 0
+    assert not audit._panel_draws(np, audit.draws.DRAW_SHA256).flags.writeable
+
+    # Even a warm cache must not mask a failed verification.
+    monkeypatch.setattr(audit.draws, "DRAW_SHA256", "0" * 64)
+    assert audit.paired_interval(values) == reference_interval(values)
+    assert audit._panel_draws(np, audit.draws.DRAW_SHA256) is None
+
+
+def test_paired_interval_keeps_python_inputs_and_errors(monkeypatch):
+    pytest.importorskip("numpy")
+    monkeypatch.setattr(audit, "_panel_draws", lambda *args: pytest.fail("unexpected fast path"))
+    values = [0.] * 191
+    fractional = values + [0.125]
+    assert audit.paired_interval(fractional) == reference_interval(fractional)
+    with pytest.raises(ZeroDivisionError):
+        audit.paired_interval([])
+    with pytest.raises(TypeError):
+        audit.paired_interval(values + [None])
+    monkeypatch.setattr(audit, "SWITCH", 28833)
+    assert audit.paired_interval(values + [100.]) == reference_interval(values + [100.])
+
+
+def test_paired_interval_passes_other_values_untouched_to_sampler(monkeypatch):
+    pytest.importorskip("numpy")
+
+    class Panel(list):
+        pass
+
+    class Score(float):
+        pass
+
+    class Sampled(Exception):
+        pass
+
+    def choices(self, population, *, k):
+        assert population is data and k == len(data)
+        raise Sampled
+
+    monkeypatch.setattr(random.Random, "choices", choices)
+    values = [0.] * 191
+    for data in (values, tuple(values + [1.]), Panel(values + [1.]), values + [Score(1.)],
+                 values + [1], values + [101.], values + [-101.], values + [0.125],
+                 values + [float("inf")], values + [float("nan")]):
+        with pytest.raises(Sampled):
+            audit.paired_interval(data)
+
+
+def test_paired_interval_does_not_load_numpy(monkeypatch):
+    original_import = builtins.__import__
+
+    def forbid_numpy(name, *args, **kwargs):
+        if name == "numpy" or name.startswith("numpy."):
+            pytest.fail("cold interval attempted to import NumPy")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.delitem(sys.modules, "numpy", raising=False)
+    monkeypatch.setattr(builtins, "__import__", forbid_numpy)
+    values = [float(i - 96) for i in range(192)]
+    assert audit.paired_interval(values) == reference_interval(values)
 
 
 def test_fixed_seed_decomposition_and_repeated_observations():
