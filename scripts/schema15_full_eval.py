@@ -132,10 +132,45 @@ def _predict(native, decision, cache):
     return native.predict([decision])
 
 
+class _FullEpisode(legacy.EpisodeTrace):
+    """Avoid re-ranking dominated inventory entries after combat projection."""
+
+    _combat = False
+
+    def observe_card_state(self, state, board):
+        self._combat = state is board and state["decision"] == "combat_play"
+        try:
+            super().observe_card_state(state, board)
+        finally:
+            self._combat = False
+
+    def observe_cards(self, cards, source):
+        if not self._combat:
+            return super().observe_cards(cards, source)
+
+        # A later shop lookup can depend on the winning rank. Keep the full
+        # legacy payload unless even an unaltered copy could not improve it.
+        best = False, {"deck": 0, "pile": 1, "hand": 6}[source]
+        inventory = self.cards
+        for card in cards or ():
+            if type(card) is dict and type(ident := card.get("id")) is str:
+                if "upgrades" in card:
+                    level = card["upgrades"]
+                elif "upgraded" in card:
+                    level = int(bool(card["upgraded"]))
+                else:
+                    level = 0 if card.get("after_upgrade") else None
+                if type(level) is int or "upgrades" not in card:
+                    previous = inventory.get((ident, level))
+                    if previous is not None and previous[0] <= best:
+                        continue
+            super().observe_cards((card,), source)
+
+
 @torch.inference_mode()
 def play(seed):
     check()
-    trace = Trace(seed)
+    trace = Trace(seed, episode_factory=_FullEpisode)
     observer = panel.cross.Trace(session)
     frame = observer.start(seed, 0, True)
     values = []

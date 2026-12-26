@@ -38,9 +38,9 @@ def value_reader(contract, training):
 
 
 class Trace:
-    def __init__(self, seed):
+    def __init__(self, seed, *, episode_factory=legacy.EpisodeTrace):
         self.seed = seed
-        self.t = t = legacy.EpisodeTrace()
+        self.t = t = episode_factory()
         t.route = EvalRoute()
         t.macro_choices = MacroChoices()
         self.previous = None
