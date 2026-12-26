@@ -12,6 +12,21 @@
 
 The old watch, evaluation and hybrid launchers belong to the stopped run. [Event and Ranwid probes](archive/schema14/) run from the repository root. Archive completed one-off scripts with their tests after checking imports, recorded commands and evidence links.
 
+## Reading source excerpts in PowerShell
+
+For several ranges in a small UTF-8 file, read it once from the repository root.
+Subtract one from the line numbers. PowerShell includes both endpoints.
+
+```powershell
+$path = "$PWD/experiments/silent_online/public_ppo/schema15/overlap_runner.py"
+$lines = [IO.File]::ReadAllLines($path)
+$lines[200..220]
+$lines[350..370]
+$lines[712..732]
+```
+
+Refresh after edits. Use `Get-Content -Tail` for growing logs.
+
 ## Phase 3 offline diagnostics
 
 See the [Phase 3 review](../docs/evidence/phase3/review.md) for reproduction and interpretation.
