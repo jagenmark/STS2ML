@@ -6,7 +6,7 @@ measures macro values and the effect of adding each offered card to that deck.
 
 # Set native thread limits and process priority before importing NumPy or Torch.
 # ruff: noqa: E402
-from schema15_eval_cli import KEYS, parse_full_args
+from schema15_eval_cli import parse_full_args
 
 if __name__ == "__main__":
     args = parse_full_args(__doc__)
@@ -41,7 +41,7 @@ if __name__ in ("__main__", "__mp_main__"):
         os.environ[variable] = "1"
 
 import numpy as np
-from schema15_scratch_eval import LIVE, block1, check, panel, torch
+from schema15_scratch_eval import KEYS, LIVE, block1, check, panel, torch
 from schema15.model import Actor, Critic, SHAPES
 from schema15.accelerated import FastRows
 from schema15.native_actor import DLL, NativeActor, Staged
