@@ -1,6 +1,14 @@
 """Record the actual legal actions and critic readings at each eval macro choice."""
 
 import json
+from types import SimpleNamespace
+
+
+def _describe_selected(option, cards):
+    option["name"] = " + ".join(c.get("name") or c["id"] for c in cards)
+    option["id"] = "+".join(c["id"] for c in cards)
+    if len(cards) == 1 and ("upgrades" in cards[0] or "upgraded" in cards[0]):
+        option["upgrades"] = int(cards[0].get("upgrades", cards[0].get("upgraded", 0)))
 
 
 def describe(state, action):
@@ -22,11 +30,7 @@ def describe(state, action):
         node = bound["node"]
         option.update(name=node["type"], col=node["col"], row=node["row"])
     elif "selected" in bound:
-        cards = bound["selected"]
-        option["name"] = " + ".join(c.get("name") or c["id"] for c in cards)
-        option["id"] = "+".join(c["id"] for c in cards)
-        if len(cards) == 1 and ("upgrades" in cards[0] or "upgraded" in cards[0]):
-            option["upgrades"] = int(cards[0].get("upgrades", cards[0].get("upgraded", 0)))
+        _describe_selected(option, bound["selected"])
     elif "bundle" in bound:
         bundle = bound["bundle"]
         cards = bundle.get("cards", []) if isinstance(bundle, dict) else bundle
@@ -46,6 +50,62 @@ def describe(state, action):
     if "price" in bound:
         option["price"] = bound["price"]
     return option
+
+
+def _plain_dict(value):
+    if type(value) is not dict:
+        return False
+    for key in value:
+        if type(key) is not str:
+            return False
+    return True
+
+
+def _selection_options(state, actions):
+    """Index ordinary flat selections once. Leave other bindings and errors to describe."""
+    if (not _plain_dict(state) or (type(actions) is not list and type(actions) is not tuple) or not actions
+            or type(state.get("decision")) is not str or state["decision"] != "card_select"
+            or type(state.get("cards")) is not list or not _plain_dict(state.get("macro_context", {}))):
+        return None
+
+    from schema14_env import Action
+
+    by_index = {}
+    for card in state["cards"]:
+        if (not _plain_dict(card) or type(card.get("index")) is not int
+                or type(card.get("id")) is not str or type(card.get("name", "")) is not str):
+            return None
+        upgrades = card.get("upgrades", card.get("upgraded", 0))
+        if type(upgrades) is not int and type(upgrades) is not bool:
+            return None
+        index = card["index"]
+        if index < 0 or index.bit_length() > 64:
+            return None
+        # Match only canonical host spellings. Let numeric parse aliases.
+        key = str(index)
+        if key in by_index:
+            return None
+        by_index[key] = card
+
+    options = []
+    for action in actions:
+        if type(action) is not Action and type(action) is not SimpleNamespace:
+            return None
+        kind, args = getattr(action, "kind", None), getattr(action, "args", None)
+        if (type(kind) is not str or kind != "select_cards" or not _plain_dict(args)
+                or len(args) != 1 or type(args.get("indices")) is not str):
+            return None
+        indices = args["indices"].split(",")
+        if len(indices) > 2 or (len(indices) == 2 and indices[0] == indices[1]):
+            return None
+        try:
+            cards = [by_index[i] for i in indices]
+        except KeyError:
+            return None
+        option = dict(kind=kind, args=args)
+        _describe_selected(option, cards)
+        options.append(option)
+    return options
 
 
 class MacroChoices:
@@ -71,7 +131,9 @@ class MacroChoices:
     def record(self, visit, state, actions, probabilities, picked, value, previous):
         if visit is None:
             return
-        options = [describe(state, a) for a in actions]
+        options = _selection_options(state, actions)
+        if options is None:
+            options = [describe(state, a) for a in actions]
         selection = state.get("card_selection") or {}
         purpose = selection.get("kind")
         if not purpose and state["decision"] == "card_select" and previous:
