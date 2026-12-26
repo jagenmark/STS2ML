@@ -40,6 +40,41 @@ class FightModel(nn.Module):
         return risk, hp.clamp_min(0).minimum(cap)
 
 
+_FIGHT_INPUTS = FightModel.inputs
+
+
+def _forecast_inputs(model, features, ids):
+    """Share map features across the built-in CPU model's encounter rows."""
+    def stacked():
+        return torch.stack([model.inputs(features, i) for i in ids])
+
+    if (type(model) is not FightModel or FightModel.inputs is not _FIGHT_INPUTS or "inputs" in vars(model)
+            or type(features) is not dict or type(model.index) is not dict
+            or torch.get_default_dtype() != torch.float32 or torch.get_default_device().type != "cpu"
+            or any(type(i) is not str for i in ids)):
+        return stacked()
+    weight = next(model.parameters(), None)
+    if (weight is None or weight.device.type != "cpu" or weight.dtype != torch.float32
+            or weight.ndim != 2 or weight.shape[1] != len(model.index)):
+        return stacked()
+
+    batch = np.zeros((len(ids), len(model.index)), dtype=np.float32)
+    shared = batch[0]
+    for key, value in features.items():
+        # Keep Torch's conversion and error behavior for unusual scalars. All
+        # integers in this range are exact in NumPy's intermediate double.
+        if type(key) is not str or type(value) not in (int, float) or not -2**53 <= value <= 2**53:
+            return stacked()
+        if key in model.index:
+            shared[model.index[key]] = value
+    batch[1:] = shared
+    for row, ident in enumerate(ids):
+        key = "enemy:" + ident
+        if key in model.index:
+            batch[row, model.index[key]] = 1
+    return torch.from_numpy(batch)
+
+
 @torch.no_grad()
 def forecast(model, features, odds):
     """Mix public encounter odds at the map decision. HP is conditional on surviving."""
@@ -49,7 +84,7 @@ def forecast(model, features, odds):
     weights = torch.tensor([odds[i] for i in ids], dtype=torch.float32)
     if not ids or min(odds.values()) < 0 or abs(weights.sum().item() - 1) > 1e-4:
         raise ValueError("Invalid encounter distribution")
-    logits, hp = model(torch.stack([model.inputs(features, i) for i in ids]))
+    logits, hp = model(_forecast_inputs(model, features, ids))
     risk = logits.sigmoid()
     survival = weights * (1 - risk)
     encounters = {ident: dict(probability=odds[ident], death_probability=float(risk[i]),
