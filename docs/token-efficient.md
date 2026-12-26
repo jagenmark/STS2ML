@@ -35,6 +35,18 @@ git grep -i 'CRC' -- "$ppo/README.md"
 git grep -n -i 'crc' -- "$ppo/rollout_shard.py" "$ppo/test_rollout_shard.py"
 ```
 
+When you know several line ranges in a small UTF-8 source file, read it once and return the excerpts in **one tool call**. Use one-based line numbers from the search. For example, to inspect lines 201-221, 351-371 and 713-733 of the runner from the repository root, run this single block.
+
+```powershell
+$path = "$PWD/experiments/silent_online/public_ppo/schema15/overlap_runner.py"
+$lines = [IO.File]::ReadAllLines($path)
+$lines[200..220]
+$lines[350..370]
+$lines[712..732]
+```
+
+PowerShell indexes from zero and includes both endpoints. Refresh after edits. Keep using `Get-Content -Tail` for growing logs and avoid loading large artifacts into memory.
+
 Read the enclosing function before editing. Follow callers if they determine the behavior. Check [test prerequisites](../AGENTS.md#verification--test-commands) before running tests.
 
 ## What is running?
