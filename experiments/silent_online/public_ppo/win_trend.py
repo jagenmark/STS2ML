@@ -4,6 +4,7 @@ The dashboard is a rolling view of terminals only. Here a fresh step limit
 is a loss. Each episode belongs to the update that reported its outcome.
 """
 import argparse
+import operator
 from bisect import bisect_left
 from collections import Counter
 import itertools
@@ -205,9 +206,13 @@ def audit(folder, start, stop, dashboard=None, *, widths=(256, 512, 1024),
     report["windows"] = {str(n): compare(metrics, episodes, n, blocks, draws, seed) for n in widths}
     # Non-overlapping segments for plotting, anchored at the same end.
     report["history"] = []
+    # logs() preserves segment order, including ties and gaps between fresh games.
+    version = operator.itemgetter("version")
     for end in reversed(range(stop, start + 127, -128)):
         sample = metrics[end-128-start:end-start]
-        _, w = window(sample, episodes)
+        first = bisect_left(episodes, end - 128, key=version)
+        last = bisect_left(episodes, end, lo=first, key=version)
+        _, w = window(sample, episodes[first:last])
         report["history"].append([w["start"], *w["counts"], w["caps"]])
     return report
 
