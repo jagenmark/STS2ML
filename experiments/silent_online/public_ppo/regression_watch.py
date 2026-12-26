@@ -176,12 +176,53 @@ def controls(rows, watches):
     return periods
 
 
+def _can_screen(sample):
+    # calibrate has already checked the control grid. Resampling reindexes every
+    # path contiguously, so checking the source counts once covers every draw.
+    return ((WIDTH, REFERENCE, TEST) == (128, 8, 2)
+            and (MIN_GAMES, MIN_EXPOSURE, MIN_EXPECTED) == (500, 100, 30)
+            and RULES == (WIN, *(Rule("conditional_" + name, i, i-1, .02, 3.)
+                                 for i, name in enumerate(STAGES[1:], 2)))
+            and WIN == Rule("fresh_win", 6, 1, .01, 2.)
+            and all(type(r) in (tuple, list) and len(r) == 8
+                    and all(type(x) is int and 0 <= x < 2**53 for x in r)
+                    and r[1] >= MIN_GAMES and r[1] >= r[2] >= r[3] >= r[4] >= r[5] >= r[6]
+                    and r[5] >= MIN_EXPOSURE and r[6] + r[7] <= r[1] for r in sample))
+
+
+def _possible_confirmation(path, rule):
+    """A first confirmation needs two losses against the same locked reference."""
+    i, j = rule.numerator, rule.denominator
+    old = sum(r[i] for r in path[:REFERENCE])
+    n = sum(r[j] for r in path[:REFERENCE])
+    # Absolute slack covers monitor's relative isclose tolerance for unit rates.
+    cutoff = rule.min_loss - 1e-12
+    for k in range(REFERENCE, len(path) - 2*TEST + 1):
+        a, b = path[k], path[k+1]
+        p = old/n
+        if p - (a[i]+b[i])/(a[j]+b[j]) >= cutoff:
+            c, d = path[k+2], path[k+3]
+            if p - (c[i]+d[i])/(c[j]+d[j]) >= cutoff:
+                return True
+        outgoing = path[k-REFERENCE]
+        old += a[i] - outgoing[i]
+        n += a[j] - outgoing[j]
+    return False
+
+
 def calibrate(rows, draws=DRAWS):
     """Historical pseudo-null only. Preserve joint milestones and short serial dependence."""
     sample = [r for r in rows if CONTROLS[0] <= r[0] < CONTROLS[-1]]
     if ([r[0] for r in sample] != list(range(CONTROLS[0], CONTROLS[-1], WIDTH))
             or any(r[1] < MIN_GAMES or r[5] < MIN_EXPOSURE for r in sample)):
         raise ValueError("Missing or sparse control blocks")
+    screen = _can_screen(sample)
+
+    def confirmed(path, rule):
+        if screen and not _possible_confirmation(path, rule):
+            return False
+        return bool(confirmations(monitor(path, rule)))
+
     out = []
     for size in (2, 4):
         seed = 17114 + size
@@ -193,8 +234,8 @@ def calibrate(rows, draws=DRAWS):
                 i = rng.randrange(len(sample)-size+1)
                 path.extend(sample[i:i+size])
             path = [(j*WIDTH, *r[1:]) for j, r in enumerate(path[:len(sample)])]
-            loss = bool(confirmations(monitor(path, WIN)))
-            local = any(confirmations(monitor(path, rule)) for rule in RULES[1:])
+            loss = confirmed(path, WIN)
+            local = any(confirmed(path, rule) for rule in RULES[1:])
             primary += loss
             milestone += local
             either += loss or local

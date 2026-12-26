@@ -3,6 +3,7 @@
 import io
 import json
 from pathlib import Path
+from random import Random
 import sys
 
 import pytest
@@ -151,6 +152,44 @@ def test_published_results_and_calibration(full):
     assert full["retrospective"]["offline_triage_criterion_met"]
     assert full["retrospective"]["published_follow_up"]["games_outside_grid"] == 134
     assert json.dumps(full, allow_nan=False)
+
+
+@pytest.mark.parametrize("wins, possible", [
+    ([600]*8 + [550]*4, True),  # Inclusive threshold against the locked reference.
+    ([600]*8 + [550]*3, False),
+    ([600]*8 + [550]*3 + [551], False),
+    ([600]*9 + [550]*4, True),  # Last possible start, shifted by one.
+    ([600]*8 + [550]*4 + [600]*2, True),
+    ([600]*8 + [550]*2 + [600]*2, False),
+])
+def test_calibration_screen(wins, possible):
+    rows = watch.history(sample(wins))
+    assert watch._possible_confirmation(rows, watch.WIN) is possible
+    assert bool(watch.confirmations(watch.monitor(rows, watch.WIN))) is possible
+
+
+def test_calibration_matches_unscreened_draws(monkeypatch):
+    rng = Random(859)
+    controls = list(range(watch.CONTROLS[0], watch.CONTROLS[-1], watch.WIDTH))
+    cases = []
+    for _ in range(8):
+        rows = [(v, *sorted(rng.sample(range(500, 6000), 6), reverse=True), 0)
+                for v in controls]
+        assert watch._can_screen(rows)
+        cases.append(rows)
+    for index, value in [(3, 99), (6, 1.0), (7, -1)]:
+        rows = [list(r) for r in cases[0]]
+        rows[0][index] = value
+        assert not watch._can_screen(rows)
+        cases.append(rows)
+    actual = [watch.calibrate(rows, draws=5) for rows in cases]
+    monkeypatch.setattr(watch, "_can_screen", lambda sample: False)
+    assert actual == [watch.calibrate(rows, draws=5) for rows in cases]
+    for index, value in [(0, 0), (1, 499), (5, 99)]:
+        rows = [list(r) for r in cases[0]]
+        rows[1][index] = value
+        with pytest.raises(ValueError, match="Missing or sparse"):
+            watch.calibrate(rows)
 
 
 def test_panels_keep_clusters_and_denominators_separate(full):
