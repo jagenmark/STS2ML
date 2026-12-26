@@ -1,18 +1,16 @@
-# Scripts directory
+# Scripts
 
-Active operational, diagnostic, and human-data scripts for **Schema 14**. Historical scripts are archived under `scripts/archive/` and `scripts/legacy/`.
+## Schema 15
 
-> **Maintenance rule:** Keep `scripts/` root focused on active tools. Move completed one-off experiment scripts and their tests to `scripts/archive/` at closeout.
+- [Live supervisor](schema15_live_supervisor.py) coordinates segments, retries and milestones. Follow the [workstation guide](../docs/windows-workstation.md) before operating it.
+- [Scratch panels](schema15_scratch_eval.py) evaluate the three weight types. [Full evaluation](schema15_full_eval.py) exports map and card traces. [Legacy milestones](schema15_eval_milestone.py) use the earlier protocol.
+- [Kickstart watcher](schema15_kick_watch.py), [evaluation](schema15_kick_eval.py) and [report](schema15_kick_report.py) belong to separate comparisons.
+- [Crossover](schema15_crossover.py) and [report](schema15_crossover_report.py) diagnose combat and macro choices offline.
+- [Storage estimates](experiment_storage.py) and [documentation checks](check_docs.py) are independent of training.
 
-## Active Schema 14 operations
+## Schema 14 reference
 
-- `schema14_watch.ps1` — Main supervised training watcher (full native & GPU desktop modes, memory recovery, rotation).
-- `schema14_eval.ps1` — Paired sampled/greedy EMA evaluation launcher with resource-yield retries.
-- `schema14_hybrid.ps1` — Hybrid evaluation/training helper.
-- `schema14_memory.py` — Read-only Windows private working set, commit, and GPU counter sampler.
-- `perf06_sync_check.py` — Verification helper for the active `perf06-map-sync1` save adapter.
-- `experiment_storage.py` — Disk reserve and experiment storage hygiene checker.
-- `check_docs.py` — Documentation link, English prose, anti-bloat size guard, and `docs/experiments/README.md` generator.
+The old watch, evaluation and hybrid launchers belong to the stopped run. [Event and Ranwid probes](archive/schema14/) run from the repository root. Archive completed one-off scripts with their tests after checking imports, recorded commands and evidence links.
 
 ## Phase 3 offline diagnostics
 

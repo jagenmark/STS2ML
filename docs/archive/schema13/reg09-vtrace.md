@@ -1,6 +1,6 @@
 # REG-09 · V-trace for both Schema 13 critics
 
-**Private, off by default.** Use this only if value reversal persists after [REG-07](private-learning.md#what-accumulation-changes). No historical comparison, training, engine, GPU test or change to the live run has been made for REG-09. See [the operating record](../../../AGENTS.md#active-main-run) for live settings.
+**Private, off by default.** Use this only if value reversal persists after [REG-07](private-learning.md#what-accumulation-changes). No historical comparison, training, engine, GPU test or change to the live run has been made for REG-09. See [the operating record](../../windows-workstation.md#run-settings) for live settings.
 
 ## What changes
 

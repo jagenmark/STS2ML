@@ -146,6 +146,7 @@ class FastRows(Rows):
         self.counts = {}
         self.cards = {}
         self.commands = {}
+        self.topology = None
 
     def lookup(self, key, fn, *args):
         if key not in self.records:
@@ -634,28 +635,74 @@ class FastRows(Rows):
     def summaries(self, roots, memory):
         from math import log2
         from . import routes
+        from .route_odds import ODDS, Topology
 
         graph = self.graph
-        if memory.fire is not None and memory.odds is None and not memory.event_only:
-            ids = {pos: i for i, pos in enumerate(graph)}
-            types = {k: i for i, k in enumerate(routes.KINDS)}
-            nodes = tuple(
-                (types.get(kind, -1), tuple(sorted(ids[t] for t in edges)))
-                for kind, edges in graph.values()
+        odds = memory.odds
+        if odds is None and not memory.event_only:
+            if memory.fire is not None:
+                ids = {pos: i for i, pos in enumerate(graph)}
+                types = {k: i for i, k in enumerate(routes.KINDS)}
+                nodes = tuple(
+                    (types.get(kind, -1), tuple(sorted(ids[t] for t in edges)))
+                    for kind, edges in graph.values()
+                )
+                rows = self.native.routes(
+                    nodes,
+                    tuple(ids[t] for t in roots),
+                    routes.KINDS,
+                    routes.PREFIX,
+                    routes.ROOMS,
+                    memory.fire,
+                )
+                if rows is not None:
+                    for row in rows:
+                        if row:
+                            row["route.log_paths"] = log2(row["route.paths"] + 1)
+                    return {root: row for root, row in zip(roots, rows, strict=True) if row}
+            return routes.summaries(graph, roots, memory)
+        if (
+            type(memory) is not routes.Memory
+            or (memory.fire is not None and type(memory.fire) is not bool)
+            or routes.BASE != (10, 2, 3)
+            or len(graph) > 256
+            or (
+                not memory.event_only
+                and (
+                    type(odds) is not tuple
+                    or len(odds) != 3
+                    or any(type(n) is not int or n < 0 for n in odds)
+                )
             )
-            rows = self.native.routes(
-                nodes,
-                tuple(ids[t] for t in roots),
-                routes.KINDS,
-                routes.PREFIX,
-                routes.ROOMS,
-                memory.fire,
+        ):
+            return routes.summaries(graph, roots, memory)
+        signature = tuple(
+            (k, kind, tuple(edges)) for k, (kind, edges) in sorted(graph.items())
+        )
+        plan = self.topology
+        if plan is None or plan.signature != signature:
+            self.topology = plan = Topology(signature, self.native)
+        if plan.handle is not None:
+            points = tuple(pt for pt in roots if pt in plan.ids)
+            ids = tuple(plan.ids[pt] for pt in points)
+            values = self.native.route_odds(
+                plan.handle,
+                ids,
+                (0, 0, 0) if memory.event_only else tuple(min(n, 100) for n in odds),
+                memory.shop,
+                memory.no_monster,
+                memory.event_only,
             )
-            if rows is not None:
-                for row in rows:
-                    if row:
-                        row["route.log_paths"] = log2(row["route.paths"] + 1)
-                return {root: row for root, row in zip(roots, rows, strict=True) if row}
+            if values is not None:
+                suffixes, self.route_hits, self.route_misses = values
+                plan.structural(ids, memory.fire)
+                return {
+                    point: {**plan.static[i, memory.fire], **dict(zip(ODDS, suffix, strict=True))}
+                    for point, i, suffix in zip(points, ids, suffixes, strict=True)
+                    if suffix is not None
+                }
+            # The bounded memo can decline a query after consuming a one-shot iterator.
+            return routes.summaries(graph, points, memory)
         return routes.summaries(graph, roots, memory)
 
     def context(self, state, combat, source):

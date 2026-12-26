@@ -66,3 +66,37 @@ def test_failure_limits_discarded_work(tmp_path, monkeypatch, reason):
     assert len(pool.jobs) == 12
     assert all(f.cancelled() for f, _ in pool.jobs[1:])
     assert tasks[0][1].exists() == (reason == "stop")
+
+
+def test_final_wave_stop_saves_completed_game_without_publishing_panel(tmp_path, monkeypatch):
+    pool = Pool()
+    tasks, games = panel(tmp_path, 1)
+
+    def complete(pending, return_when):
+        (future,) = pending
+        future.set_result({"seed": "seed0"})
+        (tmp_path / "STOP").touch()
+        return {future}, set()
+
+    monkeypatch.setattr(ev, "wait", complete)
+    with pytest.raises(InterruptedError):
+        ev.collect(pool, tasks, games, 128, tmp_path, 2)
+    assert json.loads(tasks[0][1].read_bytes()) == {"seed": "seed0"}
+
+
+def test_peer_failure_keeps_successes(tmp_path, monkeypatch):
+    pool = Pool()
+    tasks, games = panel(tmp_path, 3)
+
+    def complete(pending, return_when):
+        failed, saved = pending
+        failed.set_exception(TimeoutError())
+        saved.set_result({"seed": "seed1"})
+        return {failed, saved}, set()
+
+    monkeypatch.setattr(ev, "wait", complete)
+    with pytest.raises(TimeoutError):
+        ev.collect(pool, tasks, games, 128, tmp_path, 2)
+    assert len(pool.jobs) == 2
+    assert not tasks[0][1].exists()
+    assert json.loads(tasks[1][1].read_bytes()) == {"seed": "seed1"}

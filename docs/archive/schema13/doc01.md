@@ -1,7 +1,7 @@
 # DOC-01 · Does the navigation guide save context?
 
 On 13 December 2026 two fresh GPT-6.2 Sol Medium agents reviewed commit
-`296f8fb`. A skipped the [guide](../../token-efficient.md). B read it within
+`296f8fb`. A skipped the [guide](../../README.md). B read it within
 the same six-call limit. Both had the shared instructions. This measures
 explicit use, leaving discovery by a new agent untested.
 

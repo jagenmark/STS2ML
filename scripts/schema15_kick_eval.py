@@ -115,10 +115,13 @@ def collect(pool, tasks, games, version, arm, limit):
                 if (arm / "STOP").exists():
                     raise InterruptedError("KICK-01 paused")
                 pending[pool.submit(play, task[2])] = task
+            if (arm / "STOP").exists():
+                raise InterruptedError("KICK-01 paused")
             if not pending:
                 return
             done, _ = wait(pending, return_when=FIRST_COMPLETED)
-            for future in done:
+            # Save successful results from the same wait even if a peer failed.
+            for future in sorted(done, key=lambda f: f.cancelled() or f.exception() is not None):
                 panel, file, (seed, i, name) = pending.pop(future)
                 row = future.result()
                 if row["seed"] != seed:

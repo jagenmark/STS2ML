@@ -1,6 +1,6 @@
 # Shared actor weights and PIMC costs at v21618
 
-This is an interim measurement for PERF-01 and PERF-02 on 12 December 2026. Main reached a manual pause at v21618. All tests after the pause used separate processes and kept the [saved settings](../../../AGENTS.md#active-main-run) intact. The results below distinguish full PPO, frozen collection, warm search and native inference. See the [machine-readable record](../../evidence/shared-panels-v21618.json) for all launches and uncertainty estimates.
+This is an interim measurement for PERF-01 and PERF-02 on 12 December 2026. Main reached a manual pause at v21618. All tests after the pause used separate processes and kept the [saved settings](../../windows-workstation.md#run-settings) intact. The results below distinguish full PPO, frozen collection, warm search and native inference. See the [machine-readable record](../../evidence/shared-panels-v21618.json) for all launches and uncertainty estimates.
 
 ## Full PPO with concurrent search
 
