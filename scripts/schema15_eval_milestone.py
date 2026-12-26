@@ -32,7 +32,9 @@ from schema15.trace import guard
 
 
 def extract_actor_blob(ckpt_path: Path, key: str) -> bytes:
-    ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    # S15 publishes torch.save zip archives. Page in only the selected actor,
+    # leaving optimizer, critic and other policy storages on disk.
+    ck = torch.load(ckpt_path, map_location="cpu", weights_only=False, mmap=True)
     state = {k[len("actor.") :]: v for k, v in ck[key].items() if k.startswith("actor.")}
     actor = Actor(SHAPES[1]).eval()
     missing, unexpected = actor.load_state_dict(state, strict=True)
