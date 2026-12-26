@@ -27,9 +27,13 @@ def source():
     from .selection import normalize
     from .manifest import IDENTITIES
 
+    by_key = {}
+    for ident in IDENTITIES:
+        by_key.setdefault(normalize(ident), []).append(ident)
+
     mapping = {}
     for name in names:
-        matches = [ident for ident in IDENTITIES if normalize(ident) == normalize(name)]
+        matches = by_key.get(normalize(name), ())
         if len(matches) > 1:
             raise ValueError(f"Ambiguous source {name}")
         mapping[name] = matches[0] if matches else f"HOOK.{name}"
