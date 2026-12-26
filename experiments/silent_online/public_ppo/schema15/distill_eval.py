@@ -9,9 +9,10 @@ import numpy as np
 import torch
 
 from . import distill_shards as ds
-from .distill_collect import NAME, Teacher, Worker
+from .distill_collect import NAME, Dual, Teacher, Worker
 from .distill_train import DOMAINS, HEADS, SHAPES_BY_NAME, student_path
-from .native_actor import NativeActor
+from .dual_menu import Addresses
+from .native_actor import NativeActor, Staged
 from .trace import guard
 
 
@@ -80,6 +81,15 @@ def check_offline(metrics):
         raise ValueError("Offline gates not satisfied")
 
 
+def predict_student(dual, student, d):
+    """Reuse the current Dual episode's projection cache for native staging."""
+    if type(dual) is Dual and type(student) is NativeActor:
+        cache = getattr(dual, "cache", None)
+        if type(cache) is Addresses:
+            return student.predict([Staged.accelerated(d, cache)])
+    return student.predict([d])
+
+
 def game(dual, student, seed, i):
     frame = dual.start(seed, i, evaluate=True)
     while not frame.done:
@@ -89,7 +99,7 @@ def game(dual, student, seed, i):
         if student is None:
             logits = dual.teacher.actor.forward(batch)["logits"] + np.asarray(d.event_bias, "f")
         else:
-            result = student.predict([d])
+            result = predict_student(dual, student, d)
             if not result.legal.all():
                 raise ValueError("Native mask drift")
             logits = result.logits[0]

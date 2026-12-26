@@ -48,6 +48,7 @@ from schema15.export import export_actor
 from schema15.model import Actor, SHAPES
 from schema15.native_actor import NativeActor
 from schema15.trace import guard
+from schema15.distill_eval import predict_student
 
 
 def extract_actor_blob(ckpt_path: Path, key: str) -> bytes:
@@ -146,7 +147,7 @@ def run_game(dual, student, seed, idx):
         if frame.steps % 128 == 0:
             guard()
         _, _, d = dual.observe(frame)
-        result = student.predict([d])
+        result = predict_student(dual, student, d)
         if not result.legal.all():
             raise ValueError("Native mask drift")
         logits = result.logits[0]
