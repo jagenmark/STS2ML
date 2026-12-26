@@ -168,7 +168,7 @@ This is a functional check. No real search, game engine, GPU, checkpoint,
 main-run change or gameplay estimate is in scope. [EI-01](../../experiments/README.md)
 must establish fresh delivery and acceptable cost alongside changing policies
 before any separately authorized, isolated training comparison. Follow the
-[roadmap](../../roadmap.md) and [operating rules](../../../AGENTS.md#active-main-run).
+[roadmap](../../roadmap.md) and [operating rules](../../windows-workstation.md#run-settings).
 
 ### Reproduce the offline check
 

@@ -25,7 +25,7 @@ Both use bounded beam search. Inspect [Spire Solver's turn frontier](https://git
 
 ## Original design
 
-Design review, 13 December 2026. No implementation, run or adoption decision. The [roadmap](../../roadmap.md#whole-fight-search-pilot) assigns whole-fight scaling to PIMC-06. Use its result to choose **one** mechanism check below. Keep standard search until a separately approved comparison supports a change.
+Design review, 13 December 2026. No implementation, run or adoption decision. The [roadmap](../roadmap-2026-12-26.md#whole-fight-search-pilot) assigns whole-fight scaling to PIMC-06. Use its result to choose **one** mechanism check below. Keep standard search until a separately approved comparison supports a change.
 
 The public reference asks whether spending more at a particular decision can improve survival with the information available to the player. The privileged diagnostic asks whether a legal winning line exists in one particular simulator world. Neither provides an optimal action label.
 

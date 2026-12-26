@@ -1,0 +1,198 @@
+{
+  "study": "s15-trunk-ablation-20261225",
+  "baseline": {
+    "checkpoint": "artifacts/s15-phase3/student-4x256x768-v2/pass-6.pt",
+    "sha256": "9c3163f534b4fbfbb48cd6744bb41fb5d04512e0c85dd3ab480bf3a5a2cb383a",
+    "block1_wins": 104,
+    "safety_wins": 84,
+    "n": 192
+  },
+  "TRUNK-01": {
+    "artifact_dir": "artifacts/s15-trunk-ablation-20261225/step1",
+    "intervention": "Detach policy.context before critic forward on pass-6.pt; plain Adam eps=1e-5, LR 1e-5->5e-5, T=1.0, 2 critic warmups, standard 512-row block shuffle.",
+    "updates": 51,
+    "stop_state": "strength_stop",
+    "cost": {
+      "fresh": 3806581,
+      "practice": 951745,
+      "seed_replay": 255178,
+      "total": 5013504
+    },
+    "fresh_episodes": {
+      "all": [1255, 6215],
+      "v0_v24": [591, 3033],
+      "v25_v50": [664, 3182]
+    },
+    "timing_warm_median": {
+      "collect_s": 28.974,
+      "learner_s": 22.706,
+      "stage_and_target_s": 3.517,
+      "wall_s": 28.974,
+      "dec_per_s": 3392.8
+    },
+    "means_policy_updates": {
+      "combat_start_kl": 0.0013527697099524798,
+      "macro_start_kl": 0.0008087711033354304,
+      "combat_clip_fraction": 0.006986790824272647,
+      "macro_clip_fraction": 0.0014945946280094879,
+      "value_drift": 0.010227907608712467
+    },
+    "v51": {
+      "checkpoint": "602b82fbfa22fc7ee06478b9d0736f428190c3b4dd4f0c08d7ce1a5423304f2e",
+      "paired": {
+        "raw_vs_v0": {
+          "wins_a": 82,
+          "wins_b": 104,
+          "n": 192,
+          "delta_pp": -11.458333333333334,
+          "ci95": [-19.270833333333332, -3.6458333333333335],
+          "a_only": 20,
+          "b_only": 42,
+          "p_value": 0.007148733833163067
+        },
+        "ema_vs_v0": {
+          "wins_a": 101,
+          "wins_b": 104,
+          "n": 192,
+          "delta_pp": -1.5625,
+          "ci95": [-6.770833333333333, 3.6458333333333335],
+          "a_only": 11,
+          "b_only": 14,
+          "p_value": 0.6900379657745361
+        },
+        "safety": {
+          "wins_a": 64,
+          "wins_b": 84,
+          "n": 192,
+          "delta_pp": -10.416666666666666,
+          "ci95": [-17.708333333333332, -3.125],
+          "a_only": 17,
+          "b_only": 37,
+          "p_value": 0.009073340339587177
+        }
+      },
+      "summary_raw": {
+        "wins": 82,
+        "win_pct": 42.708,
+        "clear1": 83.333,
+        "clear2": 85.0,
+        "clear3": 60.294,
+        "a2_hp_pct": 47.211,
+        "a3_hp_pct": 56.808,
+        "a3_relics": 10.103,
+        "elites_per_run": 3.427,
+        "smith_pct": 49.17,
+        "skip_pct": 39.321,
+        "caps": 0
+      },
+      "summary_ema": {
+        "wins": 101,
+        "win_pct": 52.604,
+        "clear1": 84.375,
+        "clear2": 89.506,
+        "clear3": 69.655,
+        "a2_hp_pct": 37.955,
+        "a3_hp_pct": 52.621,
+        "a3_relics": 11.124,
+        "elites_per_run": 4.625,
+        "smith_pct": 55.006,
+        "skip_pct": 32.723,
+        "caps": 0
+      }
+    }
+  },
+  "TRUNK-02": {
+    "artifact_dir": "artifacts/s15-trunk-ablation-20261225/step2",
+    "intervention": "Separate actor_combat and actor_macro (both cloned from pass-6.pt), detached critic, and 8-row fine sequence shuffling inside 512-row microbatches (all 24 lanes per Adam step; -65.1% minibatch advantage SD); plain Adam eps=1e-5, LR 1e-5->5e-5, T=1.0, 2 critic warmups.",
+    "updates": 51,
+    "stop_state": "complete",
+    "cost": {
+      "fresh": 3805078,
+      "practice": 955397,
+      "seed_replay": 253029,
+      "total": 5013504
+    },
+    "fresh_episodes": {
+      "all": [1262, 6182],
+      "v0_v24": [658, 3022],
+      "v25_v50": [604, 3160]
+    },
+    "timing_warm_median": {
+      "collect_s": 29.518,
+      "learner_s": 26.921,
+      "stage_and_target_s": 6.438,
+      "wall_s": 29.518,
+      "dec_per_s": 3330.3
+    },
+    "means_policy_updates": {
+      "combat_start_kl": 0.001358511116431684,
+      "macro_start_kl": 0.0019032704757944662,
+      "combat_clip_fraction": 0.006735354340166931,
+      "macro_clip_fraction": 0.008669369573095873,
+      "value_drift": 0.012647975395985056
+    },
+    "v51": {
+      "checkpoint": "3f2068dc0e1b4730d15d0cf47e21f2d5be0c7ca0a6c86389b76fee66410dcd87",
+      "paired": {
+        "raw_vs_v0": {
+          "wins_a": 74,
+          "wins_b": 104,
+          "n": 192,
+          "delta_pp": -15.625,
+          "ci95": [-22.916666666666668, -7.8125],
+          "a_only": 16,
+          "b_only": 46,
+          "p_value": 0.00017632711255144299
+        },
+        "ema_vs_v0": {
+          "wins_a": 95,
+          "wins_b": 104,
+          "n": 192,
+          "delta_pp": -4.6875,
+          "ci95": [-9.375, 0.0],
+          "a_only": 7,
+          "b_only": 16,
+          "p_value": 0.0931396484375
+        },
+        "safety": {
+          "wins_a": 77,
+          "wins_b": 84,
+          "n": 192,
+          "delta_pp": -3.6458333333333335,
+          "ci95": [-11.979166666666666, 4.6875],
+          "a_only": 29,
+          "b_only": 36,
+          "p_value": 0.4570207854105899
+        }
+      },
+      "summary_raw": {
+        "wins": 74,
+        "win_pct": 38.542,
+        "clear1": 83.854,
+        "clear2": 83.23,
+        "clear3": 55.224,
+        "a2_hp_pct": 41.563,
+        "a3_hp_pct": 53.532,
+        "a3_relics": 10.381,
+        "elites_per_run": 3.891,
+        "smith_pct": 53.745,
+        "skip_pct": 37.793,
+        "caps": 0
+      },
+      "summary_ema": {
+        "wins": 95,
+        "win_pct": 49.479,
+        "clear1": 83.333,
+        "clear2": 91.875,
+        "clear3": 64.626,
+        "a2_hp_pct": 37.356,
+        "a3_hp_pct": 51.447,
+        "a3_relics": 11.204,
+        "elites_per_run": 4.646,
+        "smith_pct": 55.583,
+        "skip_pct": 33.253,
+        "caps": 0
+      }
+    }
+  }
+}

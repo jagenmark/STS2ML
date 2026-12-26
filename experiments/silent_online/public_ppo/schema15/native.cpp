@@ -59,28 +59,174 @@ bool equal(Obj a, Obj b) {
 // A direct-mapped episode cache owns one strong reference per occupied slot.
 // Only frozen, checked records can hit. Rows with preview links always go
 // through owner-local validation again, even if their CSR payload is reused.
+// Canonical binary key encoder for FastRows episode caches. Preserves exact
+// Python types (None, bool, int, float IEEE-754 bits, str UTF-8, dict/list/tuple order).
+bool encode_value(Obj o, std::string& out) {
+    if (o == Py_None) { out.push_back(0); return true; }
+    if (o == Py_True) { out.push_back(1); return true; }
+    if (o == Py_False) { out.push_back(2); return true; }
+    if (PyLong_CheckExact(o)) {
+        int overflow = 0;
+        long long v = PyLong_AsLongLongAndOverflow(o, &overflow);
+        if (!overflow && (v != -1 || !PyErr_Occurred())) {
+            out.push_back(3);
+            out.append(reinterpret_cast<const char*>(&v), sizeof(v));
+            return true;
+        }
+        if (PyErr_Occurred()) PyErr_Clear();
+        return false;
+    }
+    if (PyFloat_CheckExact(o)) {
+        double v = PyFloat_AS_DOUBLE(o);
+        out.push_back(4);
+        out.append(reinterpret_cast<const char*>(&v), sizeof(v));
+        return true;
+    }
+    if (PyUnicode_CheckExact(o)) {
+        Py_ssize_t len = 0;
+        const char* s = PyUnicode_AsUTF8AndSize(o, &len);
+        if (!s) return false;
+        out.push_back(5);
+        uint32_t u = static_cast<uint32_t>(len);
+        out.append(reinterpret_cast<const char*>(&u), sizeof(u));
+        out.append(s, static_cast<size_t>(len));
+        return true;
+    }
+    if (PyDict_CheckExact(o)) {
+        out.push_back(6);
+        uint32_t sz = static_cast<uint32_t>(PyDict_GET_SIZE(o));
+        out.append(reinterpret_cast<const char*>(&sz), sizeof(sz));
+        Py_ssize_t pos = 0;
+        Obj k, v;
+        while (PyDict_Next(o, &pos, &k, &v)) {
+            if (!encode_value(k, out) || !encode_value(v, out)) return false;
+        }
+        return true;
+    }
+    if (PyList_CheckExact(o)) {
+        out.push_back(7);
+        Py_ssize_t sz = PyList_GET_SIZE(o);
+        uint32_t u = static_cast<uint32_t>(sz);
+        out.append(reinterpret_cast<const char*>(&u), sizeof(u));
+        for (Py_ssize_t i = 0; i < sz; ++i)
+            if (!encode_value(PyList_GET_ITEM(o, i), out)) return false;
+        return true;
+    }
+    if (PyTuple_CheckExact(o)) {
+        out.push_back(8);
+        Py_ssize_t sz = PyTuple_GET_SIZE(o);
+        uint32_t u = static_cast<uint32_t>(sz);
+        out.append(reinterpret_cast<const char*>(&u), sizeof(u));
+        for (Py_ssize_t i = 0; i < sz; ++i)
+            if (!encode_value(PyTuple_GET_ITEM(o, i), out)) return false;
+        return true;
+    }
+    return false;
+}
+
+Obj fast_encode(Obj, Obj obj) try {
+    static thread_local std::string buf;
+    buf.clear();
+    if (buf.capacity() < 4096) buf.reserve(4096);
+    if (encode_value(obj, buf))
+        return PyBytes_FromStringAndSize(buf.data(), static_cast<Py_ssize_t>(buf.size()));
+    check(!PyErr_Occurred());
+    // Fallback for uncommon types (e.g., MappingProxyType or big ints).
+    Ref json_mod(PyImport_ImportModule("json"));
+    Ref dumps(PyObject_GetAttrString(json_mod, "dumps"));
+    Ref s(PyObject_CallOneArg(dumps, obj));
+    return PyUnicode_AsUTF8String(s);
+} ENTRY_END
+
+Obj encode_key(Obj encode, Obj obj) {
+    if (PyCFunction_Check(encode) && PyCFunction_GET_FUNCTION(encode) == reinterpret_cast<PyCFunction>(fast_encode))
+        return fast_encode(nullptr, obj);
+    return PyObject_CallOneArg(encode, obj);
+}
+
 struct Entry {
     Obj row = nullptr;
+    Obj specs = nullptr;
     bool local = false;
-    std::vector<uint8_t> payload;
-    // Tags and priors are owned by the pinned immutable tree. Relative end
-    // offsets and local preview indices are rebased for each new owner.
+    // Flat CSR arrays avoid byte-unpacking on every cache hit.
+    std::vector<uint32_t> ends;
+    std::vector<uint16_t> layouts;
+    std::vector<uint8_t> masks, ordinals;
+    std::vector<float> values;
+    // Pre-decoded tags and pinned prior references avoid Python tuple/int
+    // extraction on every cache hit. Relative end offsets and preview indices
+    // are rebased for each owner.
     struct Part {
-        Obj tags, prior;
-        int end, target;
+        Obj prior;
+        int32_t tag_count, end, target;
         float weight;
-        Part(Obj t, Obj p, int dest, float w)
-            : tags(Py_NewRef(t)), prior(Py_NewRef(p)), end(0), target(dest), weight(w) {}
+        Part(Obj p, int32_t tc, int32_t dest, float w)
+            : prior(Py_NewRef(p)), tag_count(tc), end(0), target(dest), weight(w) {}
         Part(const Part&) = delete;
-        Part(Part&& other) noexcept : Part(other.tags, other.prior, other.target, other.weight) {
-            end=other.end;
+        Part(Part&& other) noexcept
+            : prior(other.prior), tag_count(other.tag_count), end(other.end),
+              target(other.target), weight(other.weight) {
+            other.prior = nullptr;
         }
-        ~Part() { Py_DECREF(tags); Py_DECREF(prior); }
+        ~Part() { Py_XDECREF(prior); }
     };
     std::vector<Part> parts;
-    ~Entry() { Py_XDECREF(row); }
+    std::vector<int32_t> tag_ids;
+    ~Entry() { Py_XDECREF(row); Py_XDECREF(specs); }
 };
+#include "deck_cache.h"
+
+struct PriorTable {
+    struct Slot {
+        Obj key = nullptr;
+        uint32_t gen = 0;
+        int32_t value = -1;
+    };
+    std::vector<Slot> slots;
+    uint32_t generation = 0;
+    int32_t count = 0;
+
+    PriorTable() : slots(512) {}
+
+    void reset() {
+        count = 0;
+        if (++generation == 0) {
+            for (auto& s : slots) s.gen = 0;
+            generation = 1;
+        }
+    }
+
+    void grow() {
+        std::vector<Slot> next(slots.size() * 2);
+        const size_t mask = next.size() - 1;
+        for (const auto& s : slots) {
+            if (s.gen != generation) continue;
+            size_t h = (reinterpret_cast<uintptr_t>(s.key) >> 4);
+            size_t idx = (h ^ (h >> 8)) & mask;
+            while (next[idx].gen == generation) idx = (idx + 1) & mask;
+            next[idx] = s;
+        }
+        slots.swap(next);
+    }
+
+    // Returns (slot_index, is_fresh).
+    std::pair<int32_t, bool> intern(Obj key) {
+        if (size_t(count) * 2 >= slots.size()) grow();
+        const size_t mask = slots.size() - 1;
+        size_t h = (reinterpret_cast<uintptr_t>(key) >> 4);
+        size_t idx = (h ^ (h >> 8)) & mask;
+        while (slots[idx].gen == generation) {
+            if (slots[idx].key == key) return {slots[idx].value, false};
+            idx = (idx + 1) & mask;
+        }
+        int32_t id = count++;
+        slots[idx] = {key, generation, id};
+        return {id, true};
+    }
+};
+
 struct Cache {
+    DeckCache deck;
     std::array<Entry,4096> entries;
     struct Prior {
         Obj values = nullptr;
@@ -88,6 +234,15 @@ struct Cache {
         ~Prior() { Py_XDECREF(values); }
     };
     std::array<Prior,256> priors;
+    PriorTable intern_table;
+    // Reusable scratch vectors for prepare_actor to avoid per-decision heap churn.
+    std::vector<uint32_t> b_offsets;
+    std::vector<uint16_t> b_layouts;
+    std::vector<uint8_t> b_masks, b_ordinals;
+    std::vector<float> b_values;
+    std::vector<int32_t> s_ids, s_roots, s_positions, s_refs;
+    std::vector<float> s_prior;
+    std::vector<int> s_kinds;
 
     const std::array<float,128>& frozen(Obj values) {
         // The immutable tuple is pinned while resident. Never key by a
@@ -111,8 +266,14 @@ struct Cache {
         auto& e = entries[(h ^ (h>>12)) % entries.size()];
         if (row != e.row) {
             Py_XSETREF(e.row, Py_NewRef(row));
-            e.payload.clear();
+            Py_CLEAR(e.specs);
+            e.ends.clear();
+            e.layouts.clear();
+            e.masks.clear();
+            e.ordinals.clear();
+            e.values.clear();
             e.parts.clear();
+            e.tag_ids.clear();
             e.local = false;
         }
         return e;
@@ -176,7 +337,10 @@ Obj validate(Obj, Obj args) try {
         Obj row = at(menu, i), pair = at(pairs, i);
         // A flat pair selector repeats an immutable template. Each binding,
         // bias and address pair must still be checked independently.
-        if (!i || row != at(menu, i-1)) validate_row(row, board, vocab, 0, false);
+        if (!i || row != at(menu, i-1)) {
+            auto& entry = cache->get(row);
+            if (!entry.local) entry.local = validate_row(row, board, vocab, 0, false);
+        }
         Ref role(ATTR(row, role)), kind(ATTR(at(commands, i), kind));
         Obj spec = PyDict_GetItemWithError(refs, role);
         check(spec && equal(role, kind) && size(pair) == 2 &&
@@ -202,41 +366,32 @@ struct Batch {
     std::vector<float> values;
 
     void cached(Obj row, Obj specs, Entry& entry) {
-        // Binary segments are [layout:u16, mask:u8, count:u8, ordinals, values].
-        auto& data = entry.payload;
-        if (data.empty()) {
-            size_t start = layouts.size();
-            append(row, specs, 0);
-            size_t count = layouts.size()-start;
-            if (count > 64) return;
-            data.reserve(4*count + 5*(values.size()-offsets[start]));
-            for (size_t j=start; j<layouts.size(); ++j) {
-                auto a=offsets[j], b=offsets[j+1];
-                data.push_back(layouts[j] & 255);
-                data.push_back(layouts[j] >> 8);
-                data.push_back(masks[j]);
-                data.push_back(b-a);
-                if (b>a) {
-                    data.insert(data.end(),ordinals.begin()+a,ordinals.begin()+b);
-                    auto ptr = reinterpret_cast<const uint8_t*>(values.data()+a);
-                    data.insert(data.end(),ptr,ptr+4*(b-a));
-                }
-            }
+        if (entry.specs == specs && !entry.ends.empty()) {
+            const size_t base = values.size();
+            check(base + entry.values.size() <= UINT32_MAX);
+            layouts.insert(layouts.end(), entry.layouts.begin(), entry.layouts.end());
+            masks.insert(masks.end(), entry.masks.begin(), entry.masks.end());
+            ordinals.insert(ordinals.end(), entry.ordinals.begin(), entry.ordinals.end());
+            values.insert(values.end(), entry.values.begin(), entry.values.end());
+            const size_t n = entry.ends.size();
+            const size_t prev = offsets.size();
+            offsets.resize(prev + n);
+            for (size_t j = 0; j < n; ++j) offsets[prev + j] = uint32_t(base + entry.ends[j]);
             return;
         }
-        for (size_t i=0; i<data.size();) {
-            layouts.push_back(data[i] + 256*data[i+1]);
-            masks.push_back(data[i+2]);
-            int n = data[i+3];
-            i += 4;
-            if (n) {
-                ordinals.insert(ordinals.end(),data.begin()+i,data.begin()+i+n);
-                values.resize(values.size()+n);
-                std::memcpy(values.data()+values.size()-n,data.data()+i+n,n*4);
-                i += 5*n;
-            }
-            offsets.push_back(values.size());
-        }
+        size_t start = layouts.size();
+        append(row, specs, 0);
+        size_t count = layouts.size() - start;
+        if (count > 64) return;
+        Py_CLEAR(entry.specs);
+        const auto base = offsets[start];
+        entry.ends.resize(count);
+        for (size_t j = 0; j < count; ++j) entry.ends[j] = offsets[start + j + 1] - base;
+        entry.layouts.assign(layouts.begin() + start, layouts.end());
+        entry.masks.assign(masks.begin() + start, masks.end());
+        entry.ordinals.assign(ordinals.begin() + base, ordinals.end());
+        entry.values.assign(values.begin() + base, values.end());
+        entry.specs = Py_NewRef(specs);
     }
 
     void append(Obj row, Obj specs, int depth, bool descend = true) {
@@ -284,12 +439,13 @@ Obj pack(Obj, Obj args) try {
     b.values.reserve(1024); b.ordinals.reserve(1024);
     for (Py_ssize_t i = 0; i < size(board); ++i) {
         Obj row = at(board, i);
-        b.cached(row,specs,cache->get(row));
+        auto& ordinary = cache->get(row);
+        if (use_deck_cache) cache->deck.pack(b, row, specs, ordinary);
+        else b.cached(row, specs, ordinary);
     }
     for (Py_ssize_t i = 0; i < size(menu); ++i) {
-        Obj row = at(menu,i);
-        if (size(menu) > 64) b.cached(row,specs,cache->get(row));
-        else b.append(row,specs,0);
+        Obj row = at(menu, i);
+        b.cached(row, specs, cache->get(row));
     }
     Ref offsets(bytes(b.offsets)), layouts(bytes(b.layouts)), masks(bytes(b.masks));
     Ref ordinals(bytes(b.ordinals)), values(bytes(b.values));
@@ -389,7 +545,7 @@ Obj timeline(Obj, Obj args) try {
         Ref item(PySequence_Fast(PySequence_Fast_GET_ITEM(items.x,i), "Invalid history item"));
         check(PySequence_Fast_GET_SIZE(item.x) == 2);
         Obj kind = PySequence_Fast_GET_ITEM(item.x,0), raw = PySequence_Fast_GET_ITEM(item.x,1);
-        Ref encoded(PyObject_CallOneArg(encode,raw)), key(PyTuple_Pack(2,kind,encoded.x));
+        Ref encoded(encode_key(encode,raw)), key(PyTuple_Pack(2,kind,encoded.x));
         Ref age(PyLong_FromSsize_t(n-i));
         Obj ages = PyDict_GetItemWithError(cache, key);
         if (!ages) {
@@ -474,11 +630,28 @@ Obj solve(Obj, Obj args) try {
     return PyObject_CallFunctionObjArgs(cls, fields.x, witnesses.x, nodes.x, sorted.x, nullptr);
 } ENTRY_END
 
+#include "route_odds.h"
 #include "forest.h"
 #include "native_stage.h"
+#include "stream_forest.h"
 #include "native_projection.h"
+#include "combat_projection.h"
+
+Obj deck_cache_stats(Obj, Obj capsule) try {
+    const DeckCounts& d = capsule == Py_None ? deck_totals : cache_ptr(capsule)->deck;
+    return Py_BuildValue("(KKKK)", d.csr_hits, d.csr_stores, d.parts_hits, d.parts_stores);
+} ENTRY_END
 
 PyMethodDef methods[] = {
+    {"combat_project", combat_project, METH_VARARGS, nullptr},
+    {"new_stream", new_stream, METH_VARARGS, nullptr},
+    {"stream_push", stream_push, METH_VARARGS, nullptr},
+    {"stream_finish", stream_finish, METH_O, nullptr},
+    {"fast_encode", fast_encode, METH_O, nullptr},
+    {"route_plan", route_plan, METH_VARARGS, nullptr},
+    {"route_odds", route_odds, METH_VARARGS, nullptr},
+    {"deck_cache_enabled", deck_cache_enabled, METH_O, nullptr},
+    {"deck_cache_stats", deck_cache_stats, METH_O, nullptr},
     {"numeric", numeric, METH_VARARGS, nullptr},
     {"updated", updated, METH_VARARGS, nullptr},
     {"fields", fields, METH_VARARGS, nullptr},
@@ -494,6 +667,8 @@ PyMethodDef methods[] = {
     {"routes", routes, METH_VARARGS, nullptr},
     {"validate", validate, METH_VARARGS, nullptr},
     {"forest", forest, METH_VARARGS, nullptr},
+    {"forest_block", forest_block, METH_VARARGS, nullptr},
+    {"forest_plan", forest_plan, METH_VARARGS, nullptr},
     {"pack", pack, METH_VARARGS, nullptr},
     {"pages", pages, METH_VARARGS, nullptr},
     {nullptr, nullptr, 0, nullptr}

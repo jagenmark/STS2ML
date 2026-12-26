@@ -1,6 +1,6 @@
 # Performance handoff at v21618
 
-**12 December 2026.** [Training and memory](ppo-closeout-v21618.md) closed after a cost review. [Combat search](../pimc/pimc-closeout-v21618.md) initially paused before the second timed restore comparison. A [limited follow-up](../pimc/pimc-teacher-fast18b.md) completed that test and verified the offline teacher. The [saved main run](../../../AGENTS.md#active-main-run) remains paused at v21618 with its manual STOP intact. No later benchmark configuration was applied to it.
+**12 December 2026.** [Training and memory](ppo-closeout-v21618.md) closed after a cost review. [Combat search](../pimc/pimc-closeout-v21618.md) initially paused before the second timed restore comparison. A [limited follow-up](../pimc/pimc-teacher-fast18b.md) completed that test and verified the offline teacher. The [saved main run](../../windows-workstation.md#run-settings) remains paused at v21618 with its manual STOP intact. No later benchmark configuration was applied to it.
 
 ## PERF-04 follow-up before activation
 

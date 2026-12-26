@@ -2,7 +2,7 @@
 
 ## Continuous training from v21618
 
-The [combined check](../perf-legacy/perf04.md) supersedes the initial private-only decision below. The learner updates both detached labels at domain starts and every 32 decisions within each uninterrupted domain. It carries the anchor correction forward and retains actor bootstraps at nonterminal cuts. Policy advantages, clipping, replay and optimizer cadence stay unchanged. The optimizer checkpoint records the mode and rejects mismatched restarts. See [live settings](../../../AGENTS.md#active-main-run). Measure held-out errors and wins separately.
+The [combined check](../perf-legacy/perf04.md) supersedes the initial private-only decision below. The learner updates both detached labels at domain starts and every 32 decisions within each uninterrupted domain. It carries the anchor correction forward and retains actor bootstraps at nonterminal cuts. Policy advantages, clipping, replay and optimizer cadence stay unchanged. The optimizer checkpoint records the mode and rejects mismatched restarts. See [live settings](../../windows-workstation.md#run-settings). Measure held-out errors and wins separately.
 
 The [offline follow-up](reg08-policy.md) measured fixed-menu motion and wins through v24704. Ordinary clipping and optimizer cadence remain in place.
 
@@ -71,7 +71,7 @@ py -3.14 -B scripts/reg08.py local --name r8-local01 --preserved
 py -3.14 -B scripts/reg08.py full --name r8-full01 --preserved
 ~~~
 
-Follow the [private pair prerequisites](private-learning.md#plan-and-reproduce), [storage rules](../../windows-workstation.md#experiment-storage) and [live instructions](../../../AGENTS.md#active-main-run). The preserved v21618 archive must exist before verification with `--preserved`. Omit that option only at the original verified v21618 pause. The default uses the saved execution settings. Optional `--fast` requires the existing PERF-04 gates. Leave the overnight handoff independent.
+Follow the [private pair prerequisites](private-learning.md#plan-and-reproduce), [storage rules](../../windows-workstation.md#experiment-storage) and [live instructions](../../windows-workstation.md#run-settings). The preserved v21618 archive must exist before verification with `--preserved`. Omit that option only at the original verified v21618 pause. The default uses the saved execution settings. Optional `--fast` requires the existing PERF-04 gates. Leave the overnight handoff independent.
 
 Only in a separately authorized exclusive window with an unchanged manual pause, append `--verify-inputs` to the chosen plan. Review the returned digest and repeat the same plan with `--execute <digest>` instead. Rebuild with `py -3.14 -B scripts/reg08.py report --name r8-local01` using the actual trial name. Use only the private pair's stop signal described in the pair guide. Never resume main from these endpoints.
 

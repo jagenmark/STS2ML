@@ -1,5 +1,7 @@
 # Solver-guided practice pilot
 
+This historical allocation describes the earlier pilot. Check the [Schema 15 curriculum](../experiments/silent_online/public_ppo/schema15/kickstart.py) and [live settings](windows-workstation.md#run-settings) for the current run.
+
 ## Live from v16192, gap16080-v2
 
 Within the same 12,288 reserved decisions, use 30% real boss practice,
@@ -69,7 +71,7 @@ Check actual supply before changing quotas.
 
 ### Next decision
 
-Run `py -3.14 scripts/elite_followup.py VERSION` with the numeric version of
+Run `py -3.14 scripts/archive/schema13/elite_followup.py VERSION` with the numeric version of
 a completed paired panel. It reports changes from v16080, including gained
 and lost seeds. Without arguments it reproduces the baseline CSV on stdout.
 Review the first panel at or beyond v16600 (about two EMA half-lives after

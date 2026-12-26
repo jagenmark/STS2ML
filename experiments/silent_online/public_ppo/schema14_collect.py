@@ -24,7 +24,7 @@ from types import MappingProxyType
 import numpy as np
 
 from schema14_actions import encode_actions
-from schema14_env import CardExportFailure, MissingShiv
+from schema14_env import CardExportFailure, CardNotPlayedFailure, MissingShiv, RoomActionTimeout
 from schema14_rows import Decision, Observation
 from schema14_native import NativeActor
 from schema14_env import MissingPounce
@@ -309,10 +309,21 @@ class Collector:
                     print("Verified card export replay", self.lane, self._trajectory, self._step,
                           "practice" if active else "full", flush=True)
                 except MissingShiv:
+                    active = self.practice if self.practice and self.practice.active is not None else None
+                    frame = self.env.replay_shiv(self._frame, binding, active)
+                    print("Verified Shiv replay", self.lane, self._trajectory, self._step,
+                          "practice" if active else "full", flush=True)
+                except CardNotPlayedFailure:
+                    active = self.practice if self.practice and self.practice.active is not None else None
+                    frame = self.env.replay_card_not_played(self._frame, binding, active)
+                    print("Verified card-not-played replay", self.lane, self._trajectory, self._step,
+                          "practice" if active else "full", flush=True)
+                except RoomActionTimeout:
                     if self.practice and self.practice.active is not None:
                         raise
-                    frame = self.env.replay_shiv(self._frame, binding)
-                    print("Verified fresh Shiv replay", self.lane, self._trajectory, self._step, flush=True)
+                    frame = self.env.replay_room_timeout(self._frame, binding)
+                    print("Verified room-timeout replay", self.lane, self._trajectory, self._step,
+                          "full", flush=True)
                 except RuntimeError as exc:
                     mode = "practice" if self.practice and self.practice.active is not None else "full"
                     exc.add_note(f"lane={self.lane} trajectory={self._trajectory} step={self._step} "
