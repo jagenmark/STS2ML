@@ -166,35 +166,48 @@ def collate_combat(states: list[dict], vocab: Vocabulary, device: str = "cpu", *
     if not states:
         raise ValueError("Empty combat batch")
     rows = [combat_entities(state, condition_ascension=condition_ascension) for state in states]
-    shape = (len(rows), max(map(len, rows)))
-    attr_shape = (*shape, max(len(e.attributes) for row in rows for e in row))
-    batch = {
-        "entities": torch.zeros(shape, dtype=torch.long),
-        "zones": torch.zeros(shape, dtype=torch.long),
-        "entity_mask": torch.zeros(shape, dtype=torch.bool),
-        "fields": torch.zeros(attr_shape, dtype=torch.long),
-        "symbols": torch.zeros(attr_shape, dtype=torch.long),
-        "numbers": torch.zeros((*attr_shape, 2)),
-        "attribute_mask": torch.zeros(attr_shape, dtype=torch.bool),
-    }
-    for b, row in enumerate(rows):
-        for e, entity in enumerate(row):
-            batch["entities"][b, e] = vocab.encode(f"entity:{entity.identity}")
-            batch["zones"][b, e] = vocab.encode(f"zone:{entity.zone}")
-            batch["entity_mask"][b, e] = True
-            for a, (key, value) in enumerate(sorted(entity.attributes.items())):
-                batch["fields"][b, e, a] = vocab.encode(f"field:{key}")
-                batch["attribute_mask"][b, e, a] = True
+    # Pack only real entries in the same row-major order as the masks below.
+    entities, zones, attribute_counts = [], [], []
+    fields, symbols, numbers = [], [], []
+    for row in rows:
+        for entity in row:
+            entities.append(vocab.encode(f"entity:{entity.identity}"))
+            zones.append(vocab.encode(f"zone:{entity.zone}"))
+            attribute_counts.append(len(entity.attributes))
+            for key, value in sorted(entity.attributes.items()):
+                fields.append(vocab.encode(f"field:{key}"))
                 if isinstance(value, str):
-                    batch["symbols"][b, e, a] = vocab.encode(f"symbol:{value}")
-                elif value is not None:
+                    symbols.append(vocab.encode(f"symbol:{value}"))
+                    numbers.extend((0.0, 0.0))
+                elif value is None:
+                    symbols.append(0)
+                    numbers.extend((0.0, 0.0))
+                else:
                     if not isinstance(value, (int, float, bool)) or not math.isfinite(value):
                         raise ValueError(f"Non-finite/nonnumeric attribute: {key}")
                     # Signed log scale preserves counter distinctions and avoids
                     # large gold/damage values overwhelming the embeddings.
-                    batch["numbers"][b, e, a] = torch.tensor([
-                        math.copysign(math.log1p(abs(value)), value), 1.0,
-                    ])
+                    symbols.append(0)
+                    numbers.extend((math.copysign(math.log1p(abs(value)), value), 1.0))
+
+    def padded(values, mask, dtype=torch.long):
+        source = torch.tensor(values, dtype=dtype)
+        return source.new_zeros(mask.shape).masked_scatter_(mask, source)
+
+    lengths = [len(row) for row in rows]
+    entity_mask = torch.arange(max(lengths)) < torch.tensor(lengths)[:, None]
+    counts = padded(attribute_counts, entity_mask)
+    attribute_mask = torch.arange(max(attribute_counts)) < counts.unsqueeze(-1)
+    number_mask = attribute_mask.unsqueeze(-1).expand(-1, -1, -1, 2)
+    batch = {
+        "entities": padded(entities, entity_mask),
+        "zones": padded(zones, entity_mask),
+        "entity_mask": entity_mask,
+        "fields": padded(fields, attribute_mask),
+        "symbols": padded(symbols, attribute_mask),
+        "numbers": padded(numbers, number_mask, torch.get_default_dtype()),
+        "attribute_mask": attribute_mask,
+    }
     return {k: v.to(device) for k, v in batch.items()}
 
 
