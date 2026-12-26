@@ -700,7 +700,16 @@ class Lane:
 
     def _dispatch(self, state, action):
         if action.kind in ("include_card", "omit_card"):
-            progress = deepcopy(state["subset_progress"])
+            previous = state["subset_progress"]
+            # Only the list is mutable in the sequential menu built by _decision.
+            if (type(previous) is dict and len(previous) == 2
+                    and type(previous.get("cursor")) is int
+                    and type(selected := previous.get("selected")) is list
+                    and all(type(index) is int for index in selected)):
+                progress = previous.copy()
+                progress["selected"] = selected.copy()
+            else:
+                progress = deepcopy(previous)
             if action.kind == "include_card":
                 progress["selected"].append(action.args["card_index"])
             progress["cursor"] += 1
