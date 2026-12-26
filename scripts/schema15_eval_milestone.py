@@ -10,6 +10,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from functools import lru_cache
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -181,12 +182,45 @@ def _eval_seed(task):
     return i, seed, raw_res, ema_res
 
 
+_BLOCK1_SHAPE = (20000, 192)
+# SHA-256 of the row-major bytes from Random(17664).randrange(192).
+_BLOCK1_SHA256 = "6438557d6dc6d0e7cced2d23f8ffed8195530b4165cdc1c10190bef44c97642c"
+
+
+def _block1_mt_draws(rng):
+    # Copy the Python state without advancing rng, so fallback starts at draw 0.
+    try:
+        version, state, _ = rng.getstate()
+        if version != 3 or len(state) != 625 or not 0 <= state[-1] <= 624:
+            return None
+        mt = np.random.MT19937(0)
+        mt.state = {"bit_generator": "MT19937", "state": {"key": state[:-1], "pos": state[-1]}}
+    except (AttributeError, TypeError, ValueError, OverflowError, NotImplementedError):
+        return None
+
+    # CPython randrange(192) takes the high byte of each word and rejects
+    # values >= 192. The pinned stream finishes in 20 bounded chunks.
+    draws = np.empty(_BLOCK1_SHAPE, dtype=np.uint8)
+    flat = draws.ravel()
+    offset = 0
+    for _ in range(20):
+        candidates = (mt.random_raw(1 << 18) >> 24).astype(np.uint8)
+        accepted = candidates[candidates < 192][:flat.size - offset]
+        flat[offset:offset + accepted.size] = accepted
+        offset += accepted.size
+        if offset == flat.size:
+            return draws if hashlib.sha256(draws).hexdigest() == _BLOCK1_SHA256 else None
+    return None
+
+
 @lru_cache(maxsize=1)
 def _block1_draws():
-    # Keep the original Python Random stream and its exact paired seed order.
     rng = random.Random(17664)
-    draws = np.fromiter((rng.randrange(192) for _ in range(20000 * 192)), dtype=np.uint8,
-                        count=20000 * 192).reshape(20000, 192)
+    draws = _block1_mt_draws(rng)
+    if draws is None:
+        count = math.prod(_BLOCK1_SHAPE)
+        draws = np.fromiter((rng.randrange(192) for _ in range(count)), dtype=np.uint8,
+                            count=count).reshape(_BLOCK1_SHAPE)
     draws.flags.writeable = False
     return draws
 
