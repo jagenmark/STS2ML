@@ -133,7 +133,16 @@ def resamples(n):
 
 
 def interval(delta):
-    trials = np.asarray(delta, dtype=float)[resamples(len(delta))].mean(axis=1)
+    values = np.asarray(delta, dtype=float)
+    draws = resamples(len(delta))
+    if values.ndim == 1 and values.size:
+        # Bound the indexed copy while keeping each trial's reduction intact.
+        trials = np.empty(len(draws), dtype=float)
+        batch = 256
+        for start in range(0, len(draws), batch):
+            trials[start:start + batch] = values[draws[start:start + batch]].mean(axis=1)
+    else:
+        trials = values[draws].mean(axis=1)
     return [round(100 * float(x), 3) for x in np.sort(trials)[[249, 9749]]]
 
 
