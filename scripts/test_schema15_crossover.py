@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from schema15_crossover import Router
+from schema15_crossover import Router, encounter_identity
 from schema15_crossover_report import ARMS, contrasts, telemetry
 
 
@@ -39,3 +39,15 @@ def test_cap_is_not_a_death():
     row = dict(won=False, capped=True, fights=[],
                last=[3,12,"Elite","A","combat_play",{}], choices=[])
     assert telemetry(row)[0] is None
+
+
+def test_encounter_precedence_and_roster_fallback():
+    board = dict(encounter_id="board", context={"encounter_id": "inner"},
+                 enemies=[{"id": tag} for tag in ("MONSTER.Z", "FX", None, "MONSTER.A", "MONSTER.A")])
+    state = dict(combat_state=board, encounter_id="state", context={"encounter_id": "outer"})
+    for source, expected in [(board, "board"), (state, "state"),
+                             (board["context"], "inner"), (state["context"], "outer")]:
+        assert encounter_identity(state) == expected
+        del source["encounter_id"]
+    assert encounter_identity(state) == encounter_identity(board) == "MONSTER.A+MONSTER.A+MONSTER.Z"
+    assert encounter_identity({}) is None
