@@ -129,6 +129,36 @@ def test_deck_snapshot_precedes_acquisition_and_later_reward_contains_card(tmp_p
     assert examples[0]["observation"]["state_quality"] == "partial_replay"
 
 
+def test_offer_decks_are_independent_across_upgrades(tmp_path):
+    path = journal(
+        tmp_path,
+        header(),
+        offer(),
+        {"t": "upgrade", "c": 1, "up": 1},
+        {"t": "outcome", "decision_id": 1, "outcome": "skip"},
+        offer(2),
+        {"t": "outcome", "decision_id": 2, "outcome": "skip"},
+        offer(3),
+        {"t": "outcome", "decision_id": 3, "outcome": "skip"},
+        ending(),
+    )
+    examples, report = import_replay(path)
+    before, after, unchanged = [example["observation"]["deck"] for example in examples]
+    assert before == [{"id": "STRIKE_IRONCLAD", "upgrades": 0}]
+    assert after == unchanged == [{"id": "STRIKE_IRONCLAD", "upgrades": 1}]
+    assert report["state_changed_before_resolution"] == 1
+    assert examples[0]["metadata"]["fields_changed_before_resolution"] == ["deck"]
+
+    strict, report = import_replay(path, strict_timing=True)
+    assert strict == examples[1:]
+    assert report["rejection_reasons"] == {"state_changed_after_offer": 1}
+
+    after[0]["upgrades"] = None
+    after.clear()
+    assert before[0]["upgrades"] == 0
+    assert unchanged[0]["upgrades"] == 1
+
+
 def test_only_explicit_legal_skip_is_a_label(tmp_path):
     path = journal(
         tmp_path,
