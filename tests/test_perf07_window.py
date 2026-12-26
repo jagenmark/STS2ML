@@ -1,7 +1,6 @@
 """Verify pause ownership, result fingerprints and public packet partitioning without a job."""
 import hashlib
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
