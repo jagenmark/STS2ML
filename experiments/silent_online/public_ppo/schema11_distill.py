@@ -168,32 +168,41 @@ def collect(path, teacher_path, decisions, seed, validation_fraction, *, act_lis
 
 
 def batches(db, split, size, rng=None):
-    from numeric import unpack
+    if size <= 0:
+        raise ValueError("Batch size must be positive")
+    select = "SELECT board, candidates, offsets, prior, mask, policy, value, combat, macro_value FROM decisions"
+    if rng is None:
+        with closing(db.execute(f"{select} WHERE split=? ORDER BY id", (split,))) as cursor:
+            while records := cursor.fetchmany(size):
+                yield _decode_batch(records)
+        return
 
     ids = np.asarray([i for (i,) in db.execute("SELECT id FROM decisions WHERE split=? ORDER BY id", (split,))])
-    if rng is not None:
-        rng.shuffle(ids)
+    rng.shuffle(ids)
     for start in range(0, len(ids), size):
         indexes = ids[start:start + size].tolist()
         query = ",".join("?" * len(indexes))
-        records = db.execute(f"""
-            SELECT board, candidates, offsets, prior, mask, policy, value, combat, macro_value
-            FROM decisions WHERE id IN ({query}) ORDER BY id
-        """, indexes).fetchall()
-        rows, labels, masks, values, combat, macro = [], [], [], [], [], []
-        width = max(len(row[3]) // 4 for row in records)
-        for board, docs, offsets, prior, mask, policy, value, active, secondary in records:
-            docs = unpack(zlib.decompress(docs), np.frombuffer(offsets, "<i8"))
-            rows.append((zlib.decompress(board), docs, np.frombuffer(prior, "<f4")))
-            p = np.frombuffer(policy, "<f4")
-            valid = np.frombuffer(mask, bool)
-            labels.append(np.pad(p, (0, width - p.size)))
-            masks.append(np.pad(valid, (0, width - valid.size)))
-            values.append(value)
-            combat.append(bool(active))
-            macro.append(secondary if active else 0.0)
-        yield (rows, np.asarray(labels), np.asarray(masks), np.asarray(values, np.float32),
-               np.asarray(combat), np.asarray(macro, np.float32))
+        records = db.execute(f"{select} WHERE id IN ({query}) ORDER BY id", indexes).fetchall()
+        yield _decode_batch(records)
+
+
+def _decode_batch(records):
+    from numeric import unpack
+
+    rows, labels, masks, values, combat, macro = [], [], [], [], [], []
+    width = max(len(row[3]) // 4 for row in records)
+    for board, docs, offsets, prior, mask, policy, value, active, secondary in records:
+        docs = unpack(zlib.decompress(docs), np.frombuffer(offsets, "<i8"))
+        rows.append((zlib.decompress(board), docs, np.frombuffer(prior, "<f4")))
+        p = np.frombuffer(policy, "<f4")
+        valid = np.frombuffer(mask, bool)
+        labels.append(np.pad(p, (0, width - p.size)))
+        masks.append(np.pad(valid, (0, width - valid.size)))
+        values.append(value)
+        combat.append(bool(active))
+        macro.append(secondary if active else 0.0)
+    return (rows, np.asarray(labels), np.asarray(masks), np.asarray(values, np.float32),
+            np.asarray(combat), np.asarray(macro, np.float32))
 
 
 def fit(path, checkpoint_path, *, width, layers, epochs, batch_size, seed, device="cpu"):
