@@ -1,6 +1,32 @@
 # Documentation archive
 
-Historical reports, closed trials, and superseded architecture/performance tracks. Kept for traceability and experiment register links; see [active docs](../README.md) for current Schema 14 work.
+Use the [current index](../README.md) for operations. Historical commands and approvals apply only to their original runs.
+
+## Earlier plans and operations
+
+[Roadmap](roadmap-2026-12-26.md) · [Research backlog](ideas-2026-12-26.md) · [Workstation and disk inventories](windows-workstation-2026-12-26.md) · [Schema 13 architecture](schema13/architecture.md)
+
+## Schema 14
+
+- [Silent card sequencing handoff](schema14/card-sequencing-audit.md)
+- [EVENT-03 · What the event policy can distinguish](schema14/event-audit.md)
+- [EVENT-04 · Public option consequences](schema14/event-projection.md)
+- [EVENT-01 · Frozen EMA event sensitivity](schema14/event-sensitivity.md)
+- [PERF-08 · Schema 14 memory and recovery](schema14/perf08.md)
+- [PERF-09 · Reduce learner dispatch and flat host copies](schema14/perf09.md)
+- [PERF-10 · Exclusive learner profile on Helmer](schema14/perf10.md)
+- [PERF-11 · Packed learner memory and indexing](schema14/perf11.md)
+- [EVENT-02 · Ranwid offers and paired outcomes](schema14/ranwid.md)
+- [AUX-02 · Adaptive combat forecasts for Silent A10](schema14/schema14-aux234.md)
+- [ARCH-12 · Schema 14 enemy visibility and command audit](schema14/schema14-enemies.md)
+- [REG-10 · Schema 14 learner-only HL-Gauss](schema14/schema14-hl-gauss.md)
+- [ARCH-13 · Public map, rest and unknown room features](schema14/schema14-macro.md)
+- [Schema 13 to 14 migration audit](schema14/schema14-migration-audit.md)
+- [ARCH-14 · Public full-game and practice context](schema14/schema14-mode.md)
+- [ARCH-15 Silent sequencing](schema14/schema14-sequencing.md)
+- [ARCH-09 · Contextual deck attention](schema14/schema14_deck.md)
+- [Schema 14 from scratch](schema14/schema14_design.md)
+- [ARCH-11 · Schema 14 implementation interfaces](schema14/schema14_interfaces.md)
 
 ## Schema 13 & earlier online PPO reports
 

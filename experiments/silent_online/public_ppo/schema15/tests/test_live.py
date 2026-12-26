@@ -7,6 +7,7 @@ from time import perf_counter
 import pytest
 
 from ..live import Segment
+from ..overlap_runner import digest, write_json
 
 
 def test_dashboard(tmp_path, monkeypatch):
@@ -65,6 +66,19 @@ def test_dashboard(tmp_path, monkeypatch):
             dict(offset=2, lane=1, seed_replay=True, win=True),
         ]
         journal.record(row, episodes, [12, 20, 30])
+        # Without a running trainer the dashboard clips history to the last publication.
+        ckpt = journal.train / f"v{version}.pt"
+        ckpt.write_bytes(b"dashboard fixture")
+        receipt = ckpt.with_suffix(".json")
+        write_json(
+            receipt,
+            dict(
+                contract=dict(schema=15, clock=dict(version=version)),
+                sha256=digest(ckpt),
+                bytes=ckpt.stat().st_size,
+            ),
+        )
+        write_json(journal.train / "latest.json", dict(version=version, receipt=digest(receipt)))
         reader.refresh()
         assert reader._data["schema"] == 15
         assert reader._data["generation"] == version

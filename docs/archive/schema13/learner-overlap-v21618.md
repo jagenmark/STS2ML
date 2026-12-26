@@ -1,6 +1,6 @@
 # Collection and learning under changing weights
 
-On 12 December 2026, two changes together raised warmed PPO throughput **4.57%** in private trials starting from v21618. Both orders favored the combination, by 7.03% and 2.11%. Keep the direct response reader and the PyTorch gather as **optional full-speed candidates**. The second order showed only a 0.29% gain from the gather on its own. The saved training run remains [paused](../../../AGENTS.md#active-main-run). This measurement makes no change to the launch settings or the paced path.
+On 12 December 2026, two changes together raised warmed PPO throughput **4.57%** in private trials starting from v21618. Both orders favored the combination, by 7.03% and 2.11%. Keep the direct response reader and the PyTorch gather as **optional full-speed candidates**. The second order showed only a 0.29% gain from the gather on its own. The saved training run remains [paused](../../windows-workstation.md#run-settings). This measurement makes no change to the launch settings or the paced path.
 
 ## Six private full-speed launches
 

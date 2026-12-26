@@ -24,3 +24,5 @@ checkpoints/
 /reg07-runs/
 /combat_practice_runs/
 !.env.example
+/output/pdf/*.pdf
+/tmp/pdfs/

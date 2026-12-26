@@ -83,7 +83,13 @@ class ResponsePipe:
                 fragments.append(data[:end])
                 return b"".join(fragments)
             fragments.clear()
-            data = data[end:]
+            # Only after a diagnostic, skip other complete diagnostics in bulk.
+            # Keep an unfinished tail so a brace in the next read cannot start
+            # a reply in the middle of a diagnostic.
+            marker = data.find(b"\n{", end - 1)
+            if marker < 0:
+                marker = data.rfind(b"\n")
+            data = data[marker + 1:]
 
 
 class BinaryReplies:

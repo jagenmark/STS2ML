@@ -312,8 +312,9 @@ def collect(args, manifest):
         indexes = {s: count(db.execute("SELECT coalesce(max(idx),-1)+1 FROM seeds").fetchone()[0])
                    for s, db in shards.items()}
         slot_number = count(sum(v["seeds"] for v in current["splits"].values()))
+        # Under the pilot lock only commit_seed changes the shard sizes.
+        sizes = {s: current["splits"][s]["unique_roots"] for s in SPLITS}
         for cycle in count():
-            sizes = root_counts(shards)
             pending = [s for s in SPLITS if sizes[s] < goals[s]]
             if not pending or (args.max_waves is not None and cycle >= args.max_waves):
                 break
@@ -332,11 +333,12 @@ def collect(args, manifest):
                     recent = shards[split].execute("SELECT result FROM seeds ORDER BY idx DESC LIMIT 3").fetchall()
                     if len(recent) == 3 and all(json.loads(r)["receipt"]["status"] == "host_error" for r, in recent):
                         raise RuntimeError(f"Three consecutive {split} seeds failed; inspect recorded host errors")
-                print(f"{split} seed {idx}: {len(rows)} searched; unique {root_counts(shards)}", flush=True)
-                if sum(root_counts(shards).values()) >= 200 and not (run / "first-200.json").exists():
+                sizes = root_counts(shards)
+                print(f"{split} seed {idx}: {len(rows)} searched; unique {sizes}", flush=True)
+                if sum(sizes.values()) >= 200 and not (run / "first-200.json").exists():
                     write_result(run / "first-200.json", coverage(shards))
         report = coverage(shards)
-        report["complete"] = all(root_counts(shards)[s] >= goals[s] for s in SPLITS)
+        report["complete"] = all(report["splits"][s]["unique_roots"] >= goals[s] for s in SPLITS)
         write_result(run / "collection.json", report)
         print(json.dumps(report), flush=True)
 

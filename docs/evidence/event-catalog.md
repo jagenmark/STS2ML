@@ -1,6 +1,6 @@
 # Event catalog for Silent A10, v0.114
 
-Each row names the main decision and what a public option representation should preserve. Families are design groupings, not game tags. Some events span more than one family. See the [audit](../event-audit.md), [menu counts and field gaps](event-audit.csv) and [observed choices](event-options.csv). Special routes and Ancients have separate coverage. This is a decision map, not an executable rules engine.
+Each row names the main decision and what a public option representation should preserve. Families are design groupings, not game tags. Some events span more than one family. See the [audit](../archive/schema14/event-audit.md), [menu counts and field gaps](event-audit.csv) and [observed choices](event-options.csv). Special routes and Ancients have separate coverage. This is a decision map, not an executable rules engine.
 
 | Event ID | Family | Trade-offs and follow-up decisions |
 | --- | --- | --- |

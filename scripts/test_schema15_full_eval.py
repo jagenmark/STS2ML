@@ -1,0 +1,149 @@
+"""CPU checks. S15_FULL_EVAL_SMOKE points to an isolated temporary artifacts root."""
+
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+
+import schema15_full_eval as full
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"workers": 2, "idle": True},
+        {"workers": 0},
+        {"limit": 0},
+        {"limit": 193},
+        {"weight_key": "other"},
+    ],
+)
+def test_bad_arguments_need_no_checkpoint(kwargs):
+    with pytest.raises(ValueError):
+        full.evaluate(768, **kwargs)
+
+
+def test_refuse_substituted_panel(monkeypatch, tmp_path):
+    monkeypatch.setattr(full, "check", lambda: None)
+    monkeypatch.setattr(full, "verify_native_parity", lambda shape: None)
+    monkeypatch.setattr(full, "block1", lambda: ["invalid"] * 192)
+    with pytest.raises(ValueError, match="development seeds"):
+        full.evaluate(768, output=tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_value_contrasts_keep_acts_and_levels_separate():
+    def offer(level, act, delta):
+        return dict(id="CARD.X", name="X", upgrades=level, act=act, delta=delta)
+
+    upgraded, base = full.card_values(
+        [
+            SimpleNamespace(values=[offer(0, 1, -0.5), offer(1, 1, 1)]),
+            SimpleNamespace(values=[offer(0, 3, 0.5)]),
+        ]
+    )
+    assert upgraded["name"] == "X+" and upgraded["base_n"] == 1
+    assert base["delta_v"] == 0 and base["base_n"] == 2
+    assert base["by_act"]["3"]["delta_v"] == 0.5
+
+
+def test_resume_rejects_changed_route_and_actor(tmp_path, monkeypatch):
+    monkeypatch.setattr(full, "LIVE", tmp_path)
+    seed = "S15_BLOCK1_0000000"
+    identity = dict(weights="ema", checkpoint="v1")
+    for folder in ("routes", "games"):
+        (tmp_path / folder).mkdir()
+    route = tmp_path / "routes" / f"{seed}.json"
+    row = dict(seed=seed, status="terminal", steps=10, win=True)
+    full.legacy.write(route, dict(seed=seed, checkpoint=tmp_path.name, receipt=row))
+    t = full.legacy.EpisodeTrace()
+    t.removable_curses["CARD.X", 0] = "X"
+    cache = dict(route=full.digest(route), telemetry=full.telemetry(t, []), identity=identity)
+    full.legacy.write(
+        tmp_path / "games" / f"{seed}.json", dict(cache, checksum=full.checksum(cache))
+    )
+    receipt, trace = full.load_game(tmp_path, seed, identity, 0)
+    assert receipt == row and trace.removable_curses == t.removable_curses
+    with pytest.raises(ValueError, match="Stale"):
+        full.load_game(tmp_path, seed, dict(identity, weights="raw"), 0)
+    route.write_text("{}")
+    with pytest.raises(ValueError, match="Route changed"):
+        full.load_game(tmp_path, seed, identity, 0)
+
+
+def test_interrupted_export_only_publishes_complete_prefix(tmp_path, monkeypatch):
+    monkeypatch.setattr(full, "LIVE", tmp_path)
+    monkeypatch.setattr(full, "check", lambda: None)
+    monkeypatch.setattr(full, "init", lambda *args, **kwargs: None)
+    monkeypatch.setattr(full, "verify_native_parity", lambda shape: None)
+    seeds = [f"S15_BLOCK1_{i:07d}" for i in range(192)]
+    monkeypatch.setattr(full, "block1", lambda: seeds)
+    meta = dict(sha256="a" * 64, contract=dict(clock=dict(version=1), hashes=dict(raw="b" * 64)))
+    monkeypatch.setattr(full, "pinned", lambda version: (tmp_path / "v1.pt", meta))
+    calls = []
+
+    def fixture(seed):
+        calls.append(seed)
+        if len(calls) == 2:
+            raise InterruptedError()
+        row = dict(
+            seed=seed,
+            status="terminal",
+            steps=10,
+            win=False,
+            floor=1,
+            act=1,
+            a1=False,
+            a2=False,
+            deck_size=10,
+            reached_a1_boss=False,
+            reached_a2_boss=False,
+            reached_a3_boss=False,
+        )
+        trace = full.Trace(seed).t
+        trace.rewards.append(
+            dict(
+                act=1,
+                skip=True,
+                max_probability=0.8,
+                cards=[dict(id="CARD.X", name="X", picked=False)],
+            )
+        )
+        return row, trace, []
+
+    monkeypatch.setattr(full, "play", fixture)
+    folder = full.evaluate(1, "raw", limit=1)
+    with pytest.raises(InterruptedError):
+        full.evaluate(1, "raw", limit=2)
+    assert json.loads((folder / "summary.json").read_bytes())["seeds"] == 1
+    full.evaluate(1, "raw", limit=2)
+    report = json.loads((folder / "summary.json").read_bytes())
+    assert report["seeds"] == 2 and report["card_reward"]["all_cards"][0]["skip_rate_pct"] == 100
+    assert calls == [seeds[0], seeds[1], seeds[1]]
+    with pytest.raises(ValueError, match="shrink"):
+        full.evaluate(1, "raw", limit=1)
+
+
+@pytest.mark.skipif(not os.getenv("S15_FULL_EVAL_SMOKE"), reason="opt-in one-seed evaluation")
+def test_v768_ema5m_smoke():
+    root = Path(os.environ["S15_FULL_EVAL_SMOKE"]).resolve()
+    assert root != full.LIVE.parent.resolve()
+    run = root / full.LIVE.name
+    run.mkdir(parents=True, exist_ok=True)
+    (run / "segments.jsonl").touch()
+    full.idle_process(full.psutil.Process())
+    folder = full.evaluate(768, limit=1, idle=True, output=run / "ema-eval")
+    with patch.object(full, "init", side_effect=AssertionError("unexpected host")):
+        assert full.evaluate(768, limit=1, idle=True, output=run / "ema-eval") == folder
+    data = json.loads((folder / "summary.json").read_bytes())
+    (row,) = json.loads((folder / "receipts.json").read_bytes())
+    route = json.loads((folder / "routes/S15_BLOCK1_0000000.json").read_bytes())
+    assert row == route["receipt"] and (row["steps"], row["act"], row["win"]) == (566, 3, False)
+    assert len(route["acts"]) == 3 and any(m["phase"] == "card_reward" for m in route["menus"])
+    assert data["card_reward"]["decisions"] == 15 and data["card_reward"]["skips"] == 3
+    assert data["card_values"] and data["value_calibration"]
+    assert data["shop"]["visits"] == 4 and data["rest_site"]["smith_chosen"] == 6
+    assert data["combat_profile"]["by_room"]["Elite"]["fights"] == 2

@@ -317,6 +317,7 @@ class AuditProfile:
             (calc_combat, "coupled_search", "fallback"),
             (oc.PublicForest, "__init__", "public_forest"),
             (oc.kernels(), "forest", "forest_native"),
+            (oc.kernels(), "forest_block", "forest_native"),
             (oc.Shards, "add", "shard_copy_rest"),
         ):
             hook(owner, method, key)
@@ -437,7 +438,7 @@ class AuditProfile:
 
         def setattr_block(block, name, value):
             # PublicForest's last section scans two history roles per owner.
-            if name == "history":
+            if name in ("history", "hist"):
                 clock.switch("history")
             assign(block, name, value)
 

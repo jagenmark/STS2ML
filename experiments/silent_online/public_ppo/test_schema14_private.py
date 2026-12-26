@@ -9,7 +9,7 @@ import zlib
 
 import pytest
 
-from schema14_private import SLOTS, build_private_vocab, from_initial_save, restore
+from schema14_private import SLOTS, _vocabulary, build_private_vocab, from_initial_save, restore
 
 
 KEY = dict(lane=1, trajectory=9)
@@ -26,6 +26,49 @@ def save():
                  events_visited=0, boss_encounters_visited=0)
     return dict(schema_version=22, current_act_index=0, visited_map_coords=[],
                 map_point_history=[], events_seen=[], acts=[dict(rooms=rooms), {}, {}])
+
+
+def test_vocabulary_cache_is_read_only_and_keyed_by_identity():
+    first = _vocabulary(VOCAB)
+    assert _vocabulary(VOCAB) is first
+    with pytest.raises(TypeError):
+        first[0]["EVENT.C"] = 99
+    other = tuple(list(VOCAB))
+    second = _vocabulary(other)
+    assert second == first and second is not first
+    assert _vocabulary(other) is second
+    assert _vocabulary(VOCAB) is not first
+
+
+def test_vocabulary_bypasses_mutable_inputs_and_subclasses(save):
+    class Names(tuple):
+        pass
+
+    class Name(str):
+        pass
+
+    expected = from_initial_save(save, **KEY, vocab=VOCAB)
+    state = expected.checkpoint()
+    for vocab in (list(VOCAB), Names(VOCAB), tuple(map(Name, VOCAB))):
+        first = _vocabulary(vocab)
+        assert _vocabulary(vocab) is not first
+        assert from_initial_save(save, **KEY, vocab=vocab) == expected
+        assert restore(state, **KEY, vocab=vocab) == expected
+
+    names = list(VOCAB)
+    assert restore(state, **KEY, vocab=names) == expected
+    names[-1] = "EVENT.E"
+    with pytest.raises(ValueError, match="Incompatible private checkpoint"):
+        restore(state, **KEY, vocab=names)
+    with pytest.raises(ValueError, match="Unknown private content"):
+        from_initial_save(save, **KEY, vocab=names)
+    for bad in ("EVENT.C", "EVENT.A", "EVENT.lower", 1):
+        names[-1] = bad
+        for vocab in (names, tuple(names)):
+            with pytest.raises(ValueError, match="sorted unique"):
+                from_initial_save(None, **KEY, vocab=vocab)
+            with pytest.raises(ValueError, match="sorted unique"):
+                restore(state, **KEY, vocab=vocab)
 
 
 def test_frozen_episode_restore_and_no_unapproved_fields(save):
@@ -74,6 +117,7 @@ def test_reject_midrun_and_bad_fields(save):
 def test_reject_incompatible_checkpoint(save):
     state = from_initial_save(save, **KEY, vocab=VOCAB).checkpoint()
     for changes in (dict(version=0), dict(lane=3), dict(trajectory=99), dict(reward=1),
+                    dict(vocab_hash="0" * 64),
                     dict(future_ids=state["future_ids"][:-1], future_slots=state["future_slots"][:-1]),
                     dict(future_ids=[]), dict(future_slots=[1] * 6), dict(missing=[]),
                     dict(future_ids=[0] * 6), dict(future_ids=[3] * 6)):

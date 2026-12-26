@@ -2,7 +2,7 @@
 
 ## Protocol locked before training
 
-On 12 December 2026 the user delegated this experiment decision to the coordinator. Approval covers exactly one private pair and its evaluation after the performance measurement releases the machine. Preserve the [manual pause](../../../AGENTS.md#active-main-run), active binaries and monitor settings. No main training, additional treatment or automatic replication is authorized.
+On 12 December 2026 the user delegated this experiment decision to the coordinator. Approval covers exactly one private pair and its evaluation after the performance measurement releases the machine. Preserve the [manual pause](../../windows-workstation.md#run-settings), active binaries and monitor settings. No main training, additional treatment or automatic replication is authorized.
 
 **Question.** Does changing the clipping reference produce a stronger final EMA player after the same training time? The [cost trial](schema13-ppo-cost.md#decision-rule) showed less reversal at a throughput cost. The [checkpoint comparison](schema13-checkpoint-comparison.md#decision) selected v21618 for this comparison because it preserves the original one-generation lag. v18583 remains a separate frozen benchmark.
 

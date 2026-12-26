@@ -44,7 +44,8 @@ from .fast_search import Native
 from .manifest import manifest_hash
 from .native_actor import NativeActor, ScoreQueue, Staged
 from .packed_forest import PublicForest
-from .projection import project, record
+from .combat_projection import project
+from .projection import record
 from .static_prior import DAGGER
 from .trace import decode
 
@@ -204,52 +205,80 @@ class ForestBlock(PublicForest):
     """Carry compact owner indices and CSR. No host objects, labels or private records."""
 
     def __init__(self, decisions):
-        super().__init__(decisions)
-        live, hist, act, refs, bias, lengths, menus = [], [], [], [], [], [], []
-        groups, scale, order, routes = [], [], [], []
-        n = len(decisions)
-        pooled = 0
-        for i, (d, roots) in enumerate(zip(decisions, self.roots, strict=True)):
-            before = len(order)
-            order.append(i)
-            positions = {-1: -1}
-            for j, r in enumerate(d.board):
-                if r.role not in ("history", "past_enemy"):
-                    positions[j] = len(order)
-                    order.append(n + len(live))
-                    live.append(roots[j])
-            for ids in self.history[id(d.board)]:
-                if ids:
-                    order.append(-1 - pooled)
-                    for j, age in ids:
-                        hist.append(roots[j])
-                        groups.append(pooled)
-                        scale.append((age * len(ids)) ** -0.5)
-                    pooled += 1
-            lengths.append(len(order) - before)
-            menus.append(len(d.menu))
-            seen = {}
-            for action, (a, b) in zip(roots[len(d.board) :], d.refs, strict=True):
-                routes.append(
-                    seen.setdefault(
-                        (action, roots[a] if a >= 0 else -1, roots[b] if b >= 0 else -1), len(act)
-                    )
-                )
-                act.append(action)
-                refs.append((positions[a], positions[b]))
-            bias.extend(d.event_bias)
-        self.live, self.hist, self.act, self.refs, self.groups, self.order, self.routes = (
-            np.array(x, np.int64) for x in (live, hist, act, refs, groups, order, routes)
+        from .accelerated import SPECS
+        from .manifest import REFERENCES, VOCAB
+
+        native = kernels()
+        cache = native.new_cache()
+        base, owner = native.forest_block(decisions, REFERENCES, len(VOCAB), SPECS, cache)
+        self._load_native(base, owner)
+
+    @classmethod
+    def _from_native(cls, base, owner):
+        self = cls.__new__(cls)
+        self._load_native(base, owner)
+        return self
+
+    def _load_native(self, base, owner):
+        levels, sparse, targets, links, tag_ids, tags_flat, tag_width, prior_ids, priors_flat = base
+        self.levels = [
+            (
+                np.frombuffer(r, np.int64),
+                np.frombuffer(p, np.int64),
+                np.frombuffer(c, np.int64),
+                np.frombuffer(w, np.float32),
+            )
+            for r, p, c, w in levels
+        ]
+        self.targets = np.frombuffer(targets, np.int64)
+        self.links = np.frombuffer(links, np.int64)
+        self.offsets, self.layouts, self.flags, self.ordinals, self.values = (
+            np.frombuffer(data, dtype)
+            for data, dtype in zip(
+                sparse, (np.int32, np.uint16, np.uint8, np.uint8, np.float32), strict=True
+            )
         )
-        self.scale, self.bias = np.array(scale, np.float32), np.array(bias, np.float32)
-        self.lengths, self.menus = np.array(lengths), np.array(menus)
-        self.macro = np.array([d.macro for d in decisions])
-        self.mode = np.array([d.mode for d in decisions])
-        del self.history, self.decisions, self.roots
+        self.tag_ids = np.frombuffer(tag_ids, np.int64)
+        self.tags = (
+            np.frombuffer(tags_flat, np.int64).reshape(-1, tag_width)
+            if tag_width
+            else np.empty((0, 0), np.int64)
+        )
+        self.prior_ids = np.frombuffer(prior_ids, np.int64)
+        self.priors = np.frombuffer(priors_flat, np.float32).reshape(-1, 128)
+        (
+            live,
+            hist,
+            act,
+            refs,
+            groups,
+            order,
+            routes,
+            scale,
+            bias,
+            lengths,
+            menus,
+            macro,
+            mode,
+        ) = owner
+        self.live = np.frombuffer(live, np.int64)
+        self.hist = np.frombuffer(hist, np.int64)
+        self.act = np.frombuffer(act, np.int64)
+        self.refs = np.frombuffer(refs, np.int64).reshape(-1, 2)
+        self.groups = np.frombuffer(groups, np.int64)
+        self.order = np.frombuffer(order, np.int64)
+        self.routes = np.frombuffer(routes, np.int64)
+        self.scale = np.frombuffer(scale, np.float32)
+        self.bias = np.frombuffer(bias, np.float32)
+        self.lengths = np.frombuffer(lengths, np.int64)
+        self.menus = np.frombuffer(menus, np.int64)
+        self.macro = np.frombuffer(macro, np.bool_).copy()
+        self.mode = np.frombuffer(mode, np.int64).copy()
 
     def public(self, start, end):
         import torch
         from .packed_batch import PublicBatch, Spans, _routes
+        from .packed_forest import _tensor
 
         n = end - start
         a, b = int(self.lengths[:start].sum()), int(self.lengths[:end].sum())
@@ -267,10 +296,17 @@ class ForestBlock(PublicForest):
         sparse, tags, prior, dst, idx, levels, tag_index, live, hist, act = self.plan(
             self.live[live], self.hist[left:right], self.act[x:y]
         )
-        macro = torch.from_numpy(self.macro[start:end])
+        macro = _tensor(self.macro[start:end])
         lengths = self.lengths[start:end]
         menus = self.menus[start:end]
         owner = torch.from_numpy(np.repeat(np.arange(n), menus))
+        mem_lengths = lengths - 1
+        mem_total = int(mem_lengths.sum())
+        non_cls = torch.from_numpy(
+            np.arange(mem_total, dtype=np.int64)
+            + np.repeat(np.arange(n, dtype=np.int64), mem_lengths)
+            + 1
+        )
         return PublicBatch(
             sparse,
             tags,
@@ -278,24 +314,25 @@ class ForestBlock(PublicForest):
             dst,
             idx,
             levels,
-            Spans.build(lengths.tolist()),
-            Spans.build(menus.tolist()),
-            Spans.build((lengths - 1).tolist()),
+            Spans.from_lengths(lengths),
+            Spans.from_lengths(menus),
+            Spans.from_lengths(mem_lengths),
             live,
             hist,
             torch.from_numpy(self.groups[left:right] - (p[0] if len(p) else 0)),
-            torch.from_numpy(self.scale[left:right]),
+            _tensor(self.scale[left:right]),
             torch.from_numpy(order),
             act,
             owner,
             torch.from_numpy(np.maximum(-1, self.refs[x:y] - a)),
-            torch.from_numpy(self.bias[x:y]),
-            torch.from_numpy(self.mode[start:end]),
+            _tensor(self.bias[x:y]),
+            _tensor(self.mode[start:end]),
             macro,
             _routes(macro[owner]),
             _routes(macro),
             tag_index,
             torch.from_numpy(self.routes[x:y] - x),
+            non_cls,
         )
 
 
@@ -380,10 +417,12 @@ def project_student(view, actions, **kwargs):
 class Student(Collector):
     dispatch = teacher = None
     cache_type = FastRows
+    block_factory = None
 
     def begin(self, panel, shards, block_size):
         self.panel, self.shards, self.block_size = panel, shards, block_size
         self.buffer = []
+        self.compiled = None
         self.position = 0
         self.cut = None
         self.replay_rows = 0
@@ -396,7 +435,7 @@ class Student(Collector):
             raise ValueError("Invalid decision position")
         if not self._step or getattr(self, "cache", None) is None:
             self.cache = self.cache_type(
-                _codec().json.encode, self.encode_actions, templates=self.templates
+                kernels().fast_encode, self.encode_actions, templates=self.templates
             )
         state = frame.state
         view = (
@@ -440,17 +479,30 @@ class Student(Collector):
         if self.teacher is not None:
             self.teacher.observe(self, d)
         self.replay_rows += int(self.practice.replay_seed is not None)
-        job = (
-            self,
-            self.position,
-            d,
-            Staged.accelerated(d, self.cache) if len(d.menu) > 1 else None,
-        )
+        factory = self.block_factory
+        if factory is None:
+            from .stream_forest import StreamBlock
+
+            factory = StreamBlock
+        if factory is False:
+            staged = Staged.accelerated(d, self.cache) if len(d.menu) > 1 else None
+            self.buffer.append(d)
+        else:
+            if self.compiled is None:
+                self.compiled = factory(self.block_size)
+            staged = self.compiled.push(d, self.cache)
+        job = (self, self.position, d, staged)
         self.position += 1
-        self.buffer.append(d)
-        if len(self.buffer) == self.block_size:
-            self.shards.add((self.lane, self.position - self.block_size), ForestBlock(self.buffer))
-            self.buffer.clear()
+        if self.position % self.block_size == 0:
+            if self.compiled is not None:
+                block = self.compiled.finish()
+                self.compiled = None
+            else:
+                if len(self.buffer) != self.block_size:
+                    raise ValueError("Incomplete owner block")
+                block = ForestBlock(self.buffer)
+                self.buffer.clear()
+            self.shards.add((self.lane, self.position - self.block_size), block)
         return obs, job, None
 
 
@@ -640,7 +692,37 @@ def SharedMemoryOwner(descriptor):
         block.close()
 
 
-def make_group(stack, folder, group, shape, streams, dual=False):
+class FreshOnly:
+    """Expose the Student counters without enabling any Collector practice hooks."""
+
+    active = replay_seed = None
+    rows = 0
+
+    def __bool__(self):
+        return False
+
+
+class FreshBank:
+    def __init__(self, state, generation):
+        self.generation = generation
+        if state is not None and state != self.checkpoint():
+            raise ValueError("Unexpected fresh bank state")
+
+    def checkpoint(self):
+        return dict(generation=self.generation, practice_lanes=0)
+
+    def plan(self):
+        return {}
+
+    def finish(self, reports, plans):
+        if plans or set(reports) != set(range(8)) or any(
+            report != dict(used=[], new=[], results=[]) for report in reports.values()
+        ):
+            raise ValueError("Unexpected practice activity")
+        self.generation += 1
+
+
+def make_group(stack, folder, group, shape, streams, dual=False, *, fresh_only=False):
     binary = bundle.verify(bundle.ROOT / bundle.NAME)
     vocab, _ = vocabulary()
     private = build_private_vocab(_COMBAT_RUNTIME, combat_v2=True)
@@ -648,10 +730,10 @@ def make_group(stack, folder, group, shape, streams, dual=False):
     configure(enc, vocab, bundle.ROOT / "perf06-s14-20261216-opt4-mode", single=True)
     report = (
         replacement_report(live_pool(bundle.ROOT / "human-decks", group, reset=True))
-        if group in LANES
+        if not fresh_only and group in LANES
         else Report()
     )
-    practice = bank_practice()
+    practice = None if fresh_only else bank_practice()
     cache = SaveCache()
     lanes = {}
     templates = {}
@@ -680,8 +762,8 @@ def make_group(stack, folder, group, shape, streams, dual=False):
 
                 c.cache_type = Addresses
         c.encode_actions, c.templates, c.facts = enc.encode_actions, templates, facts
-        c.practice = practice(c, [], report, openings=True, cache=cache)
-        c.overlap_restore = i in LANES
+        c.practice = FreshOnly() if fresh_only else practice(c, [], report, openings=True, cache=cache)
+        c.overlap_restore = not fresh_only and i in LANES
         if streams:
             c.restore(streams[i])
         lanes[i] = c
@@ -715,13 +797,15 @@ def summarize(c, rows, stream, version):
     )
 
 
-def worker(conn, cancel, folder, group, shape, streams, frozen=None):
+def worker(conn, cancel, folder, group, shape, streams, frozen=None, *, fresh_only=False):
     # Match the grouped collector. Release cyclic references in full after
     # every generation, avoiding repeated scans of still-live staged blocks.
     gc.set_threshold(1 << 20, 10, 10)
     try:
         with ExitStack() as stack:
-            lanes, report, encoder = make_group(stack, folder, group, shape, streams, frozen is not None)
+            lanes, report, encoder = make_group(
+                stack, folder, group, shape, streams, frozen is not None, fresh_only=fresh_only
+            )
             if frozen is not None:
                 from .fading_collect import open_actor
 

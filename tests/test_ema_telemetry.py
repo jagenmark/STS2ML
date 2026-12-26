@@ -5,7 +5,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 
-path = Path(__file__).resolve().parents[1] / "artifacts/public-ppo-schema10-v114-main/ema-eval/telemetry.py"
+repo = Path(__file__).resolve().parents[1]
+path = repo / "artifacts/public-ppo-schema10-v114-main/ema-eval/telemetry.py"
+ppo = repo / "experiments/silent_online/public_ppo"
 spec = importlib.util.spec_from_file_location("ema_telemetry", path)
 telemetry = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(telemetry)
@@ -52,6 +54,7 @@ def test_burst_valuation_uses_deck_payload_for_both_levels(monkeypatch):
 
 
 def test_removals_include_unpicked_cards_and_deduplicate_curse_opportunities(monkeypatch):
+    monkeypatch.syspath_prepend(str(ppo))
     monkeypatch.syspath_prepend(str(path.parent))
     from observations import EpisodeTrace, summarize_card_modifications, summarize_removals, summarize_shop
 
@@ -291,6 +294,7 @@ def test_event_deltas_pair_map_entry_and_next_macro_after_each_option(monkeypatc
 
 
 def test_modification_targets_count_completed_selections_by_type(monkeypatch):
+    monkeypatch.syspath_prepend(str(ppo))
     monkeypatch.syspath_prepend(str(path.parent))
     from observations import EpisodeTrace, summarize_card_modifications
 

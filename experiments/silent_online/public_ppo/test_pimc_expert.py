@@ -101,10 +101,14 @@ def test_all_arms_report_discordant_seeds():
     seeds = {collection_seed(s, i) for s in SPLITS for i in range(192)}
     assert len(seeds) == 384 and not seeds.intersection(r["seed"] for r in arm([True] * 192))
 
-def test_collection_resumes_and_publishes_first_200_only_once(tmp_path, monkeypatch):
+
+def test_collection_resumes_and_publishes_first_200_only_once(tmp_path, monkeypatch, capsys):
     from concurrent.futures import Future
+    from unittest.mock import Mock
     import pimc_expert as pilot
 
+    recount = Mock(wraps=root_counts)
+    monkeypatch.setattr(pilot, "root_counts", recount)
     monkeypatch.setattr(pilot, "collect_seed", object())
     calls = []
 
@@ -135,6 +139,11 @@ def test_collection_resumes_and_publishes_first_200_only_once(tmp_path, monkeypa
     (tmp_path / "manifest.json").write_text(json.dumps(manifest))
     args = SimpleNamespace(run=tmp_path, workers=2, max_waves=1)
     collect(args, manifest)
+    assert capsys.readouterr().out.splitlines()[:-1] == [
+        "validation seed 0: 8 searched; unique {'train': 0, 'validation': 8}",
+        "train seed 0: 8 searched; unique {'train': 8, 'validation': 8}",
+    ]
+    assert not (tmp_path / "first-200.json").exists()
     assert not pilot.read(tmp_path / "collection.json")["complete"]
     args.max_waves = None
     collect(args, manifest)
@@ -142,8 +151,13 @@ def test_collection_resumes_and_publishes_first_200_only_once(tmp_path, monkeypa
     assert first["unique_roots"] == first["search_ms"]["count"] == 200
     assert first["roots_per_hour"] > 0
     complete = pilot.read(tmp_path / "collection.json")
-    assert complete["complete"] and complete["unique_roots"] >= 216
+    assert complete["complete"] and complete["unique_roots"] == 224
+    assert {s: v["unique_roots"] for s, v in complete["splits"].items()} == dict(train=208, validation=16)
     assert len(calls) == len(set(calls))
+    assert recount.call_count == len(calls)
     calls.clear()
+    recount.reset_mock()
     collect(args, manifest)
+    recount.assert_not_called()
+    assert pilot.read(tmp_path / "collection.json") == complete
     assert not calls and pilot.read(tmp_path / "first-200.json") == first

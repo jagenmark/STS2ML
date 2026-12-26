@@ -9,8 +9,26 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <new>
 #include <string>
 #include <vector>
+
+template<class T>
+struct AlignedAlloc {
+    using value_type = T;
+    AlignedAlloc() noexcept = default;
+    template<class U> AlignedAlloc(const AlignedAlloc<U>&) noexcept {}
+    template<class U> struct rebind { using other = AlignedAlloc<U>; };
+    T *allocate(size_t n) {
+        return static_cast<T *>(::operator new(n * sizeof(T), std::align_val_t{64}));
+    }
+    void deallocate(T *p, size_t) noexcept {
+        ::operator delete(p, std::align_val_t{64});
+    }
+    template<class U> bool operator==(const AlignedAlloc<U>&) const noexcept { return true; }
+    template<class U> bool operator!=(const AlignedAlloc<U>&) const noexcept { return false; }
+};
+using AlignedFloats = std::vector<float, AlignedAlloc<float>>;
 
 #define API extern "C" __declspec(dllexport)
 using Byte = unsigned char;
@@ -55,7 +73,7 @@ static bool digest(const Byte *data, size_t size, const Byte *expected) {
 
 struct Tensor {
     Entry entry;
-    std::vector<float> words;
+    AlignedFloats words;
 
     Tensor(const Byte *data, int index) {
         memcpy(&entry, data + sizeof(Header) + index * sizeof(Entry), sizeof(Entry));
@@ -97,6 +115,10 @@ struct Actor {
     const float *embedding, *cls, *mode, *scales;
     Linear id, num, prior1, prior2, fuse, history, final_norm, query, kv, read,
            sibling_norm, sibling_qkv, sibling_proj, post_norm, hidden[2], score[2];
+    // Precomputed linear projections for fast sparse record encoding:
+    // emb_proj[vocab, D] = embedding @ W_id^T; num_wt[128, D] = W_num^T;
+    // base_bias[D] = id.bias + num.bias.
+    AlignedFloats emb_proj, num_wt, base_bias;
 
     const Tensor &get(const std::string &name) const {
         for (auto &t : tensors) if (name == t.entry.name) return t;
@@ -137,6 +159,41 @@ struct Actor {
         hidden[1] = linear("macro.0");
         score[0] = linear("combat.2");
         score[1] = linear("macro.2");
+
+        // Precompute id_proj(embedding[v]) in FP32 for direct tag accumulation.
+        emb_proj.resize(size_t(h.vocab) * D);
+        for (int v = 0; v < int(h.vocab); ++v) {
+            const float *e = embedding + size_t(v) * id.in;
+            float *out = emb_proj.data() + size_t(v) * D;
+            for (int c = 0; c < D; c += 32) {
+                __m512 lo = _mm512_setzero_ps(), hi = _mm512_setzero_ps();
+                const float *w = id.w + c * id.in;
+                for (int k = 0; k < id.in; ++k, w += 32) {
+                    __m512 ev = _mm512_set1_ps(e[k]);
+                    lo = _mm512_fmadd_ps(ev, _mm512_load_ps(w), lo);
+                    hi = _mm512_fmadd_ps(ev, _mm512_load_ps(w + 16), hi);
+                }
+                _mm512_store_ps(out + c, lo);
+                _mm512_store_ps(out + c + 16, hi);
+            }
+        }
+        // Transpose FP32 num_proj.weight from 32-output panels to [128, D] row-major
+        // so sparse numeric projection touches only present channels in L2 cache.
+        num_wt.resize(size_t(num.in) * D);
+        for (int c = 0; c < D; c += 32) {
+            const float *w = num.w + c * num.in;
+            for (int k = 0; k < num.in; ++k, w += 32) {
+                float *dst = num_wt.data() + size_t(k) * D + c;
+                _mm512_store_ps(dst, _mm512_load_ps(w));
+                _mm512_store_ps(dst + 16, _mm512_load_ps(w + 16));
+            }
+        }
+        base_bias.resize(D);
+        for (int c = 0; c < D; c += 16) {
+            _mm512_store_ps(base_bias.data() + c,
+                            _mm512_add_ps(_mm512_loadu_ps(id.bias + c),
+                                          _mm512_loadu_ps(num.bias + c)));
+        }
     }
 };
 
@@ -162,17 +219,61 @@ API void schema15_free(Actor *actor) { delete actor; }
 
 // At most 24 accumulators. Each pair of 16-wide weight vectors is reused
 // across twelve tokens. Specialize partial tiles to avoid padding small menus.
-template<int N, bool Reduced>
+#ifndef FP32_ONLY
+template<int N>
+static inline void pack_bf16_k_major(int depth, const float *x, float *dst) {
+    const int half = depth / 2;
+    for (int i = 0; i < N; ++i) {
+        const float *xi = x + size_t(i) * depth;
+        for (int k = 0; k < half; k += 16) {
+            auto v = _mm512_cvtne2ps_pbh(_mm512_loadu_ps(xi + 2 * k + 16),
+                                         _mm512_loadu_ps(xi + 2 * k));
+            float tmp16[16];
+            _mm512_storeu_ps(tmp16, (__m512)v);
+#pragma GCC unroll 16
+            for (int u = 0; u < 16; ++u) dst[(k + u) * N + i] = tmp16[u];
+        }
+    }
+}
+
+template<int N, bool Accumulate>
+static inline void strip_bf16(const Linear &l, int c, const float *px, float *y) {
+    const int depth = l.in / 2;
+    __m512 lo[N]{}, hi[N]{};
+    const float *w = l.w + size_t(c) * depth;
+    for (int k = 0; k < depth; ++k, w += 32, px += N) {
+        __m512 a = _mm512_load_ps(w), b = _mm512_load_ps(w + 16);
+#pragma GCC unroll 12
+        for (int i = 0; i < N; ++i) {
+            __m512 v = _mm512_set1_ps(px[i]);
+            lo[i] = _mm512_dpbf16_ps(lo[i], (__m512bh)v, (__m512bh)a);
+            hi[i] = _mm512_dpbf16_ps(hi[i], (__m512bh)v, (__m512bh)b);
+        }
+    }
+    __m512 blo = _mm512_loadu_ps(l.bias + c), bhi = _mm512_loadu_ps(l.bias + c + 16);
+#pragma GCC unroll 12
+    for (int i = 0; i < N; ++i) {
+        auto dst = y + size_t(i) * l.out + c;
+        __m512 rlo = _mm512_add_ps(lo[i], blo);
+        __m512 rhi = _mm512_add_ps(hi[i], bhi);
+        if constexpr (Accumulate) {
+            rlo = _mm512_add_ps(_mm512_loadu_ps(dst), rlo);
+            rhi = _mm512_add_ps(_mm512_loadu_ps(dst + 16), rhi);
+        }
+        _mm512_storeu_ps(dst, rlo);
+        _mm512_storeu_ps(dst + 16, rhi);
+    }
+}
+#endif
+
+template<int N, bool Reduced, bool Accumulate = false>
 static void panel(const Linear &l, const float *x, float *y, float *pairs) {
     int depth = l.in;
 #ifndef FP32_ONLY
     if constexpr (Reduced) {
-        for (int j = 0; j < N*depth; j += 32) {
-            auto v = _mm512_cvtne2ps_pbh(_mm512_loadu_ps(x+j+16), _mm512_loadu_ps(x+j));
-            _mm512_storeu_ps(pairs+j/2, (__m512)v);
-        }
-        x = pairs;
-        depth /= 2;
+        pack_bf16_k_major<N>(depth, x, pairs);
+        for (int c = 0; c < l.out; c += 32) strip_bf16<N, Accumulate>(l, c, pairs, y);
+        return;
     }
 #else
     (void)pairs;
@@ -181,39 +282,82 @@ static void panel(const Linear &l, const float *x, float *y, float *pairs) {
         __m512 lo[N]{}, hi[N]{};
         const float *w = l.w + c*depth;
         for (int k = 0; k < depth; ++k, w += 32) {
-            __m512 a = _mm512_loadu_ps(w), b = _mm512_loadu_ps(w+16);
+            __m512 a = _mm512_load_ps(w), b = _mm512_load_ps(w+16);
 #pragma GCC unroll 12
             for (int i = 0; i < N; ++i) {
                 __m512 v = _mm512_set1_ps(x[i*depth+k]);
-#ifndef FP32_ONLY
-                if constexpr (Reduced) {
-                    lo[i] = _mm512_dpbf16_ps(lo[i], (__m512bh)v, (__m512bh)a);
-                    hi[i] = _mm512_dpbf16_ps(hi[i], (__m512bh)v, (__m512bh)b);
-                } else
-#endif
-                {
-                    lo[i] = _mm512_fmadd_ps(v, a, lo[i]);
-                    hi[i] = _mm512_fmadd_ps(v, b, hi[i]);
-                }
+                lo[i] = _mm512_fmadd_ps(v, a, lo[i]);
+                hi[i] = _mm512_fmadd_ps(v, b, hi[i]);
             }
         }
+        __m512 blo = _mm512_loadu_ps(l.bias+c), bhi = _mm512_loadu_ps(l.bias+c+16);
 #pragma GCC unroll 12
         for (int i = 0; i < N; ++i) {
             auto dst = y + i*l.out + c;
-            _mm512_storeu_ps(dst, _mm512_add_ps(lo[i], _mm512_loadu_ps(l.bias+c)));
-            _mm512_storeu_ps(dst+16, _mm512_add_ps(hi[i], _mm512_loadu_ps(l.bias+c+16)));
+            __m512 rlo = _mm512_add_ps(lo[i], blo);
+            __m512 rhi = _mm512_add_ps(hi[i], bhi);
+            if constexpr (Accumulate) {
+                rlo = _mm512_add_ps(_mm512_loadu_ps(dst), rlo);
+                rhi = _mm512_add_ps(_mm512_loadu_ps(dst+16), rhi);
+            }
+            _mm512_storeu_ps(dst, rlo);
+            _mm512_storeu_ps(dst+16, rhi);
         }
     }
 }
 
-template<bool Reduced>
+template<bool Reduced, bool Accumulate = false>
 static void panels(const Linear &l, int n, const float *x, float *y, float *pairs) {
+#ifndef FP32_ONLY
+    if constexpr (Reduced) {
+        if (n > 12) {
+            const int half = l.in / 2;
+            while (n > 0) {
+                const int take = std::min(n, 48);
+                const int full = take / 12;
+                const int rem = take - full * 12;
+                for (int p = 0; p < full; ++p)
+                    pack_bf16_k_major<12>(l.in, x + size_t(p * 12) * l.in,
+                                          pairs + size_t(p * 12) * half);
+                if (rem) {
+                    const float *xr = x + size_t(full * 12) * l.in;
+                    float *pr = pairs + size_t(full * 12) * half;
+#define PACK_REM(R) case R: pack_bf16_k_major<R>(l.in, xr, pr); break
+                    switch (rem) {
+                        PACK_REM(1); PACK_REM(2); PACK_REM(3); PACK_REM(4); PACK_REM(5);
+                        PACK_REM(6); PACK_REM(7); PACK_REM(8); PACK_REM(9); PACK_REM(10); PACK_REM(11);
+                    }
+#undef PACK_REM
+                }
+                for (int c = 0; c < l.out; c += 32) {
+                    for (int p = 0; p < full; ++p)
+                        strip_bf16<12, Accumulate>(l, c, pairs + size_t(p * 12) * half,
+                                                   y + size_t(p * 12) * l.out);
+                    if (rem) {
+                        const float *pr = pairs + size_t(full * 12) * half;
+                        float *yr = y + size_t(full * 12) * l.out;
+#define RUN_REM(R) case R: strip_bf16<R, Accumulate>(l, c, pr, yr); break
+                        switch (rem) {
+                            RUN_REM(1); RUN_REM(2); RUN_REM(3); RUN_REM(4); RUN_REM(5);
+                            RUN_REM(6); RUN_REM(7); RUN_REM(8); RUN_REM(9); RUN_REM(10); RUN_REM(11);
+                        }
+#undef RUN_REM
+                    }
+                }
+                n -= take;
+                x += size_t(take) * l.in;
+                y += size_t(take) * l.out;
+            }
+            return;
+        }
+    }
+#endif
     for (; n > 0; n -= 12) {
-#define TILE(N) case N: panel<N,Reduced>(l, x, y, pairs); return
+#define TILE(N) case N: panel<N,Reduced,Accumulate>(l, x, y, pairs); return
         switch (n) {
             TILE(1); TILE(2); TILE(3); TILE(4); TILE(5); TILE(6);
             TILE(7); TILE(8); TILE(9); TILE(10); TILE(11);
-            default: panel<12,Reduced>(l, x, y, pairs);
+            default: panel<12,Reduced,Accumulate>(l, x, y, pairs);
         }
 #undef TILE
         x += 12*l.in;
@@ -221,11 +365,12 @@ static void panels(const Linear &l, int n, const float *x, float *y, float *pair
     }
 }
 
+template<bool Accumulate = false>
 static void project(const Linear &l, int n, const float *x, float *y, float *pairs = nullptr) {
 #ifndef FP32_ONLY
-    if (l.reduced) return panels<true>(l, n, x, y, pairs);
+    if (l.reduced) return panels<true, Accumulate>(l, n, x, y, pairs);
 #endif
-    panels<false>(l, n, x, y, pairs);
+    panels<false, Accumulate>(l, n, x, y, pairs);
 }
 
 // Evaluate the Gaussian CDF for exact GELU (not the tanh variant). Each
@@ -269,23 +414,40 @@ static void gelu(float *x, int n) {
 }
 
 static void add(float *dst, const float *x, int count, float factor = 1.f) {
-    for (int j = 0; j < count; ++j) dst[j] += factor*x[j];
+    if (factor == 1.f) {
+        for (int j = 0; j < count; j += 16)
+            _mm512_storeu_ps(dst+j, _mm512_add_ps(_mm512_loadu_ps(dst+j), _mm512_loadu_ps(x+j)));
+    } else {
+        __m512 f = _mm512_set1_ps(factor);
+        for (int j = 0; j < count; j += 16)
+            _mm512_storeu_ps(dst+j, _mm512_fmadd_ps(f, _mm512_loadu_ps(x+j), _mm512_loadu_ps(dst+j)));
+    }
 }
 
 static void norm(const Linear &l, int n, const float *x, float *y) {
     for (int i = 0; i < n; ++i, x += D, y += D) {
-        __m512 sum = _mm512_setzero_ps(), var = sum;
-        for (int j = 0; j < D; j += 16) sum += _mm512_loadu_ps(x+j);
-        __m512 mean = _mm512_set1_ps(_mm512_reduce_add_ps(sum)/D);
-        for (int j = 0; j < D; j += 16) {
-            __m512 a = _mm512_loadu_ps(x+j) - mean;
-            var = _mm512_fmadd_ps(a, a, var);
+        __m512 v[16];
+        __m512 sum0 = _mm512_setzero_ps(), sum1 = sum0;
+#pragma GCC unroll 16
+        for (int m = 0; m < 16; ++m) {
+            v[m] = _mm512_loadu_ps(x + 16*m);
+            if (m & 1) sum1 = _mm512_add_ps(sum1, v[m]);
+            else sum0 = _mm512_add_ps(sum0, v[m]);
         }
-        __m512 inv = _mm512_set1_ps(1.f/std::sqrt(_mm512_reduce_add_ps(var)/D + 1e-5f));
-        for (int j = 0; j < D; j += 16) {
-            __m512 a = (_mm512_loadu_ps(x+j) - mean)*inv;
-            _mm512_storeu_ps(y+j, _mm512_fmadd_ps(a, _mm512_loadu_ps(l.w+j),
-                                                   _mm512_loadu_ps(l.bias+j)));
+        __m512 mean = _mm512_set1_ps(_mm512_reduce_add_ps(_mm512_add_ps(sum0, sum1)) / D);
+        __m512 var0 = _mm512_setzero_ps(), var1 = var0;
+#pragma GCC unroll 16
+        for (int m = 0; m < 16; ++m) {
+            v[m] = _mm512_sub_ps(v[m], mean);
+            if (m & 1) var1 = _mm512_fmadd_ps(v[m], v[m], var1);
+            else var0 = _mm512_fmadd_ps(v[m], v[m], var0);
+        }
+        __m512 inv = _mm512_set1_ps(1.f / std::sqrt(_mm512_reduce_add_ps(_mm512_add_ps(var0, var1)) / D + 1e-5f));
+#pragma GCC unroll 16
+        for (int m = 0; m < 16; ++m) {
+            __m512 a = _mm512_mul_ps(v[m], inv);
+            _mm512_storeu_ps(y + 16*m, _mm512_fmadd_ps(a, _mm512_loadu_ps(l.w + 16*m),
+                                                       _mm512_loadu_ps(l.bias + 16*m)));
         }
     }
 }
@@ -317,6 +479,53 @@ static void exponentiate(float *scores, int count, float peak) {
     }
 }
 
+// Horizontal reduction of 16 independent keys in parallel (preserves GCC AVX-512 reduction order).
+static inline __m512 reduce8(__m512 a, __m512 b) {
+    return _mm512_add_ps(_mm512_shuffle_f32x4(a, b, 0xee),
+                         _mm512_shuffle_f32x4(a, b, 0x44));
+}
+static inline __m512 reduce4(__m512 a, __m512 b) {
+    return _mm512_add_ps(_mm512_shuffle_f32x4(a, b, 0xdd),
+                         _mm512_shuffle_f32x4(a, b, 0x88));
+}
+static inline __m512 reduce2(__m512 a, __m512 b) {
+    return _mm512_add_ps(_mm512_shuffle_ps(a, b, 0x44), _mm512_shuffle_ps(a, b, 0xee));
+}
+static inline __m512 reduce1(__m512 a, __m512 b) {
+    return _mm512_add_ps(_mm512_shuffle_ps(a, b, 0x88), _mm512_shuffle_ps(a, b, 0xdd));
+}
+static __attribute__((noinline)) void parallel_keys16(
+    const float *query, const float *keys, int ks, float *dst) {
+    __m512 s[16]{};
+#pragma GCC unroll 4
+    for (int d = 0; d < 64; d += 16) {
+        __m512 qv = _mm512_loadu_ps(query + d);
+#pragma GCC unroll 16
+        for (int j = 0; j < 16; ++j)
+            s[j] = _mm512_fmadd_ps(qv, _mm512_loadu_ps(keys + j * ks + d), s[j]);
+    }
+    __m512 r[4];
+#pragma GCC unroll 4
+    for (int i = 0; i < 4; ++i)
+        r[i] = reduce4(reduce8(s[4 * i], s[4 * i + 1]), reduce8(s[4 * i + 2], s[4 * i + 3]));
+    __m512 out = reduce1(reduce2(r[0], r[1]), reduce2(r[2], r[3]));
+    const auto transpose = _mm512_setr_epi32(0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15);
+    _mm512_storeu_ps(dst, _mm512_mul_ps(_mm512_permutexvar_ps(transpose, out), _mm512_set1_ps(0.125f)));
+}
+
+// Horizontal sum of four __m512 vectors into four floats scaled by 0.125f.
+static inline __m128 hsum4_scaled(__m512 s0, __m512 s1, __m512 s2, __m512 s3) {
+    __m256 a0 = _mm256_add_ps(_mm512_castps512_ps256(s0), _mm512_extractf32x8_ps(s0, 1));
+    __m256 a1 = _mm256_add_ps(_mm512_castps512_ps256(s1), _mm512_extractf32x8_ps(s1, 1));
+    __m256 a2 = _mm256_add_ps(_mm512_castps512_ps256(s2), _mm512_extractf32x8_ps(s2, 1));
+    __m256 a3 = _mm256_add_ps(_mm512_castps512_ps256(s3), _mm512_extractf32x8_ps(s3, 1));
+    __m256 h01 = _mm256_hadd_ps(a0, a1);
+    __m256 h23 = _mm256_hadd_ps(a2, a3);
+    __m256 h = _mm256_hadd_ps(h01, h23);
+    __m128 sum = _mm_add_ps(_mm256_castps256_ps128(h), _mm256_extractf128_ps(h, 1));
+    return _mm_mul_ps(sum, _mm_set1_ps(0.125f));
+}
+
 // All attention paths share one 64x64 tile. The running maximum, denominator
 // and unnormalized value sum are rescaled before adding each new key tile.
 static void attend(int nq, int nk, const float *q, int qs, const float *kv, int ks,
@@ -334,37 +543,104 @@ static void attend(int nq, int nk, const float *q, int qs, const float *kv, int 
                 for (int i = 0; i < rows; ++i) {
                     auto query = q + (a+i)*qs + h;
                     auto scores = tile + i*T;
-                    float next = peak[i];
-                    for (int j = 0; j < keys; ++j) {
+                    __m512 vmax16 = _mm512_set1_ps(peak[i]);
+                    int j = 0;
+                    for (; j + 15 < keys; j += 16) {
+                        parallel_keys16(query, k + j * ks, ks, scores + j);
+                        vmax16 = _mm512_max_ps(vmax16, _mm512_loadu_ps(scores + j));
+                    }
+                    __m512 q0 = _mm512_loadu_ps(query);
+                    __m512 q1 = _mm512_loadu_ps(query + 16);
+                    __m512 q2 = _mm512_loadu_ps(query + 32);
+                    __m512 q3 = _mm512_loadu_ps(query + 48);
+                    __m128 vmax = _mm_set1_ps(_mm512_reduce_max_ps(vmax16));
+                    for (; j + 3 < keys; j += 4) {
+                        const float *k0 = k + j*ks, *k1 = k0 + ks, *k2 = k1 + ks, *k3 = k2 + ks;
+                        __m512 s0 = _mm512_mul_ps(q0, _mm512_loadu_ps(k0));
+                        __m512 s1 = _mm512_mul_ps(q0, _mm512_loadu_ps(k1));
+                        __m512 s2 = _mm512_mul_ps(q0, _mm512_loadu_ps(k2));
+                        __m512 s3 = _mm512_mul_ps(q0, _mm512_loadu_ps(k3));
+                        s0 = _mm512_fmadd_ps(q1, _mm512_loadu_ps(k0+16), s0);
+                        s1 = _mm512_fmadd_ps(q1, _mm512_loadu_ps(k1+16), s1);
+                        s2 = _mm512_fmadd_ps(q1, _mm512_loadu_ps(k2+16), s2);
+                        s3 = _mm512_fmadd_ps(q1, _mm512_loadu_ps(k3+16), s3);
+                        s0 = _mm512_fmadd_ps(q2, _mm512_loadu_ps(k0+32), s0);
+                        s1 = _mm512_fmadd_ps(q2, _mm512_loadu_ps(k1+32), s1);
+                        s2 = _mm512_fmadd_ps(q2, _mm512_loadu_ps(k2+32), s2);
+                        s3 = _mm512_fmadd_ps(q2, _mm512_loadu_ps(k3+32), s3);
+                        s0 = _mm512_fmadd_ps(q3, _mm512_loadu_ps(k0+48), s0);
+                        s1 = _mm512_fmadd_ps(q3, _mm512_loadu_ps(k1+48), s1);
+                        s2 = _mm512_fmadd_ps(q3, _mm512_loadu_ps(k2+48), s2);
+                        s3 = _mm512_fmadd_ps(q3, _mm512_loadu_ps(k3+48), s3);
+                        __m128 sc = hsum4_scaled(s0, s1, s2, s3);
+                        _mm_storeu_ps(scores + j, sc);
+                        vmax = _mm_max_ps(vmax, sc);
+                    }
+                    __m128 m2 = _mm_max_ps(vmax, _mm_movehl_ps(vmax, vmax));
+                    float next = _mm_cvtss_f32(_mm_max_ss(m2, _mm_shuffle_ps(m2, m2, 1)));
+                    for (; j < keys; ++j) {
                         auto key = k + j*ks;
-                        __m512 s = _mm512_setzero_ps();
-                        for (int d = 0; d < T; d += 16)
-                            s = _mm512_fmadd_ps(_mm512_loadu_ps(query+d), _mm512_loadu_ps(key+d), s);
+                        __m512 s = _mm512_mul_ps(q0, _mm512_loadu_ps(key));
+                        s = _mm512_fmadd_ps(q1, _mm512_loadu_ps(key+16), s);
+                        s = _mm512_fmadd_ps(q2, _mm512_loadu_ps(key+32), s);
+                        s = _mm512_fmadd_ps(q3, _mm512_loadu_ps(key+48), s);
                         scores[j] = _mm512_reduce_add_ps(s) * 0.125f;
                         next = std::max(next, scores[j]);
                     }
                     float scale = b ? std::exp(peak[i]-next) : 0.f;
                     peak[i] = next;
-                    total[i] *= scale;
+                    float tot = total[i] * scale;
                     exponentiate(scores, keys, next);
                     auto y = out + (a+i)*D + h;
-                    __m512 sums[4];
-                    for (int d = 0; d < 4; ++d)
-                        sums[d] = _mm512_loadu_ps(y+16*d)*_mm512_set1_ps(scale);
-                    for (int j = 0; j < keys; ++j) {
-                        float weight = scores[j];
-                        total[i] += weight;
-                        auto value = k + j*ks + D;
-                        for (int d = 0; d < 4; ++d)
-                            sums[d] = _mm512_fmadd_ps(_mm512_set1_ps(weight),
-                                                      _mm512_loadu_ps(value+16*d), sums[d]);
+                    __m512 s0, s1, s2, s3;
+                    if (b) {
+                        __m512 vs = _mm512_set1_ps(scale);
+                        s0 = _mm512_mul_ps(_mm512_loadu_ps(y), vs);
+                        s1 = _mm512_mul_ps(_mm512_loadu_ps(y+16), vs);
+                        s2 = _mm512_mul_ps(_mm512_loadu_ps(y+32), vs);
+                        s3 = _mm512_mul_ps(_mm512_loadu_ps(y+48), vs);
+                    } else {
+                        s0 = s1 = s2 = s3 = _mm512_setzero_ps();
                     }
-                    for (int d = 0; d < 4; ++d) _mm512_storeu_ps(y+16*d, sums[d]);
+                    int vj = 0;
+                    for (; vj + 1 < keys; vj += 2) {
+                        float w0 = scores[vj], w1 = scores[vj+1];
+                        tot += w0 + w1;
+                        __m512 vw0 = _mm512_set1_ps(w0), vw1 = _mm512_set1_ps(w1);
+                        const float *v0 = k + vj*ks + D, *v1 = v0 + ks;
+                        s0 = _mm512_fmadd_ps(vw0, _mm512_loadu_ps(v0), s0);
+                        s1 = _mm512_fmadd_ps(vw0, _mm512_loadu_ps(v0+16), s1);
+                        s2 = _mm512_fmadd_ps(vw0, _mm512_loadu_ps(v0+32), s2);
+                        s3 = _mm512_fmadd_ps(vw0, _mm512_loadu_ps(v0+48), s3);
+                        s0 = _mm512_fmadd_ps(vw1, _mm512_loadu_ps(v1), s0);
+                        s1 = _mm512_fmadd_ps(vw1, _mm512_loadu_ps(v1+16), s1);
+                        s2 = _mm512_fmadd_ps(vw1, _mm512_loadu_ps(v1+32), s2);
+                        s3 = _mm512_fmadd_ps(vw1, _mm512_loadu_ps(v1+48), s3);
+                    }
+                    if (vj < keys) {
+                        float w0 = scores[vj];
+                        tot += w0;
+                        __m512 vw0 = _mm512_set1_ps(w0);
+                        const float *v0 = k + vj*ks + D;
+                        s0 = _mm512_fmadd_ps(vw0, _mm512_loadu_ps(v0), s0);
+                        s1 = _mm512_fmadd_ps(vw0, _mm512_loadu_ps(v0+16), s1);
+                        s2 = _mm512_fmadd_ps(vw0, _mm512_loadu_ps(v0+32), s2);
+                        s3 = _mm512_fmadd_ps(vw0, _mm512_loadu_ps(v0+48), s3);
+                    }
+                    total[i] = tot;
+                    _mm512_storeu_ps(y, s0);
+                    _mm512_storeu_ps(y+16, s1);
+                    _mm512_storeu_ps(y+32, s2);
+                    _mm512_storeu_ps(y+48, s3);
                 }
             }
             for (int i = 0; i < rows; ++i) {
                 auto y = out + (a+i)*D + h;
-                for (int d = 0; d < T; ++d) y[d] /= total[i];
+                __m512 inv = _mm512_set1_ps(1.f / total[i]);
+                _mm512_storeu_ps(y, _mm512_mul_ps(_mm512_loadu_ps(y), inv));
+                _mm512_storeu_ps(y+16, _mm512_mul_ps(_mm512_loadu_ps(y+16), inv));
+                _mm512_storeu_ps(y+32, _mm512_mul_ps(_mm512_loadu_ps(y+32), inv));
+                _mm512_storeu_ps(y+48, _mm512_mul_ps(_mm512_loadu_ps(y+48), inv));
             }
         }
     }
@@ -451,7 +727,7 @@ static bool valid(const Input &r, const float *scales) {
     return true;
 }
 
-constexpr int Pairs = 12*512, Tile = T*T + 2*T;
+constexpr int Pairs = 48*512, Tile = T*T + 2*T;
 static size_t workspace(const Input &r) {
     // Fused records, board and action residuals stay live. Overlay projection
     // buffers, history, encoder and policy temporaries at stage boundaries.
@@ -492,16 +768,81 @@ API const char *schema15_scatter(const Actor *a, const Input *r, float *dense, s
     return nullptr;
 }
 
+static inline float fast_log1p_pos(float a) {
+    // Exact range-reduced rational-transform log1p for a >= 0. Max error < 1 ULP.
+    if (a < 1e-4f) return a * (1.f - 0.5f * a);
+    float u = 1.f + a;
+    uint32_t bits;
+    memcpy(&bits, &u, 4);
+    // Roll exponent at sqrt(2) (mantissa 0x3504f3 -> add 0x800000 - 0x3504f3 = 0x4afb0d)
+    // so m in [sqrt(0.5), sqrt(2)] and |z| = |(m-1)/(m+1)| <= 0.17157.
+    int e = int((bits + 0x004afb0du) >> 23) - 127;
+    bits -= uint32_t(e) << 23;
+    float m;
+    memcpy(&m, &bits, 4);
+    float z = (m - 1.f) / (m + 1.f);
+    float z2 = z * z;
+    float p = 1.f / 9.f;
+    p = std::fma(p, z2, 1.f / 7.f);
+    p = std::fma(p, z2, 1.f / 5.f);
+    p = std::fma(p, z2, 1.f / 3.f);
+    p = std::fma(p, z2, 1.f);
+    return std::fma(float(e), 0.6931471805599453f, 2.f * z * p);
+}
+
+static inline void project_record_one(const Actor &a, const Input &r, int i,
+                                      const __m512 bias_v[16], float *dst) {
+    const float *emb = a.emb_proj.data();
+    const float *nw = a.num_wt.data();
+    __m512 y[16];
+#pragma GCC unroll 16
+    for (int m = 0; m < 16; ++m) y[m] = bias_v[m];
+
+    const int tag_begin = i ? r.nodes[i - 1].tag_end : 0;
+    const int tag_end = r.nodes[i].tag_end;
+    for (int tag = tag_begin; tag < tag_end; ++tag) {
+        const float *ep = emb + size_t(r.ids[tag]) * D;
+#pragma GCC unroll 16
+        for (int m = 0; m < 16; ++m) y[m] = _mm512_add_ps(y[m], _mm512_load_ps(ep + 16 * m));
+    }
+
+    const float *row_scales = a.scales + size_t(r.layout[i]) * 40;
+    const int f_end = r.offset[i + 1];
+    for (int j = r.offset[i]; j < f_end; ++j) {
+        const float x = r.values[j];
+        const int k = r.ordinal[j];
+        const float v1 = std::clamp(x / row_scales[k], -4.f, 4.f);
+        const float v2 = std::copysign(fast_log1p_pos(std::abs(x)) * 0.125f, x);
+        __m512 bv1 = _mm512_set1_ps(v1), bv2 = _mm512_set1_ps(v2);
+        const float *w0 = nw + size_t(3 * k) * D;
+        const float *w1 = w0 + D, *w2 = w1 + D;
+#pragma GCC unroll 16
+        for (int m = 0; m < 16; ++m) {
+            y[m] = _mm512_add_ps(y[m], _mm512_load_ps(w0 + 16 * m));
+            y[m] = _mm512_fmadd_ps(bv1, _mm512_load_ps(w1 + 16 * m), y[m]);
+            y[m] = _mm512_fmadd_ps(bv2, _mm512_load_ps(w2 + 16 * m), y[m]);
+        }
+    }
+
+    for (unsigned mask = r.flags[i] & 31u; mask; mask &= mask - 1) {
+        const float *wf = nw + size_t(120 + __builtin_ctz(mask)) * D;
+#pragma GCC unroll 16
+        for (int m = 0; m < 16; ++m) y[m] = _mm512_add_ps(y[m], _mm512_load_ps(wf + 16 * m));
+    }
+
+#pragma GCC unroll 16
+    for (int m = 0; m < 16; ++m) _mm512_storeu_ps(dst + 16 * m, y[m]);
+}
+
 static void records(const Actor &a, const Input &r, float *base, float *tmp) {
-    int n = r.records;
-    std::fill_n(tmp, n*64, 0.f);
-    for (int i = 0, tag = 0; i < n; ++i)
-        for (; tag < r.nodes[i].tag_end; ++tag)
-            add(tmp+i*64, a.embedding+r.ids[tag]*64, 64);
-    project(a.id, n, tmp, base);
-    scatter(r, a.scales, tmp);
-    project(a.num, n, tmp, tmp+n*128);
-    add(base, tmp+n*128, n*D);
+    const int n = r.records;
+    const float *bb = a.base_bias.data();
+    __m512 bias_v[16];
+#pragma GCC unroll 16
+    for (int m = 0; m < 16; ++m) bias_v[m] = _mm512_load_ps(bb + 16 * m);
+
+    for (int i = 0; i < n; ++i)
+        project_record_one(a, r, i, bias_v, base + size_t(i) * D);
     if (r.priors) {
         project(a.prior1, r.priors, r.frozen, tmp);
         gelu(tmp, r.priors*128);
@@ -551,23 +892,31 @@ static void self_attention(const Linear &pre, const Linear &qkv, const Linear &p
     norm(pre, n, x, tmp);
     project(qkv, n, tmp, q, pairs);
     attend(n, n, q, 3*D, q+D, 3*D, mix, tile);
-    project(proj, n, mix, tmp, pairs);
-    add(x, tmp, n*D);
+    project<true>(proj, n, mix, x, pairs);
 }
 
-static bool policy(const Actor &a, const Input &r, float *arena, float *logits, float *probs) {
+#include "memo_records.h"
+
+static bool policy(const Actor &a, const Input &r, float *arena, float *logits, float *probs,
+                   ProjectionMemo *memo = nullptr) {
     int n = r.board, m = r.menu;
     auto pairs = arena, tile = pairs+Pairs, base = tile+Tile;
     auto board = base+r.records*D, actions = board+n*D, tmp = actions+m*D;
-    records(a, r, base, tmp);
+    if (memo) memo->records(a, r, base, tmp);
+    else records(a, r, base, tmp);
     gather(a, r, base, board, actions, tmp);
     for (auto &block : a.blocks) {
         self_attention(block.norm1, block.qkv, block.proj, n, board, tmp, pairs, tile);
-        norm(block.norm2, n, board, tmp);
-        project(block.fc1, n, tmp, tmp+n*D, pairs);
-        gelu(tmp+n*D, n*block.fc1.out);
-        project(block.fc2, n, tmp+n*D, tmp, pairs);
-        add(board, tmp, n*D);
+        for (int row = 0; row < n; row += 48) {
+            int chunk = std::min(48, n - row);
+            float *bptr = board + row * D;
+            float *ffn_norm = tmp;
+            float *ffn_hid = tmp + chunk * D;
+            norm(block.norm2, chunk, bptr, ffn_norm);
+            project(block.fc1, chunk, ffn_norm, ffn_hid, pairs);
+            gelu(ffn_hid, chunk * block.fc1.out);
+            project<true>(block.fc2, chunk, ffn_hid, bptr, pairs);
+        }
     }
     norm(a.final_norm, n, board, board);
     add(board, a.mode+r.mode*D, D);
@@ -588,8 +937,7 @@ static bool policy(const Actor &a, const Input &r, float *arena, float *logits, 
     project(a.query, m, features, tmp, pairs);
     project(a.kv, n-1, board+D, kv, pairs);
     attend(m, n-1, tmp, D, kv, 2*D, mix, tile);
-    project(a.read, m, mix, tmp, pairs);
-    add(actions, tmp, m*D);
+    project<true>(a.read, m, mix, actions, pairs);
     self_attention(a.sibling_norm, a.sibling_qkv, a.sibling_proj, m, actions, tmp, pairs, tile);
     for (int i = 0; i < m; ++i)
         norm(a.post_norm, 1, actions+i*D, features+i*4*D);
@@ -652,6 +1000,7 @@ struct Scorer {
     const char *error = nullptr;
     long long elapsed = 0;
     bool profile;
+    ProjectionMemo cache;
     std::thread thread;
 
     Scorer(const Actor *a, bool measure): actor(a), profile(measure), thread([this] { work(); }) {}
@@ -670,7 +1019,8 @@ struct Scorer {
         char flag[2]{};
         if (GetEnvironmentVariableA("S15_SCORE_PRIORITY", flag, 2)==1 && flag[0]=='1')
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
-        std::vector<float> arena, probs;
+        AlignedFloats arena;
+        std::vector<float> probs;
         std::unique_lock guard(lock);
         for (;;) {
             cv.wait(guard, [this] { return busy || stopping; });
@@ -683,7 +1033,7 @@ struct Scorer {
                 else {
                     if (arena.size() < workspace(r)) arena.resize(workspace(r));
                     if (probs.size() < size_t(r.menu)) probs.resize(r.menu);
-                    error = policy(*actor, r, arena.data(), output, probs.data())
+                    error = policy(*actor, r, arena.data(), output, probs.data(), &cache)
                           ? nullptr : "nonfinite policy";
                 }
             } catch (...) { error = "score allocation failed"; }
@@ -718,6 +1068,17 @@ API const char *schema15_wait(Scorer *s) {
     s->cv.wait(guard, [s] { return !s->busy; });
     s->input = nullptr;
     return s->error;
+}
+
+API int schema15_cached_counts(Scorer *s, uint64_t *out) {
+    if (!s || !out) return 0;
+    std::lock_guard guard(s->lock);
+    if (s->busy || s->input) return 0;
+    out[0] = s->cache.records_seen;
+    out[1] = s->cache.records_hit;
+    out[2] = s->cache.priors_seen;
+    out[3] = s->cache.priors_hit;
+    return 1;
 }
 
 API long long schema15_close(Scorer *s) {
