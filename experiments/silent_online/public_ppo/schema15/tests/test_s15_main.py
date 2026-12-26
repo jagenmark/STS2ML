@@ -1,6 +1,7 @@
 """CLI startup and dispatch without launching workers."""
 
 from contextlib import nullcontext
+from inspect import signature
 from pathlib import Path
 import subprocess
 import sys
@@ -37,6 +38,14 @@ def test_cli_without_site_packages(args, code, message):
 def test_isolated_dispatch(monkeypatch):
     from .. import overlap_runner, s15_main, watch
 
+    # Scratch-capable runners also receive explicit legacy defaults.
+    legacy = {"shuffle_chunk": 512, "effective_rows": 8192, "practice_lanes": 6}
+    parameters = signature(overlap_runner.run).parameters
+    if legacy.keys().isdisjoint(parameters):
+        legacy = {}
+    else:
+        assert legacy.keys() <= parameters.keys()
+
     run, qualify, gate = Mock(), Mock(), Mock()
     monkeypatch.setattr(s15_main.os, "environ", s15_main.os.environ.copy())
     monkeypatch.setattr(s15_main, "exclusive", nullcontext)
@@ -65,4 +74,5 @@ def test_isolated_dispatch(monkeypatch):
         temperature=1.0,
         init_from_student=None,
         live=False,
+        **legacy,
     )
