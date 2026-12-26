@@ -129,10 +129,25 @@ def evaluate(version, workers):
         write_json(dashboard, compact)
 
 
+def select_full_eval_ema(version):
+    ev = json.loads((LIVE / f"eval-v{version}.json").read_bytes())
+    score = lambda k: (ev["summary"][k]["wins"], (ev["summary"][k].get("act3_entry") or {}).get("n", 0))
+    return "ema" if score("ema") > score("ema5m") else "ema5m"
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", type=int, required=True)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--skip-full-eval", action="store_true")
     args = parser.parse_args()
     with exclusive():
         evaluate(args.version, args.workers)
+        if not args.skip_full_eval:
+            import schema15_full_eval
+
+            weight_key = select_full_eval_ema(args.version)
+            print(f"v{args.version} exporting full Karta + card stats ({weight_key}, 192 seeds)...", flush=True)
+            schema15_full_eval.evaluate(
+                version=args.version, weight_key=weight_key, workers=args.workers, limit=192, idle=False
+            )
