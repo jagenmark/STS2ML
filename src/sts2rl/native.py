@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import hashlib
 import itertools
 import json
+import math
 import os
 from pathlib import Path
 import queue
@@ -91,9 +92,22 @@ def legal_actions(state: dict) -> list[Action]:
         add("end_turn")
     elif decision == "card_select":
         indices = [c["index"] for c in state["cards"]]
-        lo, hi = state["min_select"], min(state["max_select"], len(indices))
+        lo, maximum = state["min_select"], state["max_select"]
+        size = len(indices)
+        hi = min(maximum, size)
         if not 0 <= lo <= hi:
             raise NativeError("Invalid selection bounds")
+        # Up to ten cards even the full power set fits. For larger menus,
+        # reject before hashing actions only when conversion is predictable.
+        if size > 10 and type(lo) is int and type(maximum) is int:
+            count = 0
+            for k in range(lo, hi + 1):
+                # Every interior binomial coefficient is at least size.
+                count += size if size > 1024 and 0 < k < size else math.comb(size, k)
+                if count > 1024:
+                    if all(type(index) is int for index in indices):
+                        raise NativeError("Selection requires a sequential decoder; no truncation")
+                    break
         for n in range(lo, hi + 1):
             for selected in itertools.combinations(indices, n):
                 if not selected:
