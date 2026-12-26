@@ -1,7 +1,10 @@
 """Verify the opt-in private Windows RPC reader without launching a game."""
 
+from bisect import bisect_left
 import io
+from itertools import accumulate
 import json
+import random
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -12,6 +15,65 @@ if sys.platform != "win32":
     pytest.skip("Windows overlapped pipe", allow_module_level=True)
 
 import response_pipe as rpc
+
+
+def simulated_pipe(chunks):
+    pieces = iter(chunks)
+    reader = rpc.ResponsePipe(None)
+    reader._receive = lambda deadline: next(pieces, b"")
+    return reader
+
+
+def test_diagnostic_burst_and_pending_replies():
+    burst = b"diagnostic line\n" * 8191
+    tail = b'log\n{"next":true}\r\n'
+    reader = simulated_pipe([burst + b"{}\n" + tail[:10], tail[10:]])
+    assert reader.readline(5) == b"{}\n"
+    assert reader.pending == tail[:10]
+    assert reader.readline(5) == b'{"next":true}\r\n'
+    assert reader.readline(5) is None
+
+
+def test_every_split_across_diagnostics_and_replies():
+    payload = b'trace{fake}\n {ignored}\r\n\n{"a":1}\r\nlog\n{"b":2}'
+    for split in range(1, len(payload)):
+        reader = simulated_pipe([payload[:split], payload[split:]])
+        assert reader.readline(5) == b'{"a":1}\r\n', split
+        assert reader.readline(5) == b'{"b":2}', split
+        assert reader.readline(5) is None
+
+
+def test_random_chunks_match_complete_stream_lines_and_pending_bytes():
+    rng = random.Random(175)
+    for case in range(1000):
+        chunks = [
+            bytes(rng.choices(b"{{}\r\n\n a\x00\xff", k=rng.randint(1, 16)))
+            for _ in range(rng.randint(1, 20))
+        ]
+        reader = simulated_pipe(chunks)
+        ends = list(accumulate(map(len, chunks)))
+        data = b"".join(chunks)
+        stream = io.BytesIO(data)
+        for line in stream:
+            if line.startswith(b"{"):
+                assert reader.readline(5) == line, case
+                pos = stream.tell()
+                # The read containing the line ending must retain its exact tail.
+                assert reader.pending == data[pos:ends[bisect_left(ends, pos)]], case
+        assert reader.readline(5) is None, case
+        assert reader.pending == b"", case
+
+
+@pytest.mark.parametrize("final, expected", [
+    (b"log{ignored}", None),
+    (b'{"incomplete":', b'{"incomplete":'),
+    (b"{}\n", b"{}\n"),
+])
+def test_bytewise_disconnect(final, expected):
+    payload = b"trace{ignored}\n" + final
+    reader = simulated_pipe(bytes([byte]) for byte in payload)
+    assert reader.readline(5) == expected
+    assert reader.readline(5) is None
 
 
 def child(script):
@@ -56,6 +118,30 @@ def test_timeout_cancels_pending_read_before_close():
             proc.stdin.flush()
         # The old operation may not consume the next bytes.
         assert json.loads(proc.stdout.readline(5)) == {"ok": True}
+        assert proc.wait(5) == 0
+
+
+def test_timeout_mid_reply_then_slow_writes_and_disconnect():
+    script = r"""
+import sys, time
+w = sys.stdout.buffer.write
+w(b'{}\ntrace\nmore\n{"partial":')
+input()
+for chunk in (b'log\ntrace\nwarning', b'{ignored}\n{', b'"ok":true}\r', b'\n{"last":'):
+    time.sleep(.01)
+    w(chunk)
+"""
+    with child(script) as proc:
+        reader = proc.stdout
+        assert reader.readline(5) == b"{}\n"
+        # The child cannot finish this reply before the read is cancelled.
+        with pytest.raises(TimeoutError, match=rpc.TIMEOUT):
+            reader.readline(.05)
+        proc.stdin.write("resume\n")
+        proc.stdin.flush()
+        assert reader.readline(5) == b'{"ok":true}\r\n'
+        assert reader.readline(5) == b'{"last":'
+        assert reader.readline(5) is None
         assert proc.wait(5) == 0
 
 

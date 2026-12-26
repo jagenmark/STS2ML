@@ -6,7 +6,6 @@ The bulk .run export is deliberately not treated as decision-time training data.
 
 from __future__ import annotations
 
-import copy
 import gzip
 import hashlib
 import json
@@ -472,7 +471,8 @@ def import_replay(
                 "hp": hp,
                 "max_hp": max_hp,
                 "gold": gold,
-                "deck": copy.deepcopy(list(deck.values())),
+                # Cards contain only scalars, but later upgrades mutate each card in place.
+                "deck": [card.copy() for card in deck.values()],
                 "relics": list(relics),
                 "potions": list(potions),
                 "state_quality": "partial_replay",

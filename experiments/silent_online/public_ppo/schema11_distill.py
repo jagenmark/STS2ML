@@ -180,19 +180,24 @@ def batches(db, split, size, rng=None):
             SELECT board, candidates, offsets, prior, mask, policy, value, combat, macro_value
             FROM decisions WHERE id IN ({query}) ORDER BY id
         """, indexes).fetchall()
-        rows, labels, masks, values, combat, macro = [], [], [], [], [], []
+        rows, values, combat, macro = [], [], [], []
         width = max(len(row[3]) // 4 for row in records)
-        for board, docs, offsets, prior, mask, policy, value, active, secondary in records:
+        labels = np.zeros((len(records), width), dtype="<f4")
+        masks = np.zeros((len(records), width), dtype=bool)
+        for i, (board, docs, offsets, prior, mask, policy, value, active, secondary) in enumerate(records):
             docs = unpack(zlib.decompress(docs), np.frombuffer(offsets, "<i8"))
             rows.append((zlib.decompress(board), docs, np.frombuffer(prior, "<f4")))
             p = np.frombuffer(policy, "<f4")
             valid = np.frombuffer(mask, bool)
-            labels.append(np.pad(p, (0, width - p.size)))
-            masks.append(np.pad(valid, (0, width - valid.size)))
+            # Preserve np.pad's rejection of negative padding, even for empty destinations.
+            if p.size > width or valid.size > width:
+                raise ValueError("index can't contain negative values")
+            labels[i, :p.size] = p
+            masks[i, :valid.size] = valid
             values.append(value)
             combat.append(bool(active))
             macro.append(secondary if active else 0.0)
-        yield (rows, np.asarray(labels), np.asarray(masks), np.asarray(values, np.float32),
+        yield (rows, labels, masks, np.asarray(values, np.float32),
                np.asarray(combat), np.asarray(macro, np.float32))
 
 

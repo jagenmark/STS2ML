@@ -1,4 +1,5 @@
 from copy import deepcopy
+import math
 
 import pytest
 import torch
@@ -28,6 +29,69 @@ def observation():
                        },
                    }]},
     }
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_collate_matches_scalar_encoding_with_ragged_padding(dtype):
+    short, long = observation(), observation()
+    vocab = combat_vocabulary([short])
+    long["draw_pile"] *= 12
+    long["player_powers"] = [{"id": "POWER.UNSEEN", "amount": -1e300}]
+    long["hand"][0]["stats"] = {
+        "unseen": "new symbol", "damage": -1.234567890123, "missing": None,
+        "tiny": 1e-40, "zero": -0.0, "flag": False,
+    }
+    states = [short, long, short]
+    previous = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(dtype)
+        batch = collate_combat(states, vocab, device="cpu")
+    finally:
+        torch.set_default_dtype(previous)
+
+    rows = [combat_entities(state) for state in states]
+    shape = (len(rows), max(map(len, rows)))
+    attr_shape = (*shape, max(len(e.attributes) for row in rows for e in row))
+    expected = {
+        "entities": torch.zeros(shape, dtype=torch.long),
+        "zones": torch.zeros(shape, dtype=torch.long),
+        "entity_mask": torch.zeros(shape, dtype=torch.bool),
+        "fields": torch.zeros(attr_shape, dtype=torch.long),
+        "symbols": torch.zeros(attr_shape, dtype=torch.long),
+        "numbers": torch.zeros((*attr_shape, 2), dtype=dtype),
+        "attribute_mask": torch.zeros(attr_shape, dtype=torch.bool),
+    }
+    for b, row in enumerate(rows):
+        for e, entity in enumerate(row):
+            expected["entities"][b, e] = vocab.encode(f"entity:{entity.identity}")
+            expected["zones"][b, e] = vocab.encode(f"zone:{entity.zone}")
+            expected["entity_mask"][b, e] = True
+            for a, (key, value) in enumerate(sorted(entity.attributes.items())):
+                expected["fields"][b, e, a] = vocab.encode(f"field:{key}")
+                expected["attribute_mask"][b, e, a] = True
+                if isinstance(value, str):
+                    expected["symbols"][b, e, a] = vocab.encode(f"symbol:{value}")
+                elif value is not None:
+                    scaled = math.copysign(math.log1p(abs(value)), value)
+                    expected["numbers"][b, e, a] = torch.tensor([scaled, 1.0], dtype=dtype)
+
+    assert list(batch) == list(expected)
+    for key, tensor in expected.items():
+        torch.testing.assert_close(batch[key], tensor, rtol=0, atol=0, check_stride=True)
+    assert torch.equal(batch["numbers"].signbit(), expected["numbers"].signbit())
+
+
+@pytest.mark.parametrize("value", [float("inf"), -float("inf"), ["not a scalar"]])
+def test_collate_rejects_invalid_attribute_in_later_row(value):
+    valid, invalid = observation(), observation()
+    invalid["player"]["relics"][0]["counter"] = value
+    with pytest.raises(ValueError, match="Non-finite/nonnumeric attribute: counter"):
+        collate_combat([valid, invalid], combat_vocabulary([valid]))
+
+
+def test_collate_rejects_empty_batch():
+    with pytest.raises(ValueError, match="Empty combat batch"):
+        collate_combat([], combat_vocabulary([observation()]))
 
 
 def test_live_relic_counter_reaches_neural_input_and_gradients():

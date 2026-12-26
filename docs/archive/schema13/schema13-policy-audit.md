@@ -24,7 +24,7 @@ Test unordered rewards without changing engine indices, map context beyond route
 
 ## Evidence and related work
 
-- [schema13_design.md#L103](schema13_design.md#L103)
+- [Schema 13 exclusions](schema13_design.md#5-do-not-include-in-s13)
 - [numeric.py#L198](../../../experiments/silent_online/public_ppo/numeric.py#L198)
 - [schema10_actor.c#L611](../../../experiments/silent_online/public_ppo/schema10_actor.c#L611)
 - [schema12_torch.py#L117](../../../experiments/silent_online/public_ppo/schema12_torch.py#L117)

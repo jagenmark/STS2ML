@@ -55,7 +55,7 @@ def contract():
 def build(*, fp32_only=False):
     folder = DEST / "fp32" if fp32_only else DEST
     folder.mkdir(parents=True, exist_ok=True)
-    lib = folder / "schema15_native.dll"
+    lib = folder / DLL.name
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         path = Path(tmp)
         (path / "contract.h").write_text(contract(), encoding="ascii")

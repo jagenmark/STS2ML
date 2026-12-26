@@ -33,7 +33,7 @@ def environment():
     import os
 
     os.environ.update(
-        STS2_S14_GAP="gap-v4",
+        STS2_S14_GAP="gap-v5",
         STS2_S14_HUMAN="human-mix-v3",
         STS2_S14_BANK="silent-mix-v2",
         STS2_S14_GROUP_CACHE="1",

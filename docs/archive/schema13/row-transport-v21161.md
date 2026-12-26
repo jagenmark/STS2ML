@@ -1,6 +1,6 @@
 # Public row transport at v21161
 
-This PERF-01 and PERF-02 study separates the cost of collecting PPO decisions from the cost of simulating many short, related branches. [Machine-readable results](../../evidence/row-transport-v21161.json) include unrounded trial measurements, timings, startup checks, memory samples, mismatch counts and paired intervals. The [operating record](../../../AGENTS.md#active-main-run) specifies how to resume.
+This PERF-01 and PERF-02 study separates the cost of collecting PPO decisions from the cost of simulating many short, related branches. [Machine-readable results](../../evidence/row-transport-v21161.json) include unrounded trial measurements, timings, startup checks, memory samples, mismatch counts and paired intervals. The [operating record](../../windows-workstation.md#run-settings) specifies how to resume.
 
 ## Decision
 
@@ -59,7 +59,7 @@ The 96 historical v18063 EMA roots were repeated twice. All 192 pairs matched de
 
 ## Reproduction and safeguards
 
-- Build the C# host in a fresh directory with [stage-throughput.ps1](../../../experiments/silent_online/public_ppo/patch-v0114/stage-throughput.ps1) and the flags recorded in [AGENTS.md](../../../AGENTS.md#active-main-run). The new switch is `-PublicRowWire`. The PIMC and training binaries remain distinct.
+- Build the C# host in a fresh directory with [stage-throughput.ps1](../../../experiments/silent_online/public_ppo/patch-v0114/stage-throughput.ps1) and the flags recorded in [AGENTS.md](../../windows-workstation.md#run-settings). The new switch is `-PublicRowWire`. The PIMC and training binaries remain distinct.
 - Build the CPython codec with [build-schema12-wire.ps1](../../../experiments/silent_online/public_ppo/build-schema12-wire.ps1). On supported private sessions, `PUBLIC_SCHEMA13_FASTWIRE=1` and `PUBLIC_SCHEMA13_ROW_REFS=1` opt into references. The benchmark’s `--row-refs NAME` requires observed traffic on every lane of that variant. A frozen client requires the corresponding compiled module in its own directory.
 - The [host patch](../../../experiments/silent_online/public_ppo/patch-v0114/headless-public-row-wire.patch) only references immutable public rows. Each opted-in action response carries a sequence and initial table size. Tables hold at most 1,024 entries per simulator and reset between responses. Definitions and references follow JSON traversal order. The [decoder](../../../experiments/silent_online/public_ppo/_response_canonical_v2.pyx) reconstructs fresh nested values and the original sorted JSON for SHA-256. Invalid streams close the session. Save files and root verification keep their original representation.
 - A prototype changed the signature of the private training writer. The replay helper failed at startup, before collecting data. The accepted implementation preserves the old entry point and adds an optional one. Both clients passed the three-lane smoke comparison. The Windows lab runner also needed a string instead of a Path for its disk-space guard. It failed before launching its first training trial.

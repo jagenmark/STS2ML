@@ -41,6 +41,7 @@ class SparseSlice:
     flags: Tensor
     ordinals: Tensor
     values: Tensor
+    rows: Tensor | None = None
 
     @classmethod
     def from_csr(cls, csr):
@@ -61,7 +62,11 @@ class SparseSlice:
     def scatter(self):
         x = self.values
         dense = x.new_zeros((len(self.flags), 128))
-        rows = torch.repeat_interleave(self.offsets.diff(), output_size=x.numel()).long()
+        rows = (
+            self.rows.long()
+            if self.rows is not None
+            else torch.repeat_interleave(self.offsets.diff(), output_size=x.numel()).long()
+        )
         j = self.ordinals.long()
         s = scale_table(x.device)[self.layout_id.long()[rows], j]
         triples = torch.stack(
@@ -89,6 +94,32 @@ class Spans:
             valid.flatten().nonzero().flatten(),
             valid,
             sum(lengths),
+        )
+
+    @classmethod
+    def from_lengths(cls, lengths):
+        """One CPU NumPy pass. Keep the exact rectangular mask and sorted slots."""
+        import numpy as np
+
+        sizes = np.asarray(lengths)
+        if (
+            sizes.dtype != np.int64
+            or sizes.ndim != 1
+            or not len(sizes)
+            or np.any(sizes < 0)
+            or sizes.max() > np.iinfo(np.int32).max
+            or sizes.sum() > np.iinfo(np.int32).max
+        ):
+            raise ValueError("Invalid span lengths")
+        offsets = np.empty(len(sizes) + 1, np.int32)
+        offsets[0] = 0
+        np.cumsum(sizes, out=offsets[1:])
+        valid = np.arange(sizes.max()) < sizes[:, None]
+        return cls(
+            torch.from_numpy(offsets),
+            torch.from_numpy(np.flatnonzero(valid)),
+            torch.from_numpy(valid),
+            int(offsets[-1]),
         )
 
     def rectangle(self, x):
@@ -132,6 +163,7 @@ class PublicBatch:
     routes: tuple[Tensor, Tensor]
     tag_index: Tensor | None = None
     score_source: Tensor | None = None
+    non_cls: Tensor | None = None
 
     @property
     def legal(self):
