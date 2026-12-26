@@ -1,5 +1,17 @@
 """KICK-01 paired monitoring, with CROSS-01 telemetry and a separate v51 safety panel."""
 
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("version", type=int)
+    parser.add_argument("--no-entropy", action="store_true")
+    args = parser.parse_args()
+    if args.no_entropy and args.version != 256:
+        parser.error("KICK-02 only evaluates v256")
+
+
+# ruff: noqa: E402
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from contextlib import ExitStack, closing
 from multiprocessing.util import Finalize
@@ -214,14 +226,6 @@ def evaluate(version, arm=ARM):
 
 
 if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("version", type=int)
-    parser.add_argument("--no-entropy", action="store_true")
-    args = parser.parse_args()
     if args.no_entropy:
-        if args.version != 256:
-            parser.error("KICK-02 only evaluates v256")
         from schema15.no_entropy import ARM
     evaluate(args.version, ARM)
