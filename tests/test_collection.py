@@ -1,12 +1,15 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 from email.utils import format_datetime
+import hashlib
+import json
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
 import pytest
 
+from sts2rl import collection
 from sts2rl.collection import (
     CollectionStopped, PacedRequests, collect_all_replays, collection_lock, retry_delay,
 )
@@ -39,7 +42,6 @@ def page(*rows):
 
 def download(run_id, destination, **kwargs):
     Path(destination).write_bytes(run_id.encode())
-    import hashlib
     return {"sha256": hashlib.sha256(run_id.encode()).hexdigest(), "bytes": len(run_id)}
 
 
@@ -103,6 +105,27 @@ def test_repeated_page_cannot_falsely_complete(tmp_path):
             collect_all_replays(tmp_path / "raw", requests=Direct())
 
 
+def test_fresh_discovery_persists_each_download_before_malformed_page(tmp_path, monkeypatch):
+    writes = []
+    original = collection._write
+
+    def save(path, data):
+        original(path, data)
+        writes.append((data.get("status", path.name), data.get("last_run_id")))
+
+    monkeypatch.setattr(collection, "_write", save)
+    pages = [page(row("a"), row("b")), {"runs": None}]
+    with patch.object(collection, "list_replays", side_effect=pages), \
+            patch.object(collection, "download_replay", side_effect=download), \
+            pytest.raises(ValueError, match="Missing replay listing rows"):
+        collect_all_replays(tmp_path, requests=Direct())
+    assert writes == [
+        ("listing", None), ("pass-1-page-1.json", None), ("downloading", None),
+        ("downloading", "a"), ("downloading", "b"), ("listing", "b"),
+        ("pass-1-page-2.json", None), ("collection_failed", "b"),
+    ]
+
+
 def test_pacing_transient_retry_and_long_retry_after():
     clock, calls, events = Clock(), [], []
     requests = PacedRequests(lambda *a, **kw: events.append(kw), lambda: False,
@@ -157,3 +180,95 @@ def test_modified_cache_fails_checksum_validation(tmp_path):
     (tmp_path / "raw/a.jsonl.gz").write_bytes(b"changed")
     with pytest.raises(ValueError, match="checksum changed"):
         collect_all_replays(tmp_path / "raw", requests=Direct())
+
+
+def retained(folder, size):
+    records = {}
+    for i in range(1, size + 1):
+        key = str(i)
+        path = folder / f"{key}.jsonl.gz"
+        records[key] = dict(download(key, path), path=str(path.resolve()),
+                            status="downloaded", listing=row(key))
+    manifest = dict(target=dict(character="SILENT", ascension=10, game_version=collection.GAME_VERSION),
+                    cutoff_utc="2026-02-01T00:00:00Z", records=records, counts={"stale": 42})
+    collection._write(folder / "collection.json", manifest)
+    return manifest
+
+
+def test_resume_saves_boundaries_and_repairs_but_reports_every_check(tmp_path, monkeypatch):
+    manifest = retained(tmp_path, 130)
+    records = manifest["records"]
+    records["3"]["path"] = "stale"
+    records["4"]["bytes"] = True  # Compares equal to 1, but needs repair.
+    records["5"]["status"] = "pending"
+    del records["6"]["sha256"]
+    collection._write(tmp_path / "collection.json", manifest)
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (tmp_path / "7.jsonl.gz").rename(cache / "7.jsonl.gz")
+    (tmp_path / "8.jsonl.gz").unlink()
+    writes, events = [], []
+    original = collection._write
+
+    def save(path, data):
+        original(path, data)
+        if data.get("status") == "resuming":
+            writes.append(data["last_run_id"])
+
+    def progress(stage, **details):
+        if stage == "resuming":
+            events.append(details["last_run_id"])
+            reused = int(len(events) >= 5) + int(len(events) >= 7)
+            assert details["counts"].get("reused", 0) == reused
+            assert sum(details["counts"].values()) == 130
+            details["counts"].clear()
+
+    monkeypatch.setattr(collection, "_write", save)
+    with patch.object(collection, "list_replays", return_value=page()), \
+            patch.object(collection, "download_replay", side_effect=download) as fetch, \
+            patch.object(hashlib, "file_digest", wraps=hashlib.file_digest) as digest:
+        result = collect_all_replays(tmp_path, requests=Direct(), progress=progress, cache_folders=[cache])
+    assert digest.call_count == 129
+    assert events == list(records)
+    assert writes == ["1", "3", "4", "5", "6", "7", "8", "64", "128", "130"]
+    assert [call.args[0] for call in fetch.call_args_list] == ["8"]
+    assert result == json.loads((tmp_path / "collection.json").read_text(encoding="utf-8"))
+    assert result["counts"] == {"downloaded": 128, "reused": 2}
+
+
+@pytest.mark.parametrize("failure", ["checksum", "malformed", "timeout", "stop"])
+def test_resume_failure_flushes_latest_progress_and_can_restart(tmp_path, failure):
+    manifest = retained(tmp_path, 4)
+    path = tmp_path / "collection.json"
+    replay = tmp_path / "3.jsonl.gz"
+    if failure == "checksum":
+        replay.write_bytes(b"x")
+    elif failure == "malformed":
+        manifest["records"]["3"]["sha256"] = ["invalid"]
+        collection._write(path, manifest)
+    else:
+        replay.unlink()
+    clock, retries = Clock(), []
+    requests = PacedRequests(lambda stage, **kw: retries.append(stage),
+                             lambda: failure == "stop" and clock.now >= 1,
+                             attempts=2, clock=clock.time, sleep=clock.sleep)
+    expected = {"timeout": TimeoutError, "stop": CollectionStopped}.get(failure, ValueError)
+    with patch.object(collection, "list_replays", return_value=page()) as listing, \
+            patch.object(collection, "download_replay", side_effect=[ConnectionResetError(), TimeoutError()]):
+        with pytest.raises(expected):
+            collect_all_replays(tmp_path, requests=requests)
+        listing.assert_not_called()
+    failed = json.loads(path.read_text(encoding="utf-8"))
+    assert failed["last_run_id"] == "2"
+    assert failed["status"] == ("stopped" if failure == "stop" else "collection_failed")
+    assert failed["records"] == manifest["records"]
+    assert not failed["discovery_complete"]
+    assert retries == (["retrying"] if failure in ("stop", "timeout") else [])
+    if failure in ("checksum", "malformed"):
+        assert "checksum changed" in failed["error"]
+        return
+    with patch.object(collection, "list_replays", return_value=page()), \
+            patch.object(collection, "download_replay", side_effect=download) as fetch:
+        result = collect_all_replays(tmp_path, requests=Direct())
+    assert [call.args[0] for call in fetch.call_args_list] == ["3"]
+    assert result["discovery_complete"]
