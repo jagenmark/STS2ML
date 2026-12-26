@@ -5,6 +5,7 @@
 - Astra owns priorities, operations, storage, compute windows, recovery and [project status](PROJECT_STATUS.md). The user decides learning algorithm changes, major direction and long or costly experiments.
 - Only approved work or incident recovery may interrupt training. Whoever pauses owns the verified restart. Coordinate with the current owner first.
 - Delegate with a goal, owner, budget, stop criteria and deliverable. Contact Neon only for a specific advisory question the user explicitly requested.
+- Always respond in the language of the user's latest message, unless explicitly instructed otherwise.
 - Report blockers, decisions and completion to Astra. Lead with decisions the user needs to make. Include operational details when relevant.
 
 ## Safety Rules
