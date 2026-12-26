@@ -14,6 +14,44 @@ if sys.platform != "win32":
 import response_pipe as rpc
 
 
+def simulated_pipe(chunks):
+    pieces = iter(chunks)
+    reader = rpc.ResponsePipe(None)
+    reader._receive = lambda deadline: next(pieces, b"")
+    return reader
+
+
+def test_diagnostic_burst_and_pending_replies():
+    burst = b"diagnostic line\n" * 8191
+    tail = b'log\n{"next":true}\r\n'
+    reader = simulated_pipe([burst + b"{}\n" + tail[:10], tail[10:]])
+    assert reader.readline(5) == b"{}\n"
+    assert reader.pending == tail[:10]
+    assert reader.readline(5) == b'{"next":true}\r\n'
+    assert reader.readline(5) is None
+
+
+def test_every_split_across_diagnostics_and_replies():
+    payload = b'trace{fake}\n {ignored}\r\n\n{"a":1}\r\nlog\n{"b":2}'
+    for split in range(1, len(payload)):
+        reader = simulated_pipe([payload[:split], payload[split:]])
+        assert reader.readline(5) == b'{"a":1}\r\n', split
+        assert reader.readline(5) == b'{"b":2}', split
+        assert reader.readline(5) is None
+
+
+@pytest.mark.parametrize("final, expected", [
+    (b"log{ignored}", None),
+    (b'{"incomplete":', b'{"incomplete":'),
+    (b"{}\n", b"{}\n"),
+])
+def test_bytewise_disconnect(final, expected):
+    payload = b"trace{ignored}\n" + final
+    reader = simulated_pipe(bytes([byte]) for byte in payload)
+    assert reader.readline(5) == expected
+    assert reader.readline(5) is None
+
+
 def child(script):
     return rpc.BinaryReplies.Popen(
         [sys.executable, "-B", "-u", "-c", script],

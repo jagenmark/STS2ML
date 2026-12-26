@@ -16,6 +16,7 @@ from time import monotonic
 
 BUFFER = 128 * 1024
 TIMEOUT = "Native RPC deadline exceeded"
+JSON_START = ord("{")
 
 
 class ResponsePipe:
@@ -64,26 +65,34 @@ class ResponsePipe:
         deadline = monotonic() + timeout
         data, self.pending = self.pending, b""
         fragments = []
+        in_diagnostic = False
         while True:
             if not data:
                 data = self._receive(deadline)
                 if not data:
                     # TextIOWrapper also returns an unterminated final line.
-                    return b"".join(fragments) if fragments and fragments[0].startswith(b"{") else None
-            end = data.find(b"\n")
+                    return b"".join(fragments) if fragments else None
+            start = 0
+            if not fragments and (in_diagnostic or data[0] != JSON_START):
+                # Skip diagnostics in one scan. A brace at the next read boundary
+                # only starts a reply if this read ended on a newline.
+                marker = data.find(b"\n{")
+                if marker < 0:
+                    in_diagnostic = not data.endswith(b"\n")
+                    data = b""
+                    continue
+                start = marker + 1
+            end = data.find(b"\n", start)
             if end < 0:
-                fragments.append(data)
+                fragments.append(data[start:])
                 data = b""
                 continue
             end += 1
-            if (fragments[0] if fragments else data).startswith(b"{"):
-                self.pending = data[end:]
-                if not fragments:
-                    return data[:end]
-                fragments.append(data[:end])
-                return b"".join(fragments)
-            fragments.clear()
-            data = data[end:]
+            self.pending = data[end:]
+            if not fragments:
+                return data[start:end]
+            fragments.append(data[start:end])
+            return b"".join(fragments)
 
 
 class BinaryReplies:
