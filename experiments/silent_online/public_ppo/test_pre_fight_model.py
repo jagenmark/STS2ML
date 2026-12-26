@@ -3,7 +3,7 @@ import pytest
 import torch
 
 import pre_fight_model
-from pre_fight_model import FightModel, _forecast_inputs, forecast
+from pre_fight_model import FightModel, _fit_inputs, _forecast_inputs, forecast
 from pre_fight_probe import map_features
 
 
@@ -104,3 +104,80 @@ def test_duplicate_names_keep_torch_index_error():
     model = FightModel(["hp", "hp", "max_hp"])
     with pytest.raises(IndexError, match="dimension 0"):
         forecast(model, {"max_hp": 1}, {"A": 1})
+    with pytest.raises(IndexError, match="dimension 0"):
+        _fit_inputs(model, [{"features": {"max_hp": 1}}], False)
+
+
+@pytest.mark.parametrize("use_id", [False, True, None])
+def test_fit_inputs_match_stacked_bytes(monkeypatch, use_id):
+    features = map_features(dict(
+        context=dict(act=1, floor=8, act_name="Overgrowth"),
+        player=dict(hp=31, max_hp=70, gold=135, deck=[dict(id="CARD.A", upgrades=1)] * 3,
+                    relics=[], potions=[dict(id="POTION.A")])), "Elite")
+    model = FightModel(["hp", "max_hp", "gold", "CARD.A+", "POTION.A", "enemy:A", "enemy:None", "unused"])
+    rows = [
+        dict(features={**features, "enemy:A": 4, "enemy:None": -0.5}, encounter="A", odds={"A": 1}),
+        dict(features={"hp": 1}, encounter="A", odds={}),
+        dict(features={}, encounter="unknown", odds=None),
+        dict(features={"hp": -0.0, "enemy:A": 2}, encounter="unknown", odds={"A": 1}),
+    ]
+    if use_id is None:
+        rows = [r for r in rows if r["odds"]]
+        expected = torch.stack([model.inputs(r["features"]) for r in rows])
+    else:
+        expected = torch.stack([model.inputs(r["features"], r["encounter"] if use_id else None) for r in rows])
+    monkeypatch.setattr(torch, "stack", lambda *_: pytest.fail("unexpected fallback"))
+    actual = _fit_inputs(model, rows, use_id)
+    assert actual.is_contiguous() and actual.dtype == expected.dtype and actual.shape == expected.shape
+    assert actual.numpy().tobytes() == expected.numpy().tobytes()
+
+
+@pytest.mark.parametrize("value", ["0.5", None, np.float32(0.5), 2**80, 1e40])
+def test_fit_inputs_keep_torch_assignment_errors(value):
+    model = FightModel(["hp"])
+    rows = [{"features": {}}, {"features": {"hp": value}}]
+    with pytest.raises((TypeError, ValueError, RuntimeError)) as original:
+        model.inputs(rows[1]["features"], None)
+    with pytest.raises(type(original.value)) as actual:
+        _fit_inputs(model, rows, False)
+    assert str(actual.value) == str(original.value)
+
+
+def test_fit_inputs_respect_torch_defaults():
+    model = FightModel(["hp"])
+    rows = [{"features": {"hp": 0.1}}]
+    original = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(torch.float64)
+        batch = _fit_inputs(model, rows, False)
+        assert batch.dtype == torch.float64 and batch.item() == 0.1
+    finally:
+        torch.set_default_dtype(original)
+    with torch.device("meta"):
+        assert _fit_inputs(model, rows).device.type == "meta"
+
+
+def test_fit_inputs_fall_back_for_unusual_values_and_weights(monkeypatch):
+    model = FightModel(["hp", "enemy:7"])
+    monkeypatch.setattr(torch, "from_numpy", lambda *_: pytest.fail("unexpected fast path"))
+    for features, encounter in [({"hp": torch.tensor(0.5)}, "7"), ({"hp": 1}, 7), ({"unseen": None}, "7")]:
+        rows = [dict(features=features, encounter=encounter)]
+        assert torch.equal(_fit_inputs(model, rows, True), model.inputs(features, encounter)[None])
+    model.double()
+    assert _fit_inputs(model, [{"features": {"hp": 1}}], False).dtype == torch.float32
+
+
+def test_fit_inputs_preserve_encoder_arguments():
+    model = FightModel(["hp"])
+    calls = []
+
+    def encode(features, *args):
+        calls.append(args)
+        return torch.tensor([1.0])
+
+    model.inputs = encode
+    rows = [dict(features={}, encounter="A")]
+    _fit_inputs(model, rows, True)
+    _fit_inputs(model, rows, False)
+    _fit_inputs(model, rows)
+    assert calls == [("A",), (None,), ()]
