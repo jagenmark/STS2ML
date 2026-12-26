@@ -1,5 +1,7 @@
 from copy import deepcopy
+import hashlib
 import json
+from pathlib import Path
 
 import pytest
 
@@ -73,11 +75,13 @@ def source_fixture(folder):
     for i in range(10):
         row = curriculum_row(i)
         row["group"] = digest(f"SOURCE{i:06d}")
+        row["note"] = "café"
         rows.append(row)
         run = folder / f"run-{i:05d}"
         run.mkdir()
         save_json(run / "result.json", {"index": i, "status": "complete", "group": row["group"]})
-        (run / "teacher.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+        raw = (json.dumps(row, ensure_ascii=False) + "\r\n").encode("utf-8")
+        (run / "teacher.jsonl").write_bytes(raw)
     _, split = partition_records(rows)
     (folder / "model").mkdir()
     save_json(folder / "model/report.json", {"dataset_sha256": digest(rows), "split": split})
@@ -86,6 +90,30 @@ def source_fixture(folder):
     evaluation.mkdir(parents=True)
     save_json(evaluation / "teacher.jsonl", {"forbidden": True})
     return config, split
+
+
+def test_aggregation_hashes_exact_teacher_bytes_once_per_call(tmp_path, monkeypatch):
+    folder = tmp_path / "old"
+    config, split = source_fixture(folder)
+    new = {**config, "prefix": "NEW"}
+    path = folder / "run-00000/teacher.jsonl"
+    raw = path.read_bytes()
+    opened = []
+    original_open = Path.open
+
+    def track_open(file, *args, **kwargs):
+        if file.name == "teacher.jsonl":
+            opened.append(file)
+        return original_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", track_open)
+    for data in (raw, raw.replace(b"\r\n", b"\n")):
+        path.write_bytes(data)
+        opened.clear()
+        paths, inherited, manifest = aggregate_source(folder, new)
+        assert opened == paths
+        assert inherited == manifest["split"] == split
+        assert manifest["files"][str(path.relative_to(folder))] == hashlib.sha256(data).hexdigest()
 
 
 def test_aggregation_excludes_evaluation_and_checks_fitted_source_integrity(tmp_path):
@@ -99,8 +127,8 @@ def test_aggregation_excludes_evaluation_and_checks_fitted_source_integrity(tmp_
     with pytest.raises(ValueError, match="ascension"):
         aggregate_source(tmp_path / "old", {**new, "ascension": 10})
     path = paths[0]
-    row = json.loads(path.read_text())
+    row = json.loads(path.read_text(encoding="utf-8"))
     row["observation"]["energy"] += 1
-    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    path.write_bytes((json.dumps(row, ensure_ascii=False) + "\r\n").encode("utf-8"))
     with pytest.raises(ValueError, match="differs from its fitted dataset"):
         aggregate_source(tmp_path / "old", new)
