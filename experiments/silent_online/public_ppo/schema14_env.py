@@ -156,12 +156,34 @@ _CARD_NOT_PLAYED = re.compile(
 _ROOM_TIMEOUT_ERROR = (
     "Action 'choose_option' failed: TimeoutException: "
     "Room action did not finish or reach a selection within 3 seconds")
+_MAP_TIMEOUT_ERROR = (
+    "Action 'select_map_node' failed: TimeoutException: "
+    "Room action did not finish or reach a selection within 3 seconds")
 _ROOM_TIMEOUT_STACK = (
     "at Sts2Headless.RunSimulator.FinishPromptTask(Task& pending, Boolean stopAtSelection)",
     "at Sts2Headless.RunSimulator.DetectDecisionPoint()",
     "at Sts2Headless.RunSimulator.DoChooseOption(Player player, Dictionary`2 args)",
     "at Sts2Headless.RunSimulator.ExecuteAction(String action, Dictionary`2 args)",
 )
+_MAP_TIMEOUT_STACK = (
+    "at Sts2Headless.RunSimulator.FinishPromptTask(Task& pending, Boolean stopAtSelection)",
+    "at Sts2Headless.RunSimulator.DetectDecisionPoint()",
+    "at Sts2Headless.RunSimulator.EnterRoomWithPrompts(Player player, Func`1 enter)",
+    "at Sts2Headless.RunSimulator.DoMapSelect(Player player, Dictionary`2 args)",
+    "at Sts2Headless.RunSimulator.ExecuteAction(String action, Dictionary`2 args)",
+)
+_MAP_PENDING_TIMEOUT_STACK = (
+    "at Sts2Headless.RunSimulator.FinishPromptTask(Task& pending, Boolean stopAtSelection)",
+    "at Sts2Headless.RunSimulator.PendingSelectionState(Player player)",
+    "at Sts2Headless.RunSimulator.DetectDecisionPoint()",
+    "at Sts2Headless.RunSimulator.EnterRoomWithPrompts(Player player, Func`1 enter)",
+    "at Sts2Headless.RunSimulator.DoMapSelect(Player player, Dictionary`2 args)",
+    "at Sts2Headless.RunSimulator.ExecuteAction(String action, Dictionary`2 args)",
+)
+_ROOM_TIMEOUT_STACKS = {
+    _ROOM_TIMEOUT_ERROR: (_ROOM_TIMEOUT_STACK,),
+    _MAP_TIMEOUT_ERROR: (_MAP_TIMEOUT_STACK, _MAP_PENDING_TIMEOUT_STACK),
+}
 
 
 class _Fast18b:
@@ -282,9 +304,9 @@ class _Fast18b:
                         and result.get("runtime_identity") == _IDENTITY):
                     raise CardNotPlayedFailure(message)
                 if (self._pending is True and result["type"] == "error"
-                        and message == _ROOM_TIMEOUT_ERROR
+                        and isinstance(message, str) and message in _ROOM_TIMEOUT_STACKS
                         and result.get("runtime_identity") == _IDENTITY and isinstance(trace, str)
-                        and tuple(line.strip() for line in trace.splitlines()) == _ROOM_TIMEOUT_STACK):
+                        and tuple(line.strip() for line in trace.splitlines()) in _ROOM_TIMEOUT_STACKS[message]):
                     raise RoomActionTimeout(f"{message} [host stack: {trace!r}]")
                 if isinstance(trace, str) and trace:
                     # Keep the watcher's terminal failure on one line.
@@ -762,9 +784,9 @@ class Lane:
             raise
 
     def replay_room_timeout(self, before, action, practice=None):
-        """Recover one fresh choose_option room timeout on a clean host, with no second policy draw."""
+        """Recover one fresh room-transition timeout on a clean host, with no second policy draw."""
         try:
-            return self._replay_play(before, action, shiv=False, practice=practice, kind="choose_option")
+            return self._replay_play(before, action, shiv=False, practice=practice, kind=action.kind)
         except BaseException:
             self.frame = None
             if practice is not None:
@@ -776,9 +798,9 @@ class Lane:
         if kind == "play_card":
             valid_action = (before.state["decision"] == "combat_play" and action.kind == "play_card"
                             and (not shiv or _item(before.state["hand"], action.args["card_index"])["id"] == "CARD.SHIV"))
-        elif kind == "choose_option":
+        elif kind in ("choose_option", "select_map_node"):
             valid_action = (practice is None and before.state["decision"] != "combat_play"
-                            and action.kind == "choose_option")
+                            and action.kind == kind)
         else:
             valid_action = False
         if (type(host) is not _Fast18b or not host._options["combat_v2"]

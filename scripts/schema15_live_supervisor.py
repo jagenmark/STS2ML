@@ -51,6 +51,57 @@ def free_disk_gib() -> float:
     return shutil.disk_usage(REPO).free / (1 << 30)
 
 
+def _is_reparse(path: Path) -> bool:
+    return path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction())
+
+
+def _safe_rmtree_no_junctions(root: Path) -> int:
+    """Remove a directory tree without ever recursing into symlinks or NTFS junctions."""
+    if _is_reparse(root) or not root.is_dir():
+        return 0
+    reclaimed = 0
+    stack = [root]
+    post = []
+    while stack:
+        cur = stack.pop()
+        if _is_reparse(cur):
+            continue
+        post.append(cur)
+        with os.scandir(cur) as it:
+            for entry in it:
+                p = Path(entry.path)
+                if _is_reparse(p):
+                    raise RuntimeError(f"Refusing to clean reparse point inside {root}: {p}")
+                if entry.is_dir(follow_symlinks=False):
+                    stack.append(p)
+                else:
+                    try:
+                        reclaimed += entry.stat(follow_symlinks=False).st_size
+                    except OSError:
+                        pass
+                    p.unlink()
+    for d in reversed(post):
+        d.rmdir()
+    return reclaimed
+
+
+def cleanup_finished_lanes(live_dir: Path = LIVE) -> tuple[int, float]:
+    """Delete finished `lane-*` temporary host folders after s15_main exits."""
+    removed = 0
+    reclaimed_bytes = 0
+    if not live_dir.is_dir() or _is_reparse(live_dir):
+        return 0, 0.0
+    for entry in sorted(live_dir.iterdir(), key=lambda p: p.name):
+        if not entry.name.startswith("lane-") or _is_reparse(entry) or not entry.is_dir():
+            continue
+        try:
+            reclaimed_bytes += _safe_rmtree_no_junctions(entry)
+            removed += 1
+        except OSError as exc:
+            print(f"[{now_iso()}] [SUPERVISOR] Skipped temp lane cleanup {entry.name}: {exc}", flush=True)
+    return removed, reclaimed_bytes / (1 << 30)
+
+
 def load_state(mode="legacy", practice_lanes=6, effective_rows=8192) -> dict:
     if STATE_PATH.exists():
         state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
@@ -278,6 +329,13 @@ def main():
         proc = subprocess.run(cmd, cwd=str(REPO), env=env)
         new_v = current_version()
         dt = perf_counter() - t0
+        cleaned, freed_gib = cleanup_finished_lanes(LIVE)
+        if cleaned:
+            print(
+                f"[{now_iso()}] [SUPERVISOR] Cleaned {cleaned} finished lane-* temp dirs "
+                f"(+{freed_gib:.2f} GiB, free={free_disk_gib():.2f} GiB)",
+                flush=True,
+            )
         print(
             f"[{now_iso()}] [SUPERVISOR] s15_main exited code={proc.returncode} in {dt/60:.1f}m | v{cur} -> v{new_v}",
             flush=True,

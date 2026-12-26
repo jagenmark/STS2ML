@@ -177,17 +177,33 @@ def test_combat_timeout_preserves_phase_and_stops_without_replay():
     assert "'action_executor_running': False" in str(exc.value) and "private" not in str(exc.value)
 
 
+@pytest.mark.parametrize("kind", ["choose_option", "select_map_node", "select_map_node_pending"])
 @pytest.mark.parametrize("failure", ["once", "twice", "divergent", "identity", "short_stack", "save_error", "practice"])
-def test_room_action_timeout_replay_requires_identical_prefix_and_exact_stack(monkeypatch, tmp_path, failure):
+def test_room_action_timeout_replay_requires_identical_prefix_and_exact_stack(monkeypatch, tmp_path, kind, failure):
     from types import SimpleNamespace
     import schema14_env as env
     from test_schema14_env import reward, state
 
     calls = []
-    trace = "\r\n   ".join(env._ROOM_TIMEOUT_STACK[:-1] if failure == "short_stack" else env._ROOM_TIMEOUT_STACK)
+    if kind == "choose_option":
+        error_msg = env._ROOM_TIMEOUT_ERROR
+        expected_stack = env._ROOM_TIMEOUT_STACK
+        action_kind = "choose_option"
+    elif kind == "select_map_node":
+        error_msg = env._MAP_TIMEOUT_ERROR
+        expected_stack = env._MAP_TIMEOUT_STACK
+        action_kind = "select_map_node"
+    else:
+        error_msg = env._MAP_TIMEOUT_ERROR
+        expected_stack = env._MAP_PENDING_TIMEOUT_STACK
+        action_kind = "select_map_node"
+    trace = "\r\n   ".join(expected_stack[:-1] if failure == "short_stack" else expected_stack)
 
     def rest(**kw):
         return state("rest_site", room="RestSite", options=[dict(id="HEAL", label="Rest", enabled=True)], **kw)
+
+    def map_choice(**kw):
+        return state("map_select", room="Map", choices=[dict(col=0, row=1, type="Monster")], **kw)
 
     def init(self, parent, **options):
         assert options["combat_v2"]
@@ -204,19 +220,29 @@ def test_room_action_timeout_replay_requires_identical_prefix_and_exact_stack(mo
         return reward(floor=2 if self.retry and failure == "divergent" else 1)
 
     def send(self, command):
-        calls.append(command)
-        self._pending = True
+        if command.get("cmd") != "get_map":
+            calls.append(command)
+        self._pending = command.get("cmd") == "action"
         self.command = command
 
     def read(self):
         identity = env._IDENTITY
-        if self.command["action"] != "choose_option":
-            return rest(runtime_identity=identity, _public_rows_v1=[1, 0])
+        if self.command.get("cmd") == "get_map":
+            return dict(
+                type="map",
+                runtime_identity=identity,
+                context=dict(act=1, floor=1, room_type="Map"),
+                rows=[[dict(col=0, row=1, type="Monster", children=[])]],
+                boss="MONSTER.SLIME_BOSS",
+            )
+        if self.command["action"] != action_kind:
+            return (rest if action_kind == "choose_option" else map_choice)(
+                runtime_identity=identity, _public_rows_v1=[1, 0])
         if self.retry and failure != "twice":
             return reward(runtime_identity=identity, _public_rows_v1=[2, 0])
         return dict(
             type="save_error" if failure == "save_error" else "error",
-            message=env._ROOM_TIMEOUT_ERROR,
+            message=error_msg,
             stack_trace=trace,
             runtime_identity=None if failure == "identity" else identity,
         )
@@ -230,7 +256,7 @@ def test_room_action_timeout_replay_requires_identical_prefix_and_exact_stack(mo
     lane.track_prefix = True
     first = lane.reset("seed-R")
     before = lane.step(first.actions[0])
-    action = next(a for a in before.actions if a.kind == "choose_option")
+    action = next(a for a in before.actions if a.kind == action_kind)
     if failure in ("identity", "short_stack", "save_error"):
         with pytest.raises(RuntimeError) as err:
             lane.step(action)
