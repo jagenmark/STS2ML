@@ -63,8 +63,7 @@ def _plain_dict(value):
 
 def _selection_options(state, actions):
     """Index ordinary flat selections once. Leave other bindings and errors to describe."""
-    if (not _plain_dict(state) or (type(actions) is not list and type(actions) is not tuple) or not actions
-            or type(state.get("decision")) is not str or state["decision"] != "card_select"
+    if (not _plain_dict(state) or type(state.get("decision")) is not str or state["decision"] != "card_select"
             or type(state.get("cards")) is not list or not _plain_dict(state.get("macro_context", {}))):
         return None
 
@@ -131,7 +130,10 @@ class MacroChoices:
     def record(self, visit, state, actions, probabilities, picked, value, previous):
         if visit is None:
             return
-        options = _selection_options(state, actions)
+        # Avoid validation and indexing overhead on common small menus.
+        options = None
+        if (type(actions) is tuple or type(actions) is list) and len(actions) >= 32:
+            options = _selection_options(state, actions)
         if options is None:
             options = [describe(state, a) for a in actions]
         selection = state.get("card_selection") or {}

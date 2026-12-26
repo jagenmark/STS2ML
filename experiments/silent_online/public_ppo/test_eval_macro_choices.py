@@ -20,7 +20,8 @@ def record(state, actions):
 def test_indexed_menu_matches_individual_descriptions(command):
     state = dict(decision="card_select", min_select=1, max_select=2,
                  cards=[dict(index=9, id="A", name="É", upgraded=True),
-                        dict(index=2, id="A", upgrades=0, upgraded=True), dict(index=6, id="B")])
+                        dict(index=2, id="A", upgrades=0, upgraded=True), dict(index=6, id="B")]
+                 + [dict(index=i, id="C") for i in range(10, 15)])
     actions = []
     visit_actions(state, lambda kind, args, *refs, **kw: actions.append(command(kind=kind, args=args)),
                   potion_extension=True)
@@ -30,10 +31,38 @@ def test_indexed_menu_matches_individual_descriptions(command):
     menu = dict(phase="card_select", purpose=None, event=None, options=expected)
     key = json.dumps(menu, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     assert data == dict(menus=[menu], lookup={key: 0}, pending=None)
-    assert visit == dict(steps=[dict(menu=0, pick=0, p=[.1666667] * 6, delta=-.1, count=2)])
+    assert visit == dict(steps=[dict(menu=0, pick=0, p=[.0277778] * 36, delta=-.1, count=2)])
     assert data["menus"][0]["options"][0]["args"] is actions[0].args
     state["cards"][0]["name"] = "changed"
     assert record(state, actions)[0]["menus"][0]["options"][0]["name"] == "changed"
+
+
+@pytest.mark.parametrize("container", [tuple, list])
+def test_index_threshold_skips_validation_below_32_options(monkeypatch, container):
+    state = dict(decision="card_select", cards=[dict(index=i, id="A") for i in range(32)])
+    actions = container(Action("select_cards", dict(indices=str(i))) for i in range(32))
+
+    def unexpected(*args):
+        pytest.fail("unexpected menu description path")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(macro, "_selection_options", unexpected)
+        patch.setattr(macro, "_plain_dict", unexpected)
+        record(state, actions[:31])
+    monkeypatch.setattr(macro, "describe", unexpected)
+    record(state, actions)
+
+
+def test_custom_container_is_iterated_without_probing_length():
+    class Actions(list):
+        def __len__(self):
+            pytest.fail("custom action container was probed")
+
+    state = dict(decision="card_select", cards=[dict(index=1, id="A")])
+    actions = Actions([Action("select_cards", dict(indices="1"))] * 32)
+    recorder = macro.MacroChoices()
+    recorder.record({}, state, actions, [1 / 32] * 32, 0, .8, None)
+    assert recorder.menus[0]["options"] == [macro.describe(state, actions[0])] * 32
 
 
 class CustomCard(dict):
@@ -58,15 +87,16 @@ class CustomCard(dict):
 def test_unusual_bindings_keep_original_results_and_errors(cards, args, extra):
     state = dict(decision="card_select", cards=cards, **extra)
     action = Action("select_cards", args)
-    assert macro._selection_options(state, [action]) is None
+    actions = [action] * 32
+    assert macro._selection_options(state, actions) is None
     try:
         expected = macro.describe(state, action)
     except (ValueError, KeyError, AttributeError) as error:
         with pytest.raises(type(error)) as actual:
-            record(state, [action])
+            record(state, actions)
         assert actual.value.args == error.args
     else:
-        assert record(state, [action])[0]["menus"][0]["options"] == [expected]
+        assert record(state, actions)[0]["menus"][0]["options"] == [expected] * 32
 
 
 def test_custom_action_after_selection_is_read_only_by_original_binder():
@@ -81,7 +111,7 @@ def test_custom_action_after_selection_is_read_only_by_original_binder():
             reads.append(1)
             return "skip_select"
 
-    actions = [Action("select_cards", dict(indices="1")), CustomAction()]
+    actions = [Action("select_cards", dict(indices="1"))] * 31 + [CustomAction()]
     expected = [macro.describe(state, a) for a in actions]
     original_reads = len(reads)
     reads.clear()
