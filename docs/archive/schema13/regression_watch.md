@@ -201,7 +201,7 @@ v19930 did not persist.
 | 21466 | 4,198 / 43,756 | 846 / 11,726 | −2.38 | 2.99 | Still open |
 
 The reference for the confirmed episode spans v19162–20185. It crosses
-the [Smith change](../../../AGENTS.md#active-main-run). The two tests span
+the [Smith change](../../windows-workstation.md#run-settings). The two tests span
 v20186–20441 and v20442–20697. Winning conditional on reaching the last
 boss fell from 38.19% to 32.74% in the confirmation window. This was the
 only conditional signal confirmed alongside the win loss. It shares the

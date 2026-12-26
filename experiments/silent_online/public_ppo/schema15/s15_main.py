@@ -29,18 +29,43 @@ def main():
     mode.add_argument("--qualify", action="store_true")
     mode.add_argument("--live", type=Path)
     parser.add_argument("--name")
+    parser.add_argument("--mode", choices=("legacy", "scratch"), default="legacy")
+    parser.add_argument("--practice-lanes", type=int, choices=(0, 6))
+    parser.add_argument("--effective-rows", type=int, choices=(4096, 8192))
     parser.add_argument("--init-from-student", type=Path)
-    parser.add_argument("--optimizer", choices=("adam", "normuon"), default="adam")
-    parser.add_argument("--normuon-lr", type=float, default=5e-5)
+    parser.add_argument("--optimizer", choices=("adam", "normuon"))
+    parser.add_argument("--normuon-lr", type=float)
     parser.add_argument("--temperature", type=float, default=1.0)
     parser.add_argument("--micro", type=int, choices=(256, 512), default=512)
     parser.add_argument("--updates", type=int, default=34)
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
+    scratch = args.mode == "scratch"
+    if scratch:
+        if (
+            not args.live
+            or args.init_from_student
+            or args.micro != 512
+            or args.optimizer not in (None, "normuon")
+            or args.normuon_lr not in (None, 2e-4)
+            or args.temperature != 1.0
+        ):
+            parser.error("Scratch requires live NorMuon at 2e-4, temperature 1 and micro 512")
+        args.optimizer, args.normuon_lr = "normuon", 2e-4
+    else:
+        if args.practice_lanes is not None or args.effective_rows is not None:
+            parser.error("Curriculum and effective row overrides require --mode scratch")
+        args.optimizer = args.optimizer or "adam"
+        if args.normuon_lr is None:
+            args.normuon_lr = 5e-5
     if args.live:
         from .kickstart import LIVE
 
-        if args.live.resolve() != LIVE or args.name or bool(args.init_from_student) == args.resume:
+        if (
+            args.live.resolve() != LIVE
+            or args.name
+            or (not scratch and bool(args.init_from_student) == args.resume)
+        ):
             parser.error(
                 "Use the Phase 4 live path and exactly one of --init-from-student or --resume"
             )
@@ -78,6 +103,9 @@ def main():
             temperature=args.temperature,
             init_from_student=args.init_from_student,
             live=bool(args.live),
+            shuffle_chunk=8 if scratch else 512,
+            effective_rows=(args.effective_rows or 4096) if scratch else 8192,
+            practice_lanes=(args.practice_lanes or 0) if scratch else 6,
         )
 
 

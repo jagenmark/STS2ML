@@ -30,7 +30,7 @@ The [seven-policy panel](schema13-checkpoint-comparison.md#results-at-the-pause)
 
 [The optimizer audit](../../../experiments/silent_online/public_ppo/resume_audit.py) verifies both published weight pins where available. A missing previous weight is reported separately. A conflicting digest fails the audit. It checks all raw and shadow parameter shapes via the production readers, finite values, pre-fight parameters, both Adam states including moment shapes, saved generation, decision count and EMA step count. It restores the CPU and NumPy generator states and cross-checks the actor episode numbers and steps against the learner. The saved GPU RNG was checked as a nonempty byte tensor. Its restoration on a GPU remains untested.
 
-These historical publications predate the optional optimizer digest and protocol snapshot. The audit hashes today's copies for reproducibility. It cannot certify which optimizer bytes were present on publication day. Historical runtime evidence comes from the two hashes retained by the seed replay pool. The [campfire rule history](../../../AGENTS.md#active-main-run) is a separate source of evidence. A matching host cannot establish that every historical flag was identical.
+These historical publications predate the optional optimizer digest and protocol snapshot. The audit hashes today's copies for reproducibility. It cannot certify which optimizer bytes were present on publication day. Historical runtime evidence comes from the two hashes retained by the seed replay pool. The [campfire rule history](../../windows-workstation.md#run-settings) is a separate source of evidence. A matching host cannot establish that every historical flag was identical.
 
 [Lane restoration](../../../experiments/silent_online/public_ppo/resume_lanes.py) verifies the target host with the ordinary runtime validator. It uses two engines at a time and the same clone helper as save-backed practice. It replays the saved histories with the normal recovery code. A replaced host, fallback episode, altered seed, changed RNG, missing pending auxiliary label or observation mismatch invalidates the probe. It checks the next legal menu without selecting an action. A fingerprint over the ordered lane results includes the engine digest, encoded board, ordered actions and prior. Both hosts use the current binding upgrade rule during this comparison. This tests the same inputs for the next action under the proposed rules, with no assertion about every future state.
 
@@ -52,7 +52,7 @@ The first column of policy pairs is observed at initialization. The next one fol
 
 ## Reproduction on the training workstation
 
-Use an empty private output directory and a clean environment with the recorded binaries. Observe the [pause and resource rules](../../../AGENTS.md#active-main-run). The following commands only check copies and produce reports.
+Use an empty private output directory and a clean environment with the recorded binaries. Observe the [pause and resource rules](../../windows-workstation.md#run-settings). The following commands only check copies and produce reports.
 
 ```powershell
 $p = 'experiments/silent_online/public_ppo'

@@ -9,6 +9,7 @@ from collections import Counter
 import ctypes as C
 from dataclasses import dataclass
 from functools import lru_cache
+import hashlib
 import math
 import struct
 import threading
@@ -19,7 +20,13 @@ import numpy as np
 from .manifest import HERE, manifest_hash
 from .staging import stage
 
-DLL = HERE / "__pycache__" / "native" / "schema15_native.dll"
+_DLL_KEY = hashlib.sha256(
+    b"".join(
+        (HERE / name).read_text(encoding="utf8").encode()
+        for name in ("schema15_native.cpp", "memo_records.h")
+    )
+).hexdigest()[:16]
+DLL = HERE / "__pycache__" / "native" / f"schema15_native-{_DLL_KEY}.dll"
 NODE = np.dtype(
     [(name, "i4") for name in ("end", "tag_end", "prior", "target", "kind")] + [("weight", "f4")]
 )
@@ -78,6 +85,9 @@ def _library(path):
     dll.schema15_wait.restype = C.c_char_p
     dll.schema15_close.argtypes = [C.c_void_p]
     dll.schema15_close.restype = C.c_longlong
+    if hasattr(dll, "schema15_cached_counts"):
+        dll.schema15_cached_counts.argtypes = [C.c_void_p, C.POINTER(C.c_uint64)]
+        dll.schema15_cached_counts.restype = C.c_int
     return dll
 
 
@@ -171,9 +181,12 @@ class Staged:
     def accelerated(cls, d, packer):
         from .accelerated import SPECS, REFERENCES, VOCAB
 
-        nodes, csr, ids, frozen, refs, board, addresses = packer.native.prepare_actor(
-            d, REFERENCES, len(VOCAB), SPECS, packer.payloads
-        )
+        packed = packer.native.prepare_actor(d, REFERENCES, len(VOCAB), SPECS, packer.payloads)
+        return cls.from_native(d, packed)
+
+    @classmethod
+    def from_native(cls, d, packed):
+        nodes, csr, ids, frozen, refs, board, addresses = packed
         self = cls.__new__(cls)
         self.nodes = np.frombuffer(nodes, NODE)
         self.arrays = (

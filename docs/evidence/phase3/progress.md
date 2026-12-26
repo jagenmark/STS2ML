@@ -82,7 +82,7 @@ The [pinned roster loader](../../../experiments/silent_online/public_ppo/schema1
 
 ## What the restart can tell us
 
-The [v28832 change](review.md) combined larger batches, a longer EMA half-life and gap-v4. [Sequencing](../../schema14-sequencing.md) and [auxiliary forecasts](../../schema14-aux234.md) arrived together at v29488, followed by curse features at v29600 and [event choices](../../event-projection.md) at v30096. These overlapping changes prevent attribution to any one component.
+The [v28832 change](review.md) combined larger batches, a longer EMA half-life and gap-v4. [Sequencing](../../archive/schema14/schema14-sequencing.md) and [auxiliary forecasts](../../archive/schema14/schema14-aux234.md) arrived together at v29488, followed by curse features at v29600 and [event choices](../../archive/schema14/event-projection.md) at v30096. These overlapping changes prevent attribution to any one component.
 
 The latest evaluation is only 112 updates into the 256-update event ramp. Its item coefficient is 43.75%. With a 40M-decision half-life, just **17.37%** of EMA weight comes from updates after v30096. For a later check, the first regular panel at or beyond v31166 would have two half-lives after the nominal full-transfer boundary at v30352 if the current schedule continues. The collection policy lags the learner by one update. That timing helps assess combined progress. Isolating an individual effect would require a control.
 
