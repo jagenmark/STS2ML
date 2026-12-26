@@ -25,7 +25,9 @@ def test_optional_shiv_prefix_only():
         assert closed.pop()
 
 
-@pytest.mark.parametrize("source", ["shiv", "hand", "practice", "pile", "pile_practice"])
+@pytest.mark.parametrize("source", [
+    "shiv", "shiv_practice", "hand", "practice", "pile", "pile_practice", "not_played", "not_played_practice",
+])
 @pytest.mark.parametrize("failure", ["once", "twice", "divergent", "identity", "wrong_card"])
 def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_path, failure, source):
     from types import SimpleNamespace
@@ -33,7 +35,9 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
     from test_schema14_env import fight, reward
 
     calls = []
-    export = source != "shiv"
+    is_shiv = source.startswith("shiv")
+    is_not_played = source.startswith("not_played")
+    export = not is_shiv and not is_not_played
     message = ("Action 'play_card' failed: InvalidOperationException: "
                "Card CARD.SHIV (63919007) could not be found in combat ID database!")
 
@@ -43,6 +47,10 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
         trace = "\r\n   ".join(env._EXPORT_STACKS[message])
         if failure == "wrong_card":
             trace = trace.replace("CombatPlayState", "OtherState")
+    elif is_not_played:
+        message = "Card could not be played (still in hand after action): DefendSilent [CARD.DEFEND_SILENT]"
+        if failure == "wrong_card":
+            message = "Cannot play card DefendSilent: NotEnoughEnergy"
 
     def init(self, parent, **options):
         assert options["combat_v2"]
@@ -67,7 +75,7 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
         identity = env._IDENTITY
         if self.command["action"] != "play_card":
             state = fight(runtime_identity=identity, _public_rows_v1=[1, 0])
-            if not export and failure != "wrong_card":
+            if is_shiv and failure != "wrong_card":
                 state["hand"][0]["id"] = "CARD.SHIV"
             return state
         if self.retry and failure != "twice":
@@ -84,12 +92,20 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
     first = lane.reset("seed-A")
     before = lane.step(first.actions[0])
     action = next(a for a in before.actions if a.kind == "play_card")
-    if failure == "identity" or (export and failure == "wrong_card"):
+    if failure == "identity" or ((export or is_not_played) and failure == "wrong_card"):
         with pytest.raises(RuntimeError) as err:
             lane.step(action)
-        assert not isinstance(err.value, (env.MissingShiv, env.CardExportFailure))
+        assert not isinstance(err.value, (env.MissingShiv, env.CardExportFailure, env.CardNotPlayedFailure))
         return
-    replay = lane.replay_card_export if export else lane.replay_shiv
+    if is_shiv:
+        replay = lane.replay_shiv
+        expected_exc = env.MissingShiv
+    elif is_not_played:
+        replay = lane.replay_card_not_played
+        expected_exc = env.CardNotPlayedFailure
+    else:
+        replay = lane.replay_card_export
+        expected_exc = env.CardExportFailure
     if source.endswith("practice"):
         from functools import partial
         from schema14_practice import Practice
@@ -98,7 +114,7 @@ def test_play_replay_requires_identical_prefix_menu_and_host(monkeypatch, tmp_pa
         practice.active = {"seed": "seed-A"}
         practice.start = lambda entry: bool(lane.reset(entry["seed"]))
         replay = partial(replay, practice=practice)
-    with pytest.raises(env.CardExportFailure if export else env.MissingShiv):
+    with pytest.raises(expected_exc):
         lane.step(action)
     assert lane.frame is None
     if failure == "once":
@@ -159,3 +175,110 @@ def test_combat_timeout_preserves_phase_and_stops_without_replay():
     assert type(exc.value) is RuntimeError and closed == [True]
     assert "'round': 7" in str(exc.value) and "'player_phase': 'Enemy'" in str(exc.value)
     assert "'action_executor_running': False" in str(exc.value) and "private" not in str(exc.value)
+
+
+@pytest.mark.parametrize("kind", ["choose_option", "select_map_node", "select_map_node_pending"])
+@pytest.mark.parametrize("failure", ["once", "twice", "divergent", "identity", "short_stack", "save_error", "practice"])
+def test_room_action_timeout_replay_requires_identical_prefix_and_exact_stack(monkeypatch, tmp_path, kind, failure):
+    from types import SimpleNamespace
+    import schema14_env as env
+    from test_schema14_env import reward, state
+
+    calls = []
+    if kind == "choose_option":
+        error_msg = env._ROOM_TIMEOUT_ERROR
+        expected_stack = env._ROOM_TIMEOUT_STACK
+        action_kind = "choose_option"
+    elif kind == "select_map_node":
+        error_msg = env._MAP_TIMEOUT_ERROR
+        expected_stack = env._MAP_TIMEOUT_STACK
+        action_kind = "select_map_node"
+    else:
+        error_msg = env._MAP_TIMEOUT_ERROR
+        expected_stack = env._MAP_PENDING_TIMEOUT_STACK
+        action_kind = "select_map_node"
+    trace = "\r\n   ".join(expected_stack[:-1] if failure == "short_stack" else expected_stack)
+
+    def rest(**kw):
+        return state("rest_site", room="RestSite", options=[dict(id="HEAL", label="Rest", enabled=True)], **kw)
+
+    def map_choice(**kw):
+        return state("map_select", room="Map", choices=[dict(col=0, row=1, type="Monster")], **kw)
+
+    def init(self, parent, **options):
+        assert options["combat_v2"]
+        self._options = options
+        self._proc = SimpleNamespace(stdin=SimpleNamespace(closed=False))
+        self.folder = parent / "lane"
+        self._rows = env._RowCache()
+        self.writer = None
+        self._pending = None
+        self.retry = bool(calls)
+
+    def reset(self, seed):
+        calls.append(seed)
+        return reward(floor=2 if self.retry and failure == "divergent" else 1)
+
+    def send(self, command):
+        if command.get("cmd") != "get_map":
+            calls.append(command)
+        self._pending = command.get("cmd") == "action"
+        self.command = command
+
+    def read(self):
+        identity = env._IDENTITY
+        if self.command.get("cmd") == "get_map":
+            return dict(
+                type="map",
+                runtime_identity=identity,
+                context=dict(act=1, floor=1, room_type="Map"),
+                rows=[[dict(col=0, row=1, type="Monster", children=[])]],
+                boss="MONSTER.SLIME_BOSS",
+            )
+        if self.command["action"] != action_kind:
+            return (rest if action_kind == "choose_option" else map_choice)(
+                runtime_identity=identity, _public_rows_v1=[1, 0])
+        if self.retry and failure != "twice":
+            return reward(runtime_identity=identity, _public_rows_v1=[2, 0])
+        return dict(
+            type="save_error" if failure == "save_error" else "error",
+            message=error_msg,
+            stack_trace=trace,
+            runtime_identity=None if failure == "identity" else identity,
+        )
+
+    def close(self):
+        self._proc.stdin.closed = True
+
+    for name, fn in (("__init__", init), ("reset", reset), ("_send", send), ("_read", read), ("close", close)):
+        monkeypatch.setattr(env._Fast18b, name, fn)
+    lane = env.Lane.fast18b(tmp_path, combat_v2=True)
+    lane.track_prefix = True
+    first = lane.reset("seed-R")
+    before = lane.step(first.actions[0])
+    action = next(a for a in before.actions if a.kind == action_kind)
+    if failure in ("identity", "short_stack", "save_error"):
+        with pytest.raises(RuntimeError) as err:
+            lane.step(action)
+        assert type(err.value) is RuntimeError
+        return
+    with pytest.raises(env.RoomActionTimeout):
+        lane.step(action)
+    assert lane.frame is None
+    if failure == "once":
+        after = lane.replay_room_timeout(before, action)
+        assert after.steps == 2 and after.state["decision"] == "card_reward"
+        assert lane.commands == calls[1:3] == calls[4:6]
+    elif failure == "practice":
+        from schema14_practice import Practice
+        collector = SimpleNamespace(lane=0, env=lane, _record=SimpleNamespace(checkpoint=lambda: {}))
+        practice = Practice(collector, [])
+        practice.active = {"seed": "seed-R"}
+        with pytest.raises(RuntimeError, match="Not a recoverable play dispatch"):
+            lane.replay_room_timeout(before, action, practice=practice)
+        assert lane.frame is None
+    else:
+        with pytest.raises((ValueError, RuntimeError)):
+            lane.replay_room_timeout(before, action)
+        assert lane.frame is None
+    assert calls.count("seed-R") == (1 if failure == "practice" else 2)

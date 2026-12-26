@@ -1,12 +1,12 @@
 # CKPT-01 · Schema 13 checkpoint retention
 
-[Workstation](../../windows-workstation.md#experiment-storage) · [Run record](../../../AGENTS.md#active-main-run) · [Experiment register](../../experiments/README.md)
+[Workstation](../../windows-workstation.md#experiment-storage) · [Run record](../../windows-workstation.md#run-settings) · [Experiment register](../../experiments/README.md)
 
 ## Operating decision
 
 ### Offline retention for an ordinary EMA pause
 
-**Activated in the existing 2h EMA task on 13 December 2026.** After passing 150 tests, the independent copy-restore test and the read-only v25519 main dry run (`5fd6460e`), Neon updated only steps 2 and 4 of `scheduled-task:1f57be2c-e94b-4436-be5b-d172ba9dfb84` and verified the read-back prompt (`SHA-256` `a09d3444af932e3a482b217c07c652df2923ef4e37b0d0df79e650bbc29c9cc4`, schedule and safety guards unchanged). If step 3 EMA evaluation fails or is aborted, step 4 skips pruning and runs only the read-only latest inventory so mandatory restart is not blocked. The historical monitor proposals below describe the earlier audit. The [active run rules](../../../AGENTS.md#active-main-run) govern pause ownership and restart.
+**Activated in the existing 2h EMA task on 13 December 2026.** After passing 150 tests, the independent copy-restore test and the read-only v25519 main dry run (`5fd6460e`), Neon updated only steps 2 and 4 of `scheduled-task:1f57be2c-e94b-4436-be5b-d172ba9dfb84` and verified the read-back prompt (`SHA-256` `a09d3444af932e3a482b217c07c652df2923ef4e37b0d0df79e650bbc29c9cc4`, schedule and safety guards unchanged). If step 3 EMA evaluation fails or is aborted, step 4 skips pruning and runs only the read-only latest inventory so mandatory restart is not blocked. The historical monitor proposals below describe the earlier audit. The [active run rules](../../windows-workstation.md#run-settings) govern pause ownership and restart.
 
 Use Windows CPython 3.14 with psutil from the repository root. The [pruner](../../../scripts/archive/schema13/checkpoint_retention_prune.py) reads a new [full inventory](#reproduce-the-inventory) on every invocation. It accepts no previous plan. The default below takes no locks and makes no changes. During collection a newer transient weight can produce the sole warning `Unpublished files newer than the latest boundary`. A dry run still reports the published history. Execution refuses every global issue.
 
@@ -75,7 +75,7 @@ The seven CPU checks are from REG-02's local `artifacts/schema13-pilots/run-tren
 
 ### Historical archive check
 
-The v10941 marker, optimizer and current policy in the start archive are byte-identical to their surviving main counterparts. Its v10940 SHA-256 is `13491e8550da2cd35acd58a1895479bb6a11456ccdaacc275fb948877aebc578`, exactly the previous pin. Both the runtime manifest and the headless host DLL under `artifacts/public-ppo-schema11-v114-parity4-staging` match the archived protocol. No full runtime verification or optimizer load was performed for this older architecture. Consult the [run history](../../../AGENTS.md#active-main-run) for historical discounting and later replay and pre-fight changes.
+The v10941 marker, optimizer and current policy in the start archive are byte-identical to their surviving main counterparts. Its v10940 SHA-256 is `13491e8550da2cd35acd58a1895479bb6a11456ccdaacc275fb948877aebc578`, exactly the previous pin. Both the runtime manifest and the headless host DLL under `artifacts/public-ppo-schema11-v114-parity4-staging` match the archived protocol. No full runtime verification or optimizer load was performed for this older architecture. Consult the [run history](../../windows-workstation.md#run-settings) for historical discounting and later replay and pre-fight changes.
 
 Two other paths match all four boundary files, but have different protocols. The zero-bonus branch sets the elite bonus to 0 and the poison branch adds a half-episode mask. Preserve the start protocol separately. Multiple matching paths do not guarantee independent physical copies.
 

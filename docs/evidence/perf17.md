@@ -1,0 +1,36 @@
+# PERF-17 · Integrated Schema 15 collection, AVX-512 actor, and pinned learner pipeline
+
+**Deployed to `schema15/` on 2026-12-24 (`3,216 decisions/s`, `+24.2%` over the `2,590/s` PERF-13 baseline).** On the Ryzen 7 9800X3D and RX 9070 XT, integrating native public route odds (`PERF-14`), fused combat projection with C++ canonical key encoding, streaming joint forest construction, queue-local AVX-512 BF16 actor memoization and kernel tiling, and bounded pinned-memory GPU copy-stream transfers reduced warm 24-lane update wall time from `37.95 s` to `30.57 s` (`v7` reached `29.43 s` / `3,340/s`) while cutting overlapped learner time from `28.29 s` to `24.18–25.14 s` (learner ceiling `3,894–4,046/s`). Public manifest `0ac4a4e323fd5c1890c65614dc146034682c2ff985ef413a674a9f1d585d8cda` and live `v512` checkpoint resumability are preserved unchanged.
+
+## End-to-end 24-lane + RX 9070 XT measurements
+
+All candidate runs used the matched 8-update recipe (`4 × 256 × 768` BF16, NorMuon `5e-5`, temperature `0.5`, `micro=512`, `gap-v4`, pass-6 student initialization, 24 persistent lanes in 8 groups, uninstrumented warm updates `v4–v7`, plus unoverlapped drain `v8`).
+
+| Configuration | Warm `s2s` | Training dec/s | Gain vs PERF-13 | Overlapped `collect_s` | Overlapped `learner_s` | `stage_and_target_s` | Learner ceiling | Avg board tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [PERF-13](perf13.md) baseline | 37.95 s | 2,590 | — | 37.81 s | 28.29 s | 8.89 s | 3,458/s | 38.70 |
+| [PERF-14](perf14.md) route odds only | 34.51 s | 2,848 | +10.0% | 34.38 s | 28.05 s | — | 3,489/s | 38.8 |
+| [PERF-16](perf16.md) route + deck cache | 34.44 s | 2,855 | +10.2% | 34.30 s | 28.69 s | — | 3,410/s | 39.10 |
+| Pass 1 (`perf17_e2e_bench2`) | 31.94 s | 3,078 | +18.8% | 31.83 s | 28.39 s | 7.56 s | 3,449/s | 40.04 |
+| Pass 2 (`perf18_e2e_bench`) | 31.15 s | 3,156 | +21.9% | 31.03 s | 24.18 s | 3.64 s | 4,046/s | 40.14 |
+| **Pass 3 (`perf19_e2e_bench`)** | **30.57 s** | **3,216** | **+24.2%** | **30.46 s** | **25.14 s** | **4.02 s** | **3,894/s** | **40.25** |
+
+In `perf19_e2e_bench`, peak private RAM was `4.11 GiB` (`< 7.5 GiB` limit), minimum free RAM `9.79 GiB`, minimum free commit `12.64 GiB`, peak GPU allocation `3.16 GiB`, and unoverlapped drain `v8` completed in `24.33 s` (`23.20 s` / `4,237/s` in `perf18`).
+
+## Integrated changes
+
+- **Projection & route odds** ([combat_projection.h](../../experiments/silent_online/public_ppo/schema15/combat_projection.h), [accelerated.py](../../experiments/silent_online/public_ppo/schema15/accelerated.py), [native.cpp](../../experiments/silent_online/public_ppo/schema15/native.cpp), [native_projection.h](../../experiments/silent_online/public_ppo/schema15/native_projection.h)): integrated `PERF-14` native public route odds and fused C++ `combat_project` wired to direct C++ canonical key encoding (`fast_encode` / `encode_key`), cutting isolated 43-token combat projection `3.29×` (`162.3 → 49.4 µs/dec`) and pinned 405-decision projection `2.78×`.
+- **Streaming joint forest & deck cache** ([stream_forest.h](../../experiments/silent_online/public_ppo/schema15/stream_forest.h), [stream_forest.py](../../experiments/silent_online/public_ppo/schema15/stream_forest.py), [forest.h](../../experiments/silent_online/public_ppo/schema15/forest.h), [deck_cache.h](../../experiments/silent_online/public_ppo/schema15/deck_cache.h), [native_stage.h](../../experiments/silent_online/public_ppo/schema15/native_stage.h)): replaced separate actor staging + end-of-block forest rebuilds with incremental `StreamBlock` construction, zero-allocation `Forest::visit` scratch buffers, open-addressed `PriorTable` interning, and C++ `forest_base_columns` export (`1.73×` faster than already-native `prepare_actor` + `forest_block` with byte-exact parity).
+- **Zen 5 AVX-512 BF16 actor & queue-local memoization** ([schema15_native.cpp](../../experiments/silent_online/public_ppo/schema15/schema15_native.cpp), [memo_records.h](../../experiments/silent_online/public_ppo/schema15/memo_records.h), [native_actor.py](../../experiments/silent_online/public_ppo/schema15/native_actor.py)): added 64-byte aligned weights, precomputed `emb_proj` + transposed `num_wt` fused 16-ZMM record projection (`< 1 ULP` `fast_log1p_pos`), K-major BF16 panels with 48-row L1D weight reuse and fused residual adds, 16-key parallel AVX-512 attention (`parallel_keys16`), content-hashed DLL filenames, and per-queue bit-exact FP32 record/prior memoization (`ProjectionMemo`, destroyed on weight updates). Isolated 43-token online board latency fell from `732.8` to `606.4 µs/dec` (`1.21×`).
+- **Pinned copy-stream learner pipeline** ([block_transfer.py](../../experiments/silent_online/public_ppo/schema15/block_transfer.py), [packed_forest.py](../../experiments/silent_online/public_ppo/schema15/packed_forest.py), [packed_batch.py](../../experiments/silent_online/public_ppo/schema15/packed_batch.py), [packed_model.py](../../experiments/silent_online/public_ppo/schema15/packed_model.py), [packed_learner.py](../../experiments/silent_online/public_ppo/schema15/packed_learner.py), [overlap_runner.py](../../experiments/silent_online/public_ppo/schema15/overlap_runner.py)): added C++ `forest_plan` (O(N) sorted unique remapping + CSR gather + precomputed `SparseSlice.rows`), vectorized `Spans.from_lengths`, CPU `Bounds.check`, single-pack `2×512` micro-slice reuse for both `target_pass` and training epochs, two leased 256-byte-aligned pinned host slots over a single reused HIP copy stream with non-timing fences, step-scoped BF16 weight caching (`_BF16ProductCached`), single-domain fast path, and `torch._foreach_lerp_` EMA updates.
+
+## Verification
+
+- **Pinned replay (`route_replay.py`, `combat=True`):** exact match across all `405` decisions and `2,122` logits (`23/23` native known-odds menus).
+- **Native AVX-512 parity gate (`test_phase2b_native.py`):** `shape1` (`4×256×768`) and `shape2` passed (`4/4`); `report-4x256x768.json` regenerated with `fp32_max_error = 8.94e-8`, `bf16_mean_kl = 3.51e-8`, `bf16_top1 = 0.994`, and `mask_errors = 0`. `ProjectionMemo` matched uncached `NativeActor.predict` bit-for-bit (`810/810` `uint32` equal logits).
+- **ROCm forest gate & GPU readback:** `test_phase2a.py::test_rocm_forest_gate[shape1]` passed; `block_transfer` readback matched CPU tensors byte-for-byte across 6 repeated blocks with slot reuse (`2.00 MiB` peak pinned host buffer).
+- **Checkpoint compatibility & CPU suite:** read-only `restore()` of live `v512.pt` passed (`version=512`, `streams=24`, `1.13 s`) via `COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS` and `COMPATIBLE_RESUME_NATIVE_DIGESTS`. `test_rollout_shard.py` plus `schema15` CPU suites (`test_fused_projection.py`, `test_collection_probe.py`, `test_accelerated.py`, `test_route_odds.py`, `test_perf16_deck.py`, `test_phase2b_overlap.py`) passed (`103 passed`).
+
+## Remaining headroom
+
+With `learner_s` down to `24.2–25.1 s` (`3,894–4,046/s` ceiling), `~5.3 s` of exposed collection remains on the saturated 8-core / 16-thread 9800X3D. The largest remaining CPU sinks lie outside `schema15/` in the shared `schema14` wire/frame layer (`_RowCache.consume` dict cloning and `Lane._publish` full-frame canonical SHA-256) and the 24 C# `.NET` simulator hosts.

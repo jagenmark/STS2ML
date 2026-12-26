@@ -1,23 +1,16 @@
-"""Session-independent indefinite live supervisor for Schema 15 (T=0.5, normuon_lr=5e-5).
+"""Session-independent Schema 15 supervisor. Legacy remains the default.
 
-Intended to be launched by Windows Scheduled Task `STS2ML-S15-Live`.
-- Resumes `artifacts/public-ppo-schema15-v114-main` continuously indefinitely until `STOP` exists.
-- Runs paired 192-seed greedy evaluations at v128, v256, v512, v896, and every 512 updates thereafter.
-- Never stops based on playing strength, regression, or disappointing learning curves.
-- Preserves original v51.pin, every milestone checkpoint (v128/v256/v512/v896/...), and best-performing
-  raw/EMA checkpoints independently of routine rotation.
-- Automatically recovers from transient failures with bounded retries (max 3 consecutive failures
-  at the same checkpoint without progress). Stops immediately on STOP file, numerical instability
-  (Nonfinite/NaN/Inf), critical disk (<12 GiB free), or persistent unrecoverable failure.
+Scratch resumes an existing cold-start publication, checks Block 1 before
+leaving each milestone, and tracks raw, 5M and 40M EMA wins independently.
 """
 
+import argparse
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 from time import perf_counter, sleep
 
 REPO = Path(__file__).resolve().parent.parent
@@ -27,6 +20,10 @@ PYTHON = REPO / ".venv" / "rocm" / "Scripts" / "python.exe"
 EVAL_SCRIPT = REPO / "scripts" / "schema15_eval_milestone.py"
 STATE_PATH = LIVE / "supervisor_state.json"
 
+CPU = REPO / ".venv/cpu/Scripts/python.exe"
+SCRATCH_EVAL = REPO / "scripts/schema15_scratch_eval.py"
+SCRATCH_KEYS = ("raw", "ema5m", "ema")
+SCRATCH_MILESTONES = (512, 768, 1024)
 INITIAL_MILESTONES = (128, 256, 512, 896)
 MILESTONE_STEP = 512
 MIN_DISK_GIB = 12.0
@@ -37,12 +34,12 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
-def next_milestone(v: int) -> int:
-    for m in INITIAL_MILESTONES:
+def next_milestone(v: int, mode="legacy") -> int:
+    points = SCRATCH_MILESTONES if mode == "scratch" else INITIAL_MILESTONES
+    for m in points:
         if v < m:
             return m
-    k = ((v - 896) // MILESTONE_STEP) + 1
-    return 896 + k * MILESTONE_STEP
+    return points[-1] + ((v - points[-1]) // MILESTONE_STEP + 1) * MILESTONE_STEP
 
 
 def current_version() -> int:
@@ -54,10 +51,72 @@ def free_disk_gib() -> float:
     return shutil.disk_usage(REPO).free / (1 << 30)
 
 
-def load_state() -> dict:
+def _is_reparse(path: Path) -> bool:
+    return path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction())
+
+
+def _safe_rmtree_no_junctions(root: Path) -> int:
+    """Remove a directory tree without ever recursing into symlinks or NTFS junctions."""
+    if _is_reparse(root) or not root.is_dir():
+        return 0
+    reclaimed = 0
+    stack = [root]
+    post = []
+    while stack:
+        cur = stack.pop()
+        if _is_reparse(cur):
+            continue
+        post.append(cur)
+        with os.scandir(cur) as it:
+            for entry in it:
+                p = Path(entry.path)
+                if _is_reparse(p):
+                    raise RuntimeError(f"Refusing to clean reparse point inside {root}: {p}")
+                if entry.is_dir(follow_symlinks=False):
+                    stack.append(p)
+                else:
+                    try:
+                        reclaimed += entry.stat(follow_symlinks=False).st_size
+                    except OSError:
+                        pass
+                    p.unlink()
+    for d in reversed(post):
+        d.rmdir()
+    return reclaimed
+
+
+def cleanup_finished_lanes(live_dir: Path = LIVE) -> tuple[int, float]:
+    """Delete finished `lane-*` temporary host folders after s15_main exits."""
+    removed = 0
+    reclaimed_bytes = 0
+    if not live_dir.is_dir() or _is_reparse(live_dir):
+        return 0, 0.0
+    for entry in sorted(live_dir.iterdir(), key=lambda p: p.name):
+        if not entry.name.startswith("lane-") or _is_reparse(entry) or not entry.is_dir():
+            continue
+        try:
+            reclaimed_bytes += _safe_rmtree_no_junctions(entry)
+            removed += 1
+        except OSError as exc:
+            print(f"[{now_iso()}] [SUPERVISOR] Skipped temp lane cleanup {entry.name}: {exc}", flush=True)
+    return removed, reclaimed_bytes / (1 << 30)
+
+
+def load_state(mode="legacy", practice_lanes=6, effective_rows=8192) -> dict:
     if STATE_PATH.exists():
-        return json.loads(STATE_PATH.read_text(encoding="utf-8"))
-    return dict(
+        state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        config = state["config"]
+        if config.get("mode", "legacy") != mode:
+            raise ValueError("Supervisor mode changed")
+        if mode == "scratch" and config["effective_rows"] != effective_rows:
+            raise ValueError("Supervisor step geometry changed")
+        if mode == "scratch" and practice_lanes != config["practice_lanes"]:
+            if practice_lanes != 6:
+                raise ValueError("Cannot discard an active curriculum")
+            config["practice_lanes"] = 6
+            state["events"].append(dict(time=now_iso(), event="enable_practice", version=current_version()))
+        return state
+    state = dict(
         started_at=now_iso(),
         status="starting",
         pid=os.getpid(),
@@ -76,6 +135,14 @@ def load_state() -> dict:
         milestones={},
         events=[],
     )
+    if mode == "scratch":
+        state["config"].update(
+            mode=mode, normuon_lr=2e-4, adam_peak_lr=2e-4, temperature=1.0,
+            effective_rows=effective_rows, shuffle_chunk=8, practice_lanes=practice_lanes,
+        )
+        for key in SCRATCH_KEYS:
+            state[f"best_{key}"] = None
+    return state
 
 
 def save_state(state: dict):
@@ -88,14 +155,43 @@ def save_state(state: dict):
     tmp.replace(STATE_PATH)
 
 
-def pin_version(v: int):
+def pin_version(v: int, mode="legacy"):
+    if not (TRAIN / f"v{v}.pt").exists():
+        raise FileNotFoundError(f"Expected checkpoint missing: v{v}.pt")
     pin = TRAIN / f"v{v}.pin"
     if not pin.exists():
         pin.touch()
-    if not (TRAIN / f"v{v}.pt").exists():
-        raise FileNotFoundError(f"Expected checkpoint missing: v{v}.pt")
-    if not (TRAIN / "v51.pin").exists() or not (TRAIN / "v51.pt").exists():
+    if mode == "legacy" and (not (TRAIN / "v51.pin").exists() or not (TRAIN / "v51.pt").exists()):
         raise FileNotFoundError("Original v51.pt / v51.pin must remain intact")
+
+
+def scratch_eval(v, state):
+    state["status"] = f"evaluating_v{v}"
+    save_state(state)
+    proc = subprocess.run([str(CPU), "-u", str(SCRATCH_EVAL), "--version", str(v)], cwd=REPO)
+    if (LIVE / "STOP").exists():
+        return
+    if proc.returncode:
+        state["status"] = f"evaluation_failed_v{v}"
+        save_state(state)
+        raise RuntimeError(f"Scratch milestone evaluation failed at v{v}")
+    path = LIVE / f"eval-v{v}.json"
+    ev = json.loads(path.read_bytes())
+    receipt = json.loads((TRAIN / f"v{v}.json").read_bytes())
+    if (ev["version"] != v or ev["checkpoint"] != receipt["sha256"]
+            or len(ev["seeds"]) != 192 or len(set(ev["seeds"])) != 192
+            or set(ev["summary"]) != set(SCRATCH_KEYS)
+            or any(row["n"] != 192 for row in ev["summary"].values())):
+        raise ValueError("Invalid scratch evaluation")
+    milestone = dict(evaluated_at=now_iso(), eval_file=str(path), checkpoint=ev["checkpoint"])
+    for key in SCRATCH_KEYS:
+        wins = ev["summary"][key]["wins"]
+        best = state[f"best_{key}"]
+        if best is None or wins > best["wins"]:
+            state[f"best_{key}"] = dict(version=v, wins=wins, n=192)
+        milestone[f"{key}_wins"] = wins
+    state["milestones"][f"v{v}"] = milestone
+    save_state(state)
 
 
 def run_eval(v: int, state: dict):
@@ -160,10 +256,25 @@ def has_nonfinite_error() -> bool:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", choices=("legacy", "scratch"), default="legacy")
+    parser.add_argument("--practice-lanes", type=int, choices=(0, 6))
+    args = parser.parse_args()
+    scratch = args.mode == "scratch"
+    if not scratch and args.practice_lanes is not None:
+        parser.error("--practice-lanes requires --mode scratch")
+    lanes = (args.practice_lanes or 0) if scratch else 6
+    protocol = json.loads((TRAIN / "protocol.json").read_bytes())
+    if scratch != (protocol.get("init_seed") == 515 and protocol.get("warmups") == 0):
+        parser.error("Mode does not match live protocol")
+    effective_rows = protocol["effective_rows"] if scratch else 8192
+    if scratch and (effective_rows not in (4096, 8192) or protocol["practice_lanes"] > lanes):
+        parser.error("Incompatible scratch protocol")
     env = os.environ.copy()
     env["PYTHONPATH"] = str(REPO / "experiments" / "silent_online" / "public_ppo")
-    pin_version(51)
-    state = load_state()
+    state = load_state(args.mode, lanes, effective_rows)
+    if not scratch:
+        pin_version(51)
     state["status"] = "running"
     state["events"].append(dict(time=now_iso(), event="supervisor_start", version=current_version()))
     save_state(state)
@@ -179,46 +290,52 @@ def main():
             print(f"[{now_iso()}] [SUPERVISOR] STOP file detected; exiting cleanly.", flush=True)
             return
 
+        cur = current_version()
+        needs_panel = (
+            scratch and next_milestone(cur - 1, args.mode) == cur
+            and f"v{cur}" not in state["milestones"]
+        )
+        # Match the CPU trace and learner restart guards before taking a retry.
+        disk_floor = (15.25 if needs_panel else 15.0) if scratch else MIN_DISK_GIB
         disk = free_disk_gib()
-        if disk < MIN_DISK_GIB:
+        if disk < disk_floor:
             state["status"] = "stopped_low_disk"
             state["events"].append(dict(time=now_iso(), event="critical_low_disk", free_disk_gib=round(disk, 2)))
             save_state(state)
-            raise RuntimeError(f"Critical disk space: {disk:.2f} GiB < {MIN_DISK_GIB} GiB")
+            raise RuntimeError(f"Critical disk space: {disk:.2f} GiB < {disk_floor} GiB")
 
-        cur = current_version()
-        target = next_milestone(cur)
+        if needs_panel:
+            pin_version(cur, args.mode)
+            scratch_eval(cur, state)
+            continue
+        target = next_milestone(cur, args.mode)
         seg = min(256, target - cur)
         state["status"] = f"training_v{cur}_to_v{target}"
         save_state(state)
         print(
             f"\n[{now_iso()}] [SUPERVISOR] Launching s15_main: v{cur} -> milestone v{target} "
-            f"(--updates {seg}, normuon_lr=5e-5, T=0.5, disk={disk:.2f} GiB)",
+            f"(--updates {seg}, mode={args.mode}, disk={disk:.2f} GiB)",
             flush=True,
         )
         t0 = perf_counter()
         cmd = [
-            str(PYTHON),
-            "-u",
-            "-m",
-            "schema15.s15_main",
-            "--live",
-            str(LIVE),
-            "--resume",
-            "--optimizer",
-            "normuon",
-            "--normuon-lr",
-            "5e-5",
-            "--temperature",
-            "0.5",
-            "--micro",
-            "512",
-            "--updates",
-            str(seg),
+            str(PYTHON), "-u", "-m", "schema15.s15_main", "--live", str(LIVE),
+            "--resume", "--mode", args.mode, "--updates", str(seg),
         ]
+        if scratch:
+            cmd.extend(["--effective-rows", str(effective_rows), "--practice-lanes", str(lanes)])
+        else:
+            cmd.extend(["--optimizer", "normuon", "--normuon-lr", "5e-5", "--temperature", "0.5"])
         proc = subprocess.run(cmd, cwd=str(REPO), env=env)
         new_v = current_version()
         dt = perf_counter() - t0
+        cleaned, freed_gib = cleanup_finished_lanes(LIVE)
+        if cleaned:
+            print(
+                f"[{now_iso()}] [SUPERVISOR] Cleaned {cleaned} finished lane-* temp dirs "
+                f"(+{freed_gib:.2f} GiB, free={free_disk_gib():.2f} GiB)",
+                flush=True,
+            )
         print(
             f"[{now_iso()}] [SUPERVISOR] s15_main exited code={proc.returncode} in {dt/60:.1f}m | v{cur} -> v{new_v}",
             flush=True,
@@ -257,7 +374,7 @@ def main():
                 save_state(state)
                 raise RuntimeError(f"s15_main exited 0 without advancing from v{cur}")
 
-        if new_v == target:
+        if not scratch and new_v == target and not (LIVE / "STOP").exists():
             pin_version(target)
             run_eval(target, state)
 

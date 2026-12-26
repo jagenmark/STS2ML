@@ -30,10 +30,33 @@ class _BF16Product(torch.autograd.Function):
         )
 
 
+class _BF16ProductCached(torch.autograd.Function):
+    """Reuse step-scoped BF16 weight cast across microbatches with exact FP32 gradients."""
+
+    @staticmethod
+    def forward(ctx, x, w, w_bf16):
+        x = x.bfloat16()
+        ctx.save_for_backward(x, w_bf16)
+        return torch.mm(x, w_bf16.t(), out_dtype=torch.float32)
+
+    @staticmethod
+    def backward(ctx, grad):
+        x, w_bf16 = ctx.saved_tensors
+        g = grad.bfloat16()
+        return (
+            torch.mm(g, w_bf16, out_dtype=torch.float32),
+            torch.mm(g.t(), x, out_dtype=torch.float32),
+            None,
+        )
+
+
 def project(layer, x):
     if layer.bf16 and x.is_cuda:
         # Keep the accumulator output and the bias FP32. CPU OperandLinear
         # emulates these two input casts on the reference path.
+        w_bf16 = getattr(layer, "_bf16_w", None)
+        if w_bf16 is not None:
+            return _BF16ProductCached.apply(x, layer.weight, w_bf16) + layer.bias
         return _BF16Product.apply(x, layer.weight) + layer.bias
     return layer(x)
 
@@ -190,7 +213,9 @@ def _policy(a, b, dense):
     _mark("binding", tail, actions)
     q = project(a.query, torch.cat((actions, tail), 1))
     non_cls = (
-        torch.arange(b.memory.total, device=x.device)
+        b.non_cls
+        if b.non_cls is not None
+        else torch.arange(b.memory.total, device=x.device)
         + torch.repeat_interleave(b.memory.offsets.diff(), output_size=b.memory.total)
         + 1
     )
@@ -205,11 +230,17 @@ def _policy(a, b, dense):
     mixed = _self_attention(a.sibling, a.sibling_norm(residual), b.menu, siblings=True)
     _mark("siblings", mixed)
     features = torch.cat((a.post_norm(residual + mixed), tail), 1)
-    scores = x.new_empty(len(actions))
-    for ids, head in zip(b.action_routes, (a.combat, a.macro), strict=True):
-        if len(ids):
-            hidden = project(head[0], features.index_select(0, ids))
-            scores.index_copy_(0, ids, head[2](head[1](hidden)).squeeze(1))
+    n_actions = len(actions)
+    if len(b.action_routes[0]) == n_actions:
+        scores = a.combat[2](a.combat[1](project(a.combat[0], features))).squeeze(1)
+    elif len(b.action_routes[1]) == n_actions:
+        scores = a.macro[2](a.macro[1](project(a.macro[0], features))).squeeze(1)
+    else:
+        scores = x.new_empty(n_actions)
+        for ids, head in zip(b.action_routes, (a.combat, a.macro), strict=True):
+            if len(ids):
+                hidden = project(head[0], features.index_select(0, ids))
+                scores.index_copy_(0, ids, head[2](head[1](hidden)).squeeze(1))
     if b.score_source is not None:
         scores = scores.index_select(0, b.score_source)
     logits = x.new_full((b.legal.numel(),), -torch.inf)
@@ -236,14 +267,22 @@ class PackedSchema15Model(Model):
                 else c.fut_out(c.pool(*batch.private))
             )
             x = torch.cat((policy.context, private), 1)
-            value = x.new_empty((len(x), 56))
-            continuation = torch.zeros_like(value)
-            for ids, head in zip(b.routes, (c.value_combat, c.value_macro), strict=True):
-                if len(ids):
-                    selected = x.index_select(0, ids)
-                    value.index_copy_(0, ids, head(selected))
-                    if head is c.value_combat:
-                        continuation.index_copy_(0, ids, c.continuation_combat(selected))
+            n_rows = len(x)
+            if len(b.routes[0]) == n_rows:
+                value = c.value_combat(x)
+                continuation = c.continuation_combat(x)
+            elif len(b.routes[1]) == n_rows:
+                value = c.value_macro(x)
+                continuation = torch.zeros_like(value)
+            else:
+                value = x.new_empty((n_rows, 56))
+                continuation = torch.zeros_like(value)
+                for ids, head in zip(b.routes, (c.value_combat, c.value_macro), strict=True):
+                    if len(ids):
+                        selected = x.index_select(0, ids)
+                        value.index_copy_(0, ids, head(selected))
+                        if head is c.value_combat:
+                            continuation.index_copy_(0, ids, c.continuation_combat(selected))
             _mark("critic", value, continuation)
             return policy, (value, continuation)
 

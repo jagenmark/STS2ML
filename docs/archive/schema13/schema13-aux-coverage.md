@@ -2,7 +2,7 @@
 
 **Keep the live loss unchanged.** On three frozen fresh panels, 24.7–27.1% of decisions in completed games still lacked a win and remaining-floor target after delayed labeling. The gap was largest early in winning games. The samples are small and later than the [decline in fresh wins](schema13-win-trend.md). They identify a selection effect worth checking, without establishing a change in play or a cause of the decline.
 
-[Counts by act, domain and outcome](../../evidence/aux-coverage-v21292.json) · [Reconstruction](../../../experiments/silent_online/public_ppo/aux_coverage.py) · [Frozen diagnostics](../../../experiments/silent_online/public_ppo/aux_gradients.py) · [Operating settings and pause](../../../AGENTS.md#active-main-run)
+[Counts by act, domain and outcome](../../evidence/aux-coverage-v21292.json) · [Reconstruction](../../../experiments/silent_online/public_ppo/aux_coverage.py) · [Frozen diagnostics](../../../experiments/silent_online/public_ppo/aux_gradients.py) · [Operating settings and pause](../../windows-workstation.md#run-settings)
 
 ## What was observed
 
