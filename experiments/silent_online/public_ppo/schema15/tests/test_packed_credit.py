@@ -130,6 +130,28 @@ def test_combat_cut_isolates_extreme_rewards_across_layouts():
                 assert result.tobytes() == wanted.tobytes()
 
 
+def test_floating_point_faults_follow_reverse_order_and_caller_policy():
+    args = fixture("combat", n=4096)
+    rewards, values, following_values, terminal, cuts, _, following, _, _ = args
+    terminal[:] = cuts[:] = False
+    cuts[63::64] = True
+    following[:] = True
+    # The reverse loop subtracts at the final row before adding at row zero.
+    limit = np.finfo(np.float32).max
+    rewards[0] = following_values[0] = limit
+    rewards[-1], following_values[-1], values[-1] = limit, 0.0, -limit
+    with np.errstate(all="raise"):
+        with pytest.raises(FloatingPointError) as expected:
+            reference(*args)
+        with pytest.raises(FloatingPointError) as actual:
+            packed_learner.split_advantages(*args)
+        assert actual.value.args == expected.value.args
+    with np.errstate(over="ignore"):
+        results = packed_learner.split_advantages(*args)
+        for result, wanted in zip(results, reference(*args), strict=True):
+            assert result.tobytes() == wanted.tobytes()
+
+
 def test_packed_targets():
     rewards, _, _, terminal, cuts, combat, following, _, _ = fixture("irregular")
     n = len(rewards)

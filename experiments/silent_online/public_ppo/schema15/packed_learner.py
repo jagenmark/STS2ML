@@ -37,6 +37,20 @@ def split_advantages(rewards, values, next_values, terminal, cuts, combat, next_
     ):
         return _reference_advantages(*args, **parameters)
 
+    # Vector operations can encounter numerical faults in a different order.
+    # Let the scalar clocks report them under the caller's original NumPy policy.
+    try:
+        with np.errstate(all="raise"):
+            result = _packed_advantages(*args)
+    except FloatingPointError:
+        result = None
+    if result is None:
+        return _reference_advantages(*args)
+    return result
+
+
+def _packed_advantages(rewards, values, next_values, terminal, cuts, combat, next_combat,
+                       macro_values, next_macro_values):
     # A trajectory can start in combat. Every macro decision starts a new
     # interval, including consecutive macros with no intervening combat.
     macro = np.flatnonzero(~combat)
@@ -51,7 +65,7 @@ def split_advantages(rewards, values, next_values, terminal, cuts, combat, next_
     counts = np.diff(ends, prepend=0)
     # Avoid scanning many inactive intervals for one unusually long trace.
     if max(lengths.max(), counts.max()) > min(len(rewards) // 32, 2048):
-        return _reference_advantages(*args)
+        return None
 
     last = stop - 1
     bootstrap = np.where(terminal[last], 0, next_macro_values[last])
