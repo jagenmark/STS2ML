@@ -13,6 +13,12 @@ from schema14_credit import split_advantages as reference
 from .. import manifest, packed_learner
 
 
+def reference_spy(**kwargs):
+    return patch.object(
+        packed_learner, "_reference_advantages", __kwdefaults__=reference.__kwdefaults__, **kwargs
+    )
+
+
 def test_credit_source_is_fingerprinted(tmp_path):
     source = Path(inspect.getfile(packed_learner.split_advantages)).relative_to(manifest.HERE)
     assert str(source) in manifest.EXECUTION_FILES
@@ -49,7 +55,7 @@ def fixture(kind="mixed", n=8192):
 @pytest.mark.parametrize("kind", ["mixed", "irregular", "macro", "combat", "zeros", "singletons"])
 def test_parallel_clocks(kind):
     args = fixture(kind)
-    with patch.object(packed_learner, "_reference_advantages", side_effect=AssertionError):
+    with reference_spy(side_effect=AssertionError):
         actual = packed_learner.split_advantages(*args)
     for result, expected in zip(actual, reference(*args), strict=True):
         assert result.dtype == expected.dtype
@@ -82,11 +88,46 @@ def test_reference_fallback(case):
         args[0][0] = np.nan
     elif case == "override":
         params = dict(gamma=0.99, macro_lambda=0.4)
-    with patch.object(packed_learner, "_reference_advantages", wraps=reference) as fallback:
+    with reference_spy(wraps=reference) as fallback:
         actual = packed_learner.split_advantages(*args, **params)
         fallback.assert_called_once_with(*args, **params)
     for result, expected in zip(actual, reference(*args, **params), strict=True):
         assert result.tobytes() == expected.tobytes()
+
+
+@pytest.mark.parametrize("name", ["gamma", "combat_lambda", "macro_lambda"])
+def test_changed_reference_default(name):
+    args = fixture()
+    with patch.dict(reference.__kwdefaults__, {name: 0.875}):
+        expected = reference(*args)
+        actual = packed_learner.split_advantages(*args)
+    for result, wanted in zip(actual, expected, strict=True):
+        assert result.tobytes() == wanted.tobytes()
+
+
+def test_combat_cut_isolates_extreme_rewards_across_layouts():
+    args = [a.copy() for a in fixture("combat", n=4096)]
+    rewards, values, following_values, terminal, cuts, combat, following, _, macro_boot = args
+    terminal[:] = cuts[:] = False
+    cuts[63::64] = True
+    terminal[127::128] = True
+    combat[0] = False
+    following[:] = True
+    # The cut inside combat uses the two separate bootstraps, never row 64.
+    rewards[63] = values[63] = -0.0
+    following_values[63], macro_boot[63] = 3.0, -4.0
+    expected = reference(*args)
+    assert (expected[0][63], expected[1][63]) == (3.0, -4.0)
+    limit = np.finfo(np.float32).max
+    rewards[64:68] = [limit, -limit, -0.0, np.finfo(np.float32).tiny]
+    changed = reference(*args)
+    for before, after in zip(expected, changed, strict=True):
+        assert before[:64].tobytes() == after[:64].tobytes()
+    with reference_spy(side_effect=AssertionError), np.errstate(over="raise", invalid="raise"):
+        for layout in (args, [a[::-1].copy()[::-1] for a in args]):
+            actual = packed_learner.split_advantages(*layout)
+            for result, wanted in zip(actual, changed, strict=True):
+                assert result.tobytes() == wanted.tobytes()
 
 
 def test_packed_targets():
@@ -102,7 +143,7 @@ def test_packed_targets():
     args = (pred, torch.zeros(n), rewards, terminal, cuts, macro, successor)
     with patch.object(packed_learner, "split_advantages", reference):
         expected = packed_learner.targets(*args)
-    with patch.object(packed_learner, "_reference_advantages", side_effect=AssertionError):
+    with reference_spy(side_effect=AssertionError):
         actual = packed_learner.targets(*args)
     assert actual.numpy().tobytes() == expected.numpy().tobytes()
     pred[0, 0] = float("inf")

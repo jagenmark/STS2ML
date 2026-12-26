@@ -23,6 +23,10 @@ def split_advantages(rewards, values, next_values, terminal, cuts, combat, next_
     flags = (terminal, cuts, combat, next_combat)
     if (
         parameters
+        # The optimized recurrences apply only while the shared defaults agree.
+        or _reference_advantages.__kwdefaults__ != dict(
+            gamma=1.0, combat_lambda=0.95, macro_lambda=0.95
+        )
         or any(type(a) is not np.ndarray or a.ndim != 1 or a.shape != rewards.shape for a in args)
         or len(rewards) < 4096
         or any(a.dtype != np.float32 or not np.isfinite(a).all() for a in floats)
