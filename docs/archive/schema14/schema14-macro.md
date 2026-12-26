@@ -1,8 +1,8 @@
 # ARCH-13 · Public map, rest and unknown room features
 
 Compare the existing combat-v2 policy with a compatible continuation using
-[the macro projection](../experiments/silent_online/public_ppo/schema14_macro.py).
-The motivating [RL-06 audit](alphadefect-comparison.md#rl-06--macro-choices-at-v9152)
+[the macro projection](../../../experiments/silent_online/public_ppo/schema14_macro.py).
+The motivating [RL-06 audit](../../alphadefect-comparison.md#rl-06--macro-choices-at-v9152)
 found low elite selection even after an HP edit. This does not establish a cause.
 
 ## Observation contract
@@ -22,7 +22,7 @@ These are printed edges, not a prediction of changes to the map or extra
 travel permissions. No route tokens enter combat.
 
 Reconstruct the public question-mark history from map selections. Reuse
-[room_distribution](../experiments/silent_online/public_ppo/public_odds.py)
+[room_distribution](../../../experiments/silent_online/public_ppo/public_odds.py)
 for Monster, Treasure, Shop and residual Event probabilities with shop blocking,
 Juzu Bracelet, Golden Compass and Lantern Key. Omit uncertain estimates when
 the history is unavailable or Dowsing progress is ambiguous. These are public
@@ -41,7 +41,7 @@ of upgradeable cards. A zero marginal benefit alone never suppresses HEAL.
 ## Compatibility and checks
 
 The extended contract appends 74 embedding rows. The
-[offline converter](../experiments/silent_online/public_ppo/schema14_macro_migrate.py)
+[offline converter](../../../experiments/silent_online/public_ppo/schema14_macro_migrate.py)
 accepts a source checkpoint and a new destination outside the active run.
 It zero-extends the raw, EMA and lagged embeddings and both Adam moments.
 It checks each original stream hash, preserves the environment replay and
@@ -51,7 +51,7 @@ zero new embedding rows. Old checkpoints retain the original projection.
 Evaluation separates journal signatures by contract and carries public map
 memory into counterfactual valuation.
 
-Run [the CPU fixtures](../experiments/silent_online/public_ppo/test_schema14_macro.py)
+Run [the CPU fixtures](../../../experiments/silent_online/public_ppo/test_schema14_macro.py)
 with the existing Schema 14 CPU suite. On 340 archived map menus the new fields
 covered 508/508 choices including Ancient and boss endpoints, and 99/99
 question marks received estimates with empty history. These isolated states
@@ -74,7 +74,7 @@ checkpoint and both pointers were copied and SHA-256 verified before staging.
 The supervisor, engine pool and watcher had exited under the owned STOP.
 The new checkpoint was validated on CPU and installed with matching protocol
 and latest pointers before the supervised full-speed restart. On recovery use
-the [active contract](../AGENTS.md#active-main-run). The first 32 updates ended at v9856 with 373,555,200 decisions, all 24
+the [active contract](../../windows-workstation.md#run-settings). The first 32 updates ended at v9856 with 373,555,200 decisions, all 24
 streams and zero remaining legacy menu markers. Each of the 37 new presence
 embeddings had nonzero weights. Across the 31 intervals between update
 completions the rate was 4,238 decisions/s, excluding startup and publication.

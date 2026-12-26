@@ -30,7 +30,7 @@ The pinned AlphaDefect reference supplies the [episode mode convention](https://
 
 ## Deployment and recovery
 
-See [Active Main Run](../AGENTS.md#active-main-run) for current artifact paths, restart instructions and rollback set. The switch adds shape.mode_emb=true and binds the separate DLL digest. Older manifests are unchanged. Keep both sets of binaries. The opt4 packer needs its own build because its source key includes schema14_tensor.py. Never rebuild a loaded binary.
+See [Active Main Run](../../windows-workstation.md#run-settings) for current artifact paths, restart instructions and rollback set. The switch adds shape.mode_emb=true and binds the separate DLL digest. Older manifests are unchanged. Keep both sets of binaries. The opt4 packer needs its own build because its source key includes schema14_tensor.py. Never rebuild a loaded binary.
 
 For an offline rehearsal, use the CPU environment, one thread and an isolated destination. The source must be a complete ARCH-13 phase 2 vN.pt. Run schema14_mode_migrate.py with the source path and a new destination outside the active run. It validates contract and stream hashes, inserts independent zero tables for raw, pending behavior and EMA, remaps Adam IDs by registered name and leaves the new table without moments until the first step. It restores through Pipeline on CPU and checks the full serialized state exactly. The migration never publishes files or touches the watcher.
 

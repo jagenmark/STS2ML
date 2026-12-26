@@ -14,7 +14,7 @@ This second check asks whether a native port is justified. Freeze the following 
 
 ## Frozen v21618 results on 12 December 2026
 
-[Measurements and input digests](evidence/arch09-offers-v21618.json) · [Offline scorer](../experiments/silent_online/public_ppo/schema14_offers.py) · [Verification tests](../experiments/silent_online/public_ppo/test_schema14_offers.py)
+[Measurements and input digests](../../evidence/arch09-offers-v21618.json) · [Offline scorer](../../../experiments/silent_online/public_ppo/schema14_offers.py) · [Verification tests](../../../experiments/silent_online/public_ppo/test_schema14_offers.py)
 
 The [protocol](#independent-offer-protocol) was recorded in commit `75821af`. Excluding 85 ARCH-08 seeds left 25 eligible offers from v21293, 17 more from v20630 and 13 from v19903, one per seed. The 28 Act 1 and 27 Act 2 menus are real observations reached by historical policies. Their original choices and receipts do not supply counterfactual outcomes. These seeds have been used in other evaluations. Reserve new seeds for any strength claim.
 
@@ -37,7 +37,7 @@ Withdrawing position costs changed the original winner once per weight mode. The
 
 ### HP and deck contrasts
 
-Use the best card in the original EMA display against skip for both weight modes. For each original state, change HP to about one quarter or 85% of the feasible maximum, whichever lies across its midpoint. Subtract the recorded enemy HP loss from max HP to define this ceiling and update the end-of-combat HP fraction when present. Independently replace the first matching plain starter with an [ARCH-08 donor](../experiments/silent_online/public_ppo/strategy_cases.json), Dagger Throw for Strike or Cloak and Dagger for Defend. Require equal card type, energy cost and upgrade count. All 55 menus allowed a swap. Repeat both edits together. These cells hold history fixed and may be unreachable.
+Use the best card in the original EMA display against skip for both weight modes. For each original state, change HP to about one quarter or 85% of the feasible maximum, whichever lies across its midpoint. Subtract the recorded enemy HP loss from max HP to define this ceiling and update the end-of-combat HP fraction when present. Independently replace the first matching plain starter with an [ARCH-08 donor](../../../experiments/silent_online/public_ppo/strategy_cases.json), Dagger Throw for Strike or Cloak and Dagger for Defend. Require equal card type, energy cost and upgrade count. All 55 menus allowed a swap. Repeat both edits together. These cells hold history fixed and may be unreachable.
 
 Use the same untrained matrix in both gates, with independent Gaussian entries of standard deviation 0.05 from NumPy seed 34. Compare attention on the fixed card by the largest absolute weight change over deck entries. Compare the direct card-minus-skip logit margin before and after the HP edit. For a joint change require both magnitudes above 1e-5 on the original deck in every display. For sign consistency require the effect to exceed 1e-5 with the same sign in all six displays. The interaction is the HP effect after the starter swap minus the HP effect before it.
 
@@ -55,7 +55,7 @@ The inherited output projection had L2 norm .373 EMA and .376 raw. At zero initi
 
 ### Historical continuations
 
-The [v10941 card pilot](../experiments/silent_online/public_ppo/card_branch_pilot.py) recorded 24 distinct Act 1 roots, each with three cards and skip, two sampling repeats and all four terminal outcomes per repeat. Its receipts contain an observation digest, HP, deck, relics, ordered action labels and probabilities. They omit the full encoder input. The [archive check](../experiments/silent_online/public_ppo/schema14_pairing.py) reproduced the recorded maximum probability exactly on 85/85 ordinary three-card offers from that version's separate EMA archive. The largest probability difference between the historical DLL and NumPy was 0.00000128 or less. No reward observation digest from that archive matched a pilot root.
+The [v10941 card pilot](../../../experiments/silent_online/public_ppo/card_branch_pilot.py) recorded 24 distinct Act 1 roots, each with three cards and skip, two sampling repeats and all four terminal outcomes per repeat. Its receipts contain an observation digest, HP, deck, relics, ordered action labels and probabilities. They omit the full encoder input. The [archive check](../../../experiments/silent_online/public_ppo/schema14_pairing.py) reproduced the recorded maximum probability exactly on 85/85 ordinary three-card offers from that version's separate EMA archive. The largest probability difference between the historical DLL and NumPy was 0.00000128 or less. No reward observation digest from that archive matched a pilot root.
 
 The replay command uses the pilot's original actor, checkpoint, host and menu rules. It follows only the sampled prefix to the first, second or third offer according to the original seed index. It verifies the full host digest, player fields, floor, ordered physical actions and exact native probabilities before retaining the public encoder input. The offline join checks all 24 digests, the original wire bytes by hash and the historical EMA's top choice and probability vector within 0.00002 before comparing any outcomes. Outcomes, seed labels and private state never enter the prototype.
 
@@ -78,15 +78,15 @@ The second check passed 13 offer and pairing tests and eight non-fitting tests f
 
 ## Original decision and budget
 
-Test whether the [proposed query](schema14_design.md#let-the-candidate-query-the-deck-in-context) can change a direct deck read when a candidate and the deck stay fixed. Compare unchanged Schema 13, a zero-initialized context gate and an equally sized candidate-only gate. Use a small one-layer CPU model, synthetic public records and the pinned [ARCH-08 panel](archive/schema13/schema13-strategy.md). Run short single-threaded checks at idle priority outside timing windows. No engine, GPU, production weights, rollout or timing trial.
+Test whether the [proposed query](schema14_design.md#let-the-candidate-query-the-deck-in-context) can change a direct deck read when a candidate and the deck stay fixed. Compare unchanged Schema 13, a zero-initialized context gate and an equally sized candidate-only gate. Use a small one-layer CPU model, synthetic public records and the pinned [ARCH-08 panel](../schema13/schema13-strategy.md). Run short single-threaded checks at idle priority outside timing windows. No engine, GPU, production weights, rollout or timing trial.
 
 Require exact initial raw and EMA outputs within each CPU path, valid masks and bindings, finite nonzero gate gradients, a parameter update and a context-sensitive read beyond 1e-5. Check held-out opposite labels under candidate permutations. Treat a leak, broken binding, unstable output or failed equivalence as a blocker. If a candidate-only gate also solves the controlled task, or evidence is inconclusive, retain the baseline and investigate the control. Even a pass establishes representational capacity only. Keep the saved run and actor unchanged.
 
 ## What changed
 
-[DeckNet](../experiments/silent_online/public_ppo/schema14_deck.py) accepts a Schema 13 checkpoint mapping, including an open NPZ archive. Use `DeckNet(checkpoint)` for raw or `DeckNet(checkpoint, ema=True)` for the separate EMA tensors. Both use the Schema 13 loader, including its vocabulary, shape and finiteness checks. Strict Torch reloads distinguish `context_gate` from `candidate_gate`. The constructor imports model weights only. No schema number, runtime, native library, learner or checkpoint writer changed.
+[DeckNet](../../../experiments/silent_online/public_ppo/schema14_deck.py) accepts a Schema 13 checkpoint mapping, including an open NPZ archive. Use `DeckNet(checkpoint)` for raw or `DeckNet(checkpoint, ema=True)` for the separate EMA tensors. Both use the Schema 13 loader, including its vocabulary, shape and finiteness checks. Strict Torch reloads distinguish `context_gate` from `candidate_gate`. The constructor imports model weights only. No schema number, runtime, native library, learner or checkpoint writer changed.
 
-The existing [collator](../experiments/silent_online/public_ppo/schema13_features.py) selects noncombat reward, shop, rest, card selection and map menus with a deck and at least two legal actions. The prototype rejects the separate ARCH-06 extension. It uses the public transformer and history context `h` already shared by both critics.
+The existing [collator](../../../experiments/silent_online/public_ppo/schema13_features.py) selects noncombat reward, shop, rest, card selection and map menus with a deck and at least two legal actions. The prototype rejects the separate ARCH-06 extension. It uses the public transformer and history context `h` already shared by both critics.
 
     q0 = LayerNorm(candidate) @ deck_q
     gate = tanh(LayerNorm(h) @ W)
@@ -98,10 +98,10 @@ Pass the unchanged collated tensors to the Torch model. A per-call adapter keeps
 
 ## CPU results on 12 December 2026
 
-All ten [tests](../experiments/silent_online/public_ppo/test_schema14_deck.py) passed with no skips. They used a deterministic 128-wide, four-head, one-layer model with distinct synthetic raw and EMA weights and active inherited residuals.
+All ten [tests](../../../experiments/silent_online/public_ppo/test_schema14_deck.py) passed with no skips. They used a deterministic 128-wide, four-head, one-layer model with distinct synthetic raw and EMA weights and active inherited residuals.
 
 - Initial outputs matched Schema 13 exactly within NumPy and CPU Torch. The checks include both critic distributions and auxiliary outputs in Torch, a strict state reload and rejection of missing or malformed weights. Nonzero gates agreed between NumPy and padded and packed Torch within 1e-5 on the mixed batch. Gradients matched across the Torch layouts, including the compact pooling plan.
-- The [ARCH-08 input hashes and bindings](evidence/strategy-encoding-v1.json) matched for 14 original panel rows and eight reindexed reward variants. On 20 fixed-deck contrasts across weight modes and presentations, a nonzero test gate changed both the focus candidate's attention and the direct margin by more than 1e-5 when changing HP or the announced second boss. Both changes were zero for the candidate-only gate. The route collision remained indistinguishable.
+- The [ARCH-08 input hashes and bindings](../../evidence/strategy-encoding-v1.json) matched for 14 original panel rows and eight reindexed reward variants. On 20 fixed-deck contrasts across weight modes and presentations, a nonzero test gate changed both the focus candidate's attention and the direct margin by more than 1e-5 when changing HP or the announced second boss. Both changes were zero for the candidate-only gate. The route collision remained indistinguishable.
 - Permuting complete candidate documents with priors preserved aligned scores. Reordering deck records preserved scores within tolerance. The tests include duplicate and upgraded cards, masked and padded choices, a 35-choice menu, singleton and empty decks, a forced action, combat and an excluded event. Rebuilding physical indices can still change scores.
 - The public encoder rejected injected root seed, save, RNG and future reward fields. Reversing an unordered pile, varying a hidden power and changing private row metadata left inputs and outputs equal. These checks cover specific visibility boundaries. They do not audit every host export.
 
@@ -123,7 +123,7 @@ Keep ARCH-09 isolated. First verify repeatable decision errors on independent, r
 
 ### Independent offers
 
-Use the CPU Torch environment with pytest and NumPy outside timing windows. The [ARCH-08 prerequisites](archive/schema13/schema13-strategy.md#reproduce) include the certified export and v16916 slices. Also keep the main run's local `ema-eval/v{18583,19903,20630,21293}/macro-states.json` archives and `train/v21618.npz`. The [scorer](../experiments/silent_online/public_ppo/schema14_offers.py) pins each source, selects one thread at idle priority and only writes a new summary. The archived menus and models are local dependencies. Use a fresh output name.
+Use the CPU Torch environment with pytest and NumPy outside timing windows. The [ARCH-08 prerequisites](../schema13/schema13-strategy.md#reproduce) include the certified export and v16916 slices. Also keep the main run's local `ema-eval/v{18583,19903,20630,21293}/macro-states.json` archives and `train/v21618.npz`. The [scorer](../../../experiments/silent_online/public_ppo/schema14_offers.py) pins each source, selects one thread at idle priority and only writes a new summary. The archived menus and models are local dependencies. Use a fresh output name.
 
 ```powershell
 $p = 'experiments/silent_online/public_ppo'
@@ -152,7 +152,7 @@ if ($LASTEXITCODE) { throw "Prefix replay failed" }
 
 ### Original small-model tests
 
-From the repository root, use the CPU Torch environment with pytest and NumPy. The last two tests require the local v16916 public archive and certified Python helpers described in [ARCH-08](archive/schema13/schema13-strategy.md#reproduce). The helper reads only pinned slices. Check for skips. Use a clean shell outside timing windows.
+From the repository root, use the CPU Torch environment with pytest and NumPy. The last two tests require the local v16916 public archive and certified Python helpers described in [ARCH-08](../schema13/schema13-strategy.md#reproduce). The helper reads only pinned slices. Check for skips. Use a clean shell outside timing windows.
 
 ```powershell
 $p='experiments/silent_online/public_ppo'

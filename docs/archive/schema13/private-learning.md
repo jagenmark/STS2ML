@@ -58,7 +58,7 @@ Separate combat and macro choices, excluding forced rows. Inspect both KL refere
 
 Use Windows CPython 3.14 at the repository root. For a read-only example while main runs, use `py -3.14 -B scripts/learning_pair.py volume --name preview --fast --start 25192`. This prints a plan and hash without verifying a checkpoint or starting workers.
 
-**Only in an approved exclusive window** follow the [pause and restart contract](../../../AGENTS.md#active-main-run) and [storage rules](../../windows-workstation.md#experiment-storage). The pause owner must create a new main STOP containing `Manual pause requested for RL-01 by <owner>` with their name. Never replace an existing marker. Wait for a clean user stop and supervisor exit. The runner checks the exact marker digest, startup lock, safety hold, supervisor and GPU reservation. It never writes main STOP. After either success or failure the owner must resume and verify main under the same contract.
+**Only in an approved exclusive window** follow the [pause and restart contract](../../windows-workstation.md#run-settings) and [storage rules](../../windows-workstation.md#experiment-storage). The pause owner must create a new main STOP containing `Manual pause requested for RL-01 by <owner>` with their name. Never replace an existing marker. Wait for a clean user stop and supervisor exit. The runner checks the exact marker digest, startup lock, safety hold, supervisor and GPU reservation. It never writes main STOP. After either success or failure the owner must resume and verify main under the same contract.
 
 ~~~powershell
 $pair = 'scripts/learning_pair.py'

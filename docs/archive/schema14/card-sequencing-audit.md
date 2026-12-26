@@ -8,13 +8,13 @@ Start with the cost of each legal play **without the limited free-play effect**,
 
 ## What we measured
 
-The [sequencing audit](docs/ideas.md) used greedy EMA v28836 in full-game mode on 204 matched human inventories. These are reconstructed fight contexts, separate from the [natural draft panel](docs/evidence/phase3/cards.md). The private Helmer file is `artifacts/human-decks/order-check-v28836.jsonl`. It does not travel in a Git pull.
+The [sequencing audit](../../ideas.md) used greedy EMA v28836 in full-game mode on 204 matched human inventories. These are reconstructed fight contexts, separate from the [natural draft panel](../../evidence/phase3/cards.md). The private Helmer file is `artifacts/human-decks/order-check-v28836.jsonl`. It does not travel in a Git pull.
 
 - **Pounce.** 66 inventories, 75 plays. All 74 with a following decision showed Free Skill. The packed actor gets the power ID and amount. Eligible Skills show zero cost. Six discounts were consumed next turn. After excluding two ties and one stacked discount only three cases had differently priced Skills available together and both played. The more expensive one went first once. This is too little to estimate a preference.
 - **Burst.** Only 3 of 13 plays were followed by a manually played Skill that turn. Nine were immediately followed by ending the turn. Check legal follow-ups, automatic plays and lethal before calling a mistake. Our projection retains ID and upgrade but drops the numeric variable `skills`. This alone cannot explain the sequencing.
 - **Expose.** In 15 of 129 plays the agent had already attacked the same target without Vulnerable while Expose was legal. Compare net damage and the state after the sequence, including block, Artifact and any relevant triggers.
 
-Trace [host export](scripts/headless/ObservationExport.cs) through [card variables and player powers](experiments/silent_online/public_ppo/schema14_public.py) and [candidate bindings](experiments/silent_online/public_ppo/schema14_actions.py). Wraith Form loses `wraithformpower` while keeping Intangible. Acrobatics and Blade Dance have different IDs but both expose a base count of three without a shared operation label distinguishing draw from Shiv creation.
+Trace [host export](../../../scripts/headless/ObservationExport.cs) through [card variables and player powers](../../../experiments/silent_online/public_ppo/schema14_public.py) and [candidate bindings](../../../experiments/silent_online/public_ppo/schema14_actions.py). Wraith Form loses `wraithformpower` while keeping Intangible. Acrobatics and Blade Dance have different IDs but both expose a base count of three without a shared operation label distinguishing draw from Shiv creation.
 
 ## What the public implementations do
 

@@ -1,6 +1,6 @@
 # Training throughput and system memory
 
-**PERF-01 · Closed 12 December 2026.** The [saved run](../../../AGENTS.md#active-main-run) is paused at v21618. Keep the later work optional. Shared actor weights yielded the largest private gain (+14%). Reading actor shards earlier added about 2–3% under comparable load at a cost of 0.47 GiB in peak system memory. [Data and checks](../../evidence/ppo-closeout-v21618.json).
+**PERF-01 · Closed 12 December 2026.** The [saved run](../../windows-workstation.md#run-settings) is paused at v21618. Keep the later work optional. Shared actor weights yielded the largest private gain (+14%). Reading actor shards earlier added about 2–3% under comparable load at a cost of 0.47 GiB in peak system memory. [Data and checks](../../evidence/ppo-closeout-v21618.json).
 
 ## What reached main
 
@@ -106,9 +106,9 @@ For another 5% in E, learner time alone would have to fall by **25.6%**. It incl
 
 ## Decision and reproduction
 
-**Close under the [intermediate-results rule](../../roadmap.md#when-to-close-a-performance-track).** The latest gains were in the 2–5% range. The three-consecutive-misses rule has not been reached. No remaining measured mechanism supports another 5% at unchanged precision, lag and objective. These tests leave [playing strength](schema13-checkpoint-comparison.md#results-at-the-pause) and long-run memory stability open.
+**Close under the [intermediate-results rule](../roadmap-2026-12-26.md#when-to-close-a-performance-track).** The latest gains were in the 2–5% range. The three-consecutive-misses rule has not been reached. No remaining measured mechanism supports another 5% at unchanged precision, lag and objective. These tests leave [playing strength](schema13-checkpoint-comparison.md#results-at-the-pause) and long-run memory stability open.
 
-To reproduce the private variants in a separate environment, start from the [saved full-speed settings](../../../AGENTS.md#active-main-run).
+To reproduce the private variants in a separate environment, start from the [saved full-speed settings](../../windows-workstation.md#run-settings).
 
 1. Use [the panel recipe](shared-panels-v21618.md#reproduction-and-limits) with `-SharePanels`. Check one publisher and seven readers. Shared pages also consume RAM.
 2. D adds `PUBLIC_SCHEMA13_DIRECT_PIPE=1` and `PUBLIC_SCHEMA13_GATHER_GRADIENT=1` on the packed learner. The gather can change FP32 reduction order. See [numerical checks](paired-throughput-v21618.md#independent-gpu-experiments).

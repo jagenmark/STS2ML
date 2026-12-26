@@ -3,10 +3,10 @@
 Run from the root with STS2_S14_NATIVE_BF16 unset and the CPU environment.
 
 ```powershell
-.venv/cpu/Scripts/python.exe -B scripts/event_sensitivity.py artifacts/event-sensitivity.csv
+.venv/cpu/Scripts/python.exe -B scripts/archive/schema14/event_sensitivity.py artifacts/event-sensitivity.csv
 ```
 
-[Results](evidence/event-sensitivity.csv) contain probabilities in [0,1] from FP32 native EMA logits, one row per constructed menu. The [runner](../scripts/event_sensitivity.py) checks archive integrity and option availability. Three archived models each scored 262 menu variants and 18 synthetic cost controls. These are matched inputs, not independent episodes, measured win rates or predictions of the optimal choice. No main training changes. See the [input audit](evidence/event-inputs-v29600.md).
+[Results](../../evidence/event-sensitivity.csv) contain probabilities in [0,1] from FP32 native EMA logits, one row per constructed menu. The [runner](../../../scripts/archive/schema14/event_sensitivity.py) checks archive integrity and option availability. Three archived models each scored 262 menu variants and 18 synthetic cost controls. These are matched inputs, not independent episodes, measured win rates or predictions of the optimal choice. No main training changes. See the [input audit](../../evidence/event-inputs-v29600.md).
 
 ## Design
 
