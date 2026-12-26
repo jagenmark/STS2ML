@@ -36,6 +36,19 @@ See the [Phase 3 review](../docs/evidence/phase3/review.md) for reproduction and
 - `silent_card_audit.py` screens reward choices after related picks in same-patch human and EMA runs.
 - `solver_distill.py` audits planning draws and exports public action targets from isolated training inputs.
 
+## Inspect repeated log samples
+
+In a warm Node REPL at the repository root, set `metrics` and `episodes` to the verified segment paths. The [read-only helpers](agent_logs.mjs) take a fresh snapshot on each call.
+
+```js
+const { pathToFileURL } = await import('node:url')
+const logs = await import(pathToFileURL('scripts/agent_logs.mjs').href)
+nodeRepl.write(logs.recentRate(metrics, 32))
+nodeRepl.write(logs.lineProgress(episodes))
+```
+
+Choose 32 consecutive updates after warm-up plus a reference row. Retry after a flush if the last row is incomplete. The line count includes blank lines and reports a partial suffix separately. Check progress and game types from the records themselves.
+
 ## PERF-08 diagnostics
 
 - `perf08_report.py`, `perf08_groups.py`, `perf08_group_cost.py`, `perf08_packer.py`, `perf08_device.py` — Read-only memory residency, native group timings, and opt4 packer parity checks.
