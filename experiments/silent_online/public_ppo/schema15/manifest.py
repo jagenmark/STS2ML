@@ -45,6 +45,7 @@ EXECUTION_FILES = (
     "model.py",
     "export.py",
     "packed_model.py",
+    "packed_credit.py",
     "packed_learner.py",
     "overlap_runner.py",
 )

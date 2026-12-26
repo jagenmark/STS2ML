@@ -8,10 +8,10 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 from schema10_credit import standardize
-from schema14_credit import split_advantages
 from schema14_value import WEIGHT
 
 from .model import AuxController
+from .packed_credit import split_advantages
 
 
 @torch.no_grad()

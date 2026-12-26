@@ -214,6 +214,7 @@ def test_execution_sources_are_named_and_content_bound(tmp_path):
         "accelerated.py",
         "model.py",
         "packed_batch.py",
+        "packed_credit.py",
         "export.py",
     }
     assert required <= set(EXECUTION_FILES)
