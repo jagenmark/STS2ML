@@ -168,37 +168,47 @@ def collect(path, teacher_path, decisions, seed, validation_fraction, *, act_lis
 
 
 def batches(db, split, size, rng=None):
-    from numeric import unpack
+    if size <= 0:
+        raise ValueError("Batch size must be positive")
+    select = "SELECT board, candidates, offsets, prior, mask, policy, value, combat, macro_value FROM decisions"
+    if rng is None:
+        with closing(db.execute(f"{select} WHERE split=? ORDER BY id", (split,))) as cursor:
+            # sqlite3 converts fetchmany's argument to a signed C int.
+            while records := cursor.fetchmany(min(size, 2**31 - 1)):
+                yield _decode_batch(records)
+        return
 
     ids = np.asarray([i for (i,) in db.execute("SELECT id FROM decisions WHERE split=? ORDER BY id", (split,))])
-    if rng is not None:
-        rng.shuffle(ids)
+    rng.shuffle(ids)
     for start in range(0, len(ids), size):
         indexes = ids[start:start + size].tolist()
         query = ",".join("?" * len(indexes))
-        records = db.execute(f"""
-            SELECT board, candidates, offsets, prior, mask, policy, value, combat, macro_value
-            FROM decisions WHERE id IN ({query}) ORDER BY id
-        """, indexes).fetchall()
-        rows, values, combat, macro = [], [], [], []
-        width = max(len(row[3]) // 4 for row in records)
-        labels = np.zeros((len(records), width), dtype="<f4")
-        masks = np.zeros((len(records), width), dtype=bool)
-        for i, (board, docs, offsets, prior, mask, policy, value, active, secondary) in enumerate(records):
-            docs = unpack(zlib.decompress(docs), np.frombuffer(offsets, "<i8"))
-            rows.append((zlib.decompress(board), docs, np.frombuffer(prior, "<f4")))
-            p = np.frombuffer(policy, "<f4")
-            valid = np.frombuffer(mask, bool)
-            # Preserve np.pad's rejection of negative padding, even for empty destinations.
-            if p.size > width or valid.size > width:
-                raise ValueError("index can't contain negative values")
-            labels[i, :p.size] = p
-            masks[i, :valid.size] = valid
-            values.append(value)
-            combat.append(bool(active))
-            macro.append(secondary if active else 0.0)
-        yield (rows, labels, masks, np.asarray(values, np.float32),
-               np.asarray(combat), np.asarray(macro, np.float32))
+        records = db.execute(f"{select} WHERE id IN ({query}) ORDER BY id", indexes).fetchall()
+        yield _decode_batch(records)
+
+
+def _decode_batch(records):
+    from numeric import unpack
+
+    rows, values, combat, macro = [], [], [], []
+    width = max(len(row[3]) // 4 for row in records)
+    labels = np.zeros((len(records), width), dtype="<f4")
+    masks = np.zeros((len(records), width), dtype=bool)
+    for i, (board, docs, offsets, prior, mask, policy, value, active, secondary) in enumerate(records):
+        docs = unpack(zlib.decompress(docs), np.frombuffer(offsets, "<i8"))
+        rows.append((zlib.decompress(board), docs, np.frombuffer(prior, "<f4")))
+        p = np.frombuffer(policy, "<f4")
+        valid = np.frombuffer(mask, bool)
+        # Preserve np.pad's rejection of negative padding, even for empty destinations.
+        if p.size > width or valid.size > width:
+            raise ValueError("index can't contain negative values")
+        labels[i, :p.size] = p
+        masks[i, :valid.size] = valid
+        values.append(value)
+        combat.append(bool(active))
+        macro.append(secondary if active else 0.0)
+    return (rows, labels, masks, np.asarray(values, np.float32),
+            np.asarray(combat), np.asarray(macro, np.float32))
 
 
 def fit(path, checkpoint_path, *, width, layers, epochs, batch_size, seed, device="cpu"):
