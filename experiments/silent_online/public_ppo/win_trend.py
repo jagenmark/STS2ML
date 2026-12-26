@@ -111,9 +111,23 @@ def counts(e):
     return (1, e["a1"], e["a2"], e["win"] or local >= 15, e["win"] or local >= 16, e["win"])
 
 
+# Each row maps stage to substitution step in one of the 120 original orders.
+_STAGE_STEPS = np.array(list(itertools.permutations(range(5)))).argsort(axis=1)
+_USE_AFTER = _STAGE_STEPS[:, None, :] < np.arange(6)[None, :, None]
+
+
 def split_delta(old, new):
     """Average each stage's contribution over all substitution orders."""
     before, after = [x[1:] / x[:-1] for x in (old, new)]
+    if (type(old) is type(new) is np.ndarray and old.shape == new.shape == (6,)
+            and old.dtype == new.dtype == np.int64
+            and np.isfinite(before).all() and np.isfinite(after).all()):
+        rates = np.where(_USE_AFTER, after, before)
+        # Multiply in stage order, then add each stage's deltas in permutation order.
+        products = np.multiply.accumulate(rates, axis=2)[:, :, -1]
+        deltas = np.take_along_axis(np.diff(products, axis=1), _STAGE_STEPS, axis=1)
+        return (np.add.accumulate(deltas, axis=0)[-1] / len(_STAGE_STEPS)).tolist()
+
     attribution = np.zeros(len(before))
     orders = list(itertools.permutations(range(len(before))))
     for order in orders:
