@@ -23,6 +23,7 @@ struct DeckCache : DeckCounts {
     std::vector<uint8_t> masks, ordinals;
     std::vector<float> values;
     std::vector<Entry::Part> parts;
+    std::vector<int32_t> tag_ids;
 
     DeckCache() = default;
     DeckCache(const DeckCache&) = delete;
@@ -38,7 +39,10 @@ struct DeckCache : DeckCounts {
             b.masks.insert(b.masks.end(), masks.begin(), masks.end());
             b.ordinals.insert(b.ordinals.end(), ordinals.begin(), ordinals.end());
             b.values.insert(b.values.end(), values.begin(), values.end());
-            for (auto end : ends) b.offsets.push_back(uint32_t(base + end));
+            const size_t n = ends.size();
+            const size_t prev = b.offsets.size();
+            b.offsets.resize(prev + n);
+            for (size_t j = 0; j < n; ++j) b.offsets[prev + j] = uint32_t(base + ends[j]);
             ++csr_hits;
             ++deck_totals.csr_hits;
             return;
@@ -56,6 +60,7 @@ struct DeckCache : DeckCounts {
         Py_CLEAR(row);
         Py_CLEAR(specs);
         parts.clear();
+        tag_ids.clear();
         const auto base = b.offsets[start];
         ends.resize(count);
         for (size_t j = 0; j < count; ++j) ends[j] = b.offsets[start + j + 1] - base;

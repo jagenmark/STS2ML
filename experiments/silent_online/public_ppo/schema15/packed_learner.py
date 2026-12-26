@@ -194,6 +194,9 @@ class Learner:
         self.probe_params = tuple(
             getattr(model.actor, "trunk", model.actor).final_norm.parameters()
         )
+        self._bf16_layers = tuple(
+            m for m in model.modules() if getattr(m, "bf16", False) and hasattr(m, "weight")
+        )
         self.controller = AuxController(seed)
         self.kind = optimizer
         self.kickstart = kickstart
@@ -222,6 +225,9 @@ class Learner:
             self.controller.begin_update()
             if hasattr(self.optimizer, "reset_momentum"):
                 self.optimizer.reset_momentum()
+        self._set_rates()
+
+    def _set_rates(self):
         for group in self.optimizer.param_groups:
             group["lr"] = group.get("lr_scale", 1) * (
                 1e-5 + 4e-5 * min(1, self.controller.completed / 63)
@@ -236,47 +242,57 @@ class Learner:
         anchor = self.anchor if not self.warming else None
         if anchor is not None:
             anchor.begin_step(batches)
-        for batch in batches:
-            with timer("scatter"):
-                dense = batch.public.sparse.scatter() if batch.public.sparse is not None else None
-            with timer("forward"):
-                if self.warming:
-                    with torch.no_grad():
-                        policy = self.model.policy(batch.public, dense)
-                    c = self.model.critic
-                    pooled = None if batch.private is None else c.pool(*batch.private)
-                    distributions = c(policy.context.detach(), batch.public.macro, pooled)
-                else:
-                    policy, distributions = self.model(batch, dense)
-                parts = [] if anchor is not None and anchor.probing else None
-                ppo, ratio = ppo_loss(
-                    self.model.critic,
-                    policy.logits,
-                    distributions,
-                    batch.public.macro,
-                    batch.choices,
-                    batch.targets,
-                    self.diagnostics,
-                    self.warming,
-                    temperature=self.temperature, parts=parts,
-                    entropy_bonus=getattr(getattr(self, "fading", None), "entropy_bonus", True),
-                )
-                tasks = () if self.warming else self.model.auxiliary(policy, batch, scale)
-            with timer("probes"):
-                loss = (
-                    ppo if self.warming else self.controller.combine(ppo, tasks, self.probe_params)
-                )
-                self.losses.append(loss.detach().mean())
-                checks.append(
-                    torch.isfinite(torch.cat((loss, ratio, batch.targets.flatten(), *tasks))).all()
-                )
-            with timer("backward"):
-                objective = loss.sum() / len(labels)
-                if anchor is not None:
-                    objective = anchor.add(objective, batch, policy.logits, parts, len(labels))
-                objective.backward()
-                del objective, parts
-            del dense, policy, distributions, loss, ppo, tasks, ratio
+        bf16_cached = []
+        for layer in self._bf16_layers:
+            if layer.weight.is_cuda:
+                layer._bf16_w = layer.weight.detach().bfloat16()
+                bf16_cached.append(layer)
+        try:
+            for batch in batches:
+                with timer("scatter"):
+                    dense = batch.public.sparse.scatter() if batch.public.sparse is not None else None
+                with timer("forward"):
+                    if self.warming:
+                        with torch.no_grad():
+                            policy = self.model.policy(batch.public, dense)
+                        c = self.model.critic
+                        pooled = None if batch.private is None else c.pool(*batch.private)
+                        distributions = c(policy.context.detach(), batch.public.macro, pooled)
+                    else:
+                        policy, distributions = self.model(batch, dense)
+                    parts = [] if anchor is not None and anchor.probing else None
+                    ppo, ratio = ppo_loss(
+                        self.model.critic,
+                        policy.logits,
+                        distributions,
+                        batch.public.macro,
+                        batch.choices,
+                        batch.targets,
+                        self.diagnostics,
+                        self.warming,
+                        temperature=self.temperature, parts=parts,
+                        entropy_bonus=getattr(getattr(self, "fading", None), "entropy_bonus", True),
+                    )
+                    tasks = () if self.warming else self.model.auxiliary(policy, batch, scale)
+                with timer("probes"):
+                    loss = (
+                        ppo if self.warming else self.controller.combine(ppo, tasks, self.probe_params)
+                    )
+                    self.losses.append(loss.detach().mean())
+                    ok = loss.isfinite().all() & ratio.isfinite().all() & batch.targets.isfinite().all()
+                    for t in tasks:
+                        ok = ok & t.isfinite().all()
+                    checks.append(ok)
+                with timer("backward"):
+                    objective = loss.sum() / len(labels)
+                    if anchor is not None:
+                        objective = anchor.add(objective, batch, policy.logits, parts, len(labels))
+                    objective.backward()
+                    del objective, parts
+                del dense, policy, distributions, loss, ppo, tasks, ratio
+        finally:
+            for layer in bf16_cached:
+                layer._bf16_w = None
         with timer("adam"):
             if not torch.stack(checks).all():
                 raise ValueError("Nonfinite loss, ratio or labels")
@@ -325,6 +341,28 @@ class Learner:
             self.warmed += 1
             return dict(aux_microbatches=0)
         return self.controller.end_update()
+
+
+class ScratchLearner(Learner):
+    """SCRATCH-01 uses constant rates for both groups, including the first update."""
+
+    LR = 2e-4
+    shuffle_chunk = 8
+
+    def __init__(self, model, *, seed=9, effective_rows=4096, practice_lanes=0):
+        if effective_rows not in (4096, 8192) or practice_lanes not in (0, 6):
+            raise ValueError("Invalid scratch configuration")
+        super().__init__(model, seed=seed, optimizer="normuon", normuon_lr=self.LR)
+        self.effective_rows = effective_rows
+        self.practice_lanes = practice_lanes
+        self.ema5m = {
+            k: v.clone() for k, v in model.state_dict().items() if not k.startswith("aux_heads.")
+        }
+        self._set_rates()
+
+    def _set_rates(self):
+        for group in self.optimizer.param_groups:
+            group["lr"] = self.LR
 
 
 class Reservoir:
