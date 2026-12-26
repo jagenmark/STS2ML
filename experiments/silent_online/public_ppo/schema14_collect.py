@@ -27,6 +27,7 @@ from schema14_actions import encode_actions
 from schema14_env import CardExportFailure, MissingShiv
 from schema14_rows import Decision, Observation
 from schema14_native import NativeActor
+from schema14_env import MissingPounce
 import schema14_private as private
 from schema14_public import encode_public
 from schema14_tensor import _collate_validated, validate_vocab
@@ -296,6 +297,12 @@ class Collector:
                 yield
                 try:
                     frame = next(transition)
+                except MissingPounce:
+                    if not self.practice or self.practice.active is None:
+                        raise
+                    frame = self.env.replay_practice_pounce(self._frame, binding, self.practice)
+                    print("Verified practice Pounce replay", self.lane, self._trajectory, self._step,
+                          flush=True)
                 except CardExportFailure:
                     active = self.practice if self.practice and self.practice.active is not None else None
                     frame = self.env.replay_card_export(self._frame, binding, active)

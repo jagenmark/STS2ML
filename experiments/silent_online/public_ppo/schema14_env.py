@@ -106,6 +106,22 @@ def _writer():
     return module.Encoder if module else None
 
 
+class MissingPounce(RuntimeError):
+    """Pinned host failed to bind Pounce while constructing a play command."""
+
+
+_MISSING_POUNCE = re.compile(
+    r"Action 'play_card' failed: InvalidOperationException: "
+    r"Card CARD\.POUNCE \([0-9]+\) could not be found in combat ID database!")
+_POUNCE_STACK = (
+    "at MegaCrit.Sts2.Core.GameActions.Multiplayer.NetCombatCardDb.GetCardId(CardModel card)",
+    "at MegaCrit.Sts2.Core.Entities.Multiplayer.NetCombatCard.FromModel(CardModel card)",
+    "at MegaCrit.Sts2.Core.GameActions.PlayCardAction..ctor(CardModel cardModel, Creature target)",
+    "at Sts2Headless.RunSimulator.DoPlayCard(Player player, Dictionary`2 args)",
+    "at Sts2Headless.RunSimulator.ExecuteAction(String action, Dictionary`2 args)",
+)
+
+
 class MissingShiv(RuntimeError):
     """The host could not bind a generated Shiv to a combat database entry."""
 
@@ -244,6 +260,12 @@ class _Fast18b:
             if result.get("type") in ("error", "save_error"):
                 message = result.get("message", "fast18b command failed")
                 trace = result.get("stack_trace")
+                if (self._pending is True and not optional_opening and result["type"] == "error"
+                        and result.get("runtime_identity") == _IDENTITY and not result.get("error_code")
+                        and isinstance(message, str) and _MISSING_POUNCE.fullmatch(message)
+                        and isinstance(trace, str)
+                        and tuple(line.strip() for line in trace.splitlines()) == _POUNCE_STACK):
+                    raise MissingPounce(f"{message} [host stack: {trace!r}]")
                 if result.get("error_code") == "combat_turn_timeout":
                     # Preserve phase diagnostics before the temporary host is removed.
                     fields = {k: result.get(k) for k in (
@@ -747,6 +769,14 @@ class Lane:
             self.frame = None
             raise ValueError("Divergent play replay or command binding")
         return self.step(restored.actions[index])
+
+    def replay_practice_pounce(self, before, action, practice):
+        """Reuse the verified play path only for the observed practice failure."""
+        if (practice is None or practice.active is None or action.kind != "play_card"
+                or before.state["decision"] != "combat_play"
+                or _item(before.state["hand"], action.args["card_index"])["id"] != "CARD.POUNCE"):
+            raise RuntimeError("Not a practice Pounce dispatch")
+        return self.replay_card_export(before, action, practice)
 
     def pending_step(self, action, *, _verified_unmodified=False):
         """Yield once after dispatch, then yield exactly one complete frame."""
