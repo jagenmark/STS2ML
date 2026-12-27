@@ -37,18 +37,22 @@ from .overlap_runner import (
     archive_live_ema,
     configure_curriculum,
     free,
+    freeze,
     isolated,
     publish,
     restore,
     safe,
     snapshot,
+    state_fingerprint,
+    successors,
     update,
+    update_ema,
     verify_native_parity,
     write_json,
 )
 
 DESKTOP_RESTART = (4.8, 7.2, 15.0)
-DESKTOP_OPERATING = (1.5, 1.0, 15.0)
+DESKTOP_OPERATING = (1.5, 1.5, 15.0)
 DESKTOP_RECYCLE_PRIVATE = 5 * GIB
 DESKTOP_HARD_PRIVATE = 13 * GIB // 2
 
@@ -463,6 +467,188 @@ class DesktopGroups:
             raise
 
 
+def desktop_stage(batch, learner, monitor, device):
+    """Stream microbatches through GPU for target_pass while retaining packed micros on CPU.
+
+    Bit-exact equivalent of mix.stage() that avoids holding all 192 packed microbatches
+    in GPU VRAM simultaneously (~3.5 GiB less VRAM and WDDM commit on Windows).
+    """
+    import numpy as np
+    import torch
+    from torch.nn.utils.rnn import pad_sequence
+    from . import mix
+    from .block_transfer import Bounds, Transfers
+    from .packed_batch import collate
+    from .packed_learner import target_pass
+
+    pool = Transfers(torch.device("cpu"), prefetch=False)
+    predicted, training, order = [], [], []
+    try:
+        for ids, sl in mix.training_batches(batch, learner.version, pool, Bounds()):
+            monitor.check()
+            gpu_sl = sl.to(device)
+            predicted.append(target_pass(learner.model, gpu_sl, temperature=learner.temperature))
+            del gpu_sl
+            training.append(sl)
+            order.append(ids)
+        ids = np.concatenate(order)
+        if batch.blocks or not np.array_equal(np.sort(ids), np.arange(mix.LANES * batch.count)):
+            raise ValueError("Lost rollout rows")
+        perm_cpu = torch.from_numpy(ids)
+        perm_dev = perm_cpu.to(device)
+        outputs = torch.cat(predicted)
+        outputs = torch.empty_like(outputs).index_copy_(0, perm_dev, outputs)
+        macro = batch.join("macro")
+        cuts = [batch.lanes[i] for i in range(mix.LANES) if batch.lanes[i]["cut"] is not None]
+        if cuts:
+            private = tuple(
+                pad_sequence(
+                    [torch.from_numpy(r["private"][k, -1]).long() for r in cuts], batch_first=True
+                )
+                for k in range(2)
+            )
+            rows = [r["cut"] for r in cuts]
+            packed = collate(rows, private=private)
+            boot = target_pass(learner.model, packed.to(device), temperature=learner.temperature)
+            outputs = torch.cat((outputs, boot))
+            macro = np.concatenate((macro, [d.macro for d in rows]))
+        return training, perm_cpu, outputs, torch.from_numpy(macro).to(device)
+    finally:
+        pool.close()
+
+
+def desktop_update(batch, learner, ema, shape, micro, monitor, device="cuda"):
+    """Low-VRAM equivalent of overlap_runner.update() for fine scratch mode."""
+    fine = getattr(learner, "shuffle_chunk", 512) == 8
+    if not fine or not shape or getattr(learner, "fading", None) is not None:
+        return update(batch, learner, ema, shape, micro, monitor, device=device)
+
+    import numpy as np
+    import torch
+    from . import mix
+    from .gpu_benchmark import storage_bytes
+    from .packed_learner import importance_stats, targets
+
+    start = perf_counter()
+    version = learner.version
+    warmup = learner.warming
+    count = batch.count
+    n = count * 24
+    effective_rows = getattr(learner, "effective_rows", 8192)
+    if shape != SHAPES[1] or micro != 512 or count != PER_LANE:
+        raise ValueError("Invalid fine shuffle geometry")
+    if batch.version not in (version, version - 1) or count % (2 * micro) or n % effective_rows:
+        raise ValueError("Unexpected lag or slice")
+    if learner.kickstart and version <= 2 and batch.version != version:
+        raise ValueError("Kickstart requires fresh synchronized behavior")
+
+    fixed = freeze(batch, learner, None, device)
+    scores = [fixed.score(learner.model, at_start=True)]
+    learner.begin_update()
+    training_cpu, perm_cpu, predicted, macro_all = desktop_stage(batch, learner, monitor, device)
+    terminal = batch.join("terminal")
+    cuts, successor = successors(terminal, count)
+    if len(predicted) != n + np.count_nonzero(cuts & ~terminal):
+        raise ValueError("Missing or extra cut predictions")
+    behavior = torch.from_numpy(batch.join("logp")).to(device)
+    labels = targets(
+        predicted,
+        behavior,
+        batch.join("reward"),
+        terminal,
+        cuts,
+        macro_all.cpu().numpy(),
+        successor,
+    )
+    iw_stats = importance_stats(predicted[:n, 0], behavior, macro_all[:n])
+    sampled_start_log_ratio = float((predicted[:n, 0] - behavior).mean())
+    staging = perf_counter() - start
+    labels_cpu = labels.detach().cpu()
+    del labels, predicted, macro_all, behavior
+    if device == "cuda":
+        torch.cuda.empty_cache()
+
+    training_cpu = mix.attach(training_cpu, labels_cpu, perm_cpu)
+    del labels_cpu, perm_cpu
+    schedule = mix.epochs(len(training_cpu), version, effective_rows)
+    steps = 0
+    group = effective_rows // micro
+    for _ in range(2):
+        for _k in range(0, len(training_cpu), group):
+            monitor.check()
+            gpu_step = [training_cpu[i].to(device) for i in next(schedule)]
+            learner.step(gpu_step)
+            del gpu_step
+            steps += 1
+        scores.append(fixed.score(learner.model))
+    del training_cpu
+
+    stats = learner.end_update()
+    if steps * effective_rows != 2 * n or stats["aux_microbatches"] * micro != (
+        0 if warmup else 2 * n
+    ):
+        raise ValueError("Incomplete epochs")
+    with torch.no_grad():
+        state = learner.model.state_dict()
+        tensors = list(state.values()) + [
+            v
+            for opt in learner.optimizer.state.values()
+            for v in opt.values()
+            if isinstance(v, torch.Tensor) and v.device.type != "cpu"
+        ]
+        if not torch.stack([x.isfinite().all() for x in tensors]).all():
+            raise ValueError("Nonfinite weights")
+        if not warmup:
+            update_ema(ema, state, n, getattr(learner, "ema5m", None))
+    if device == "cuda":
+        torch.cuda.synchronize()
+    practice = sum(r["practice"] for r in batch.lanes.values())
+    replay = sum(r["replay"] for r in batch.lanes.values())
+    reserved = getattr(learner, "practice_lanes", 6)
+    if replay != batch.metrics["gap_seed_rows"] or not 0 <= practice + replay <= reserved * count:
+        raise ValueError("Invalid practice or seed accounting")
+    return dict(
+        version=version + 1,
+        optimizer=learner.kind,
+        normuon_lr=learner.optimizer.param_groups[1]["lr"]
+        if learner.kind == "normuon" and not warmup
+        else None,
+        policy_update=learner.controller.completed,
+        aux_ramp=min(1, learner.controller.completed / 64),
+        critic_only=warmup,
+        terminal=int(terminal.sum()),
+        macro_decisions=int(batch.join("macro").sum()),
+        combat_decisions=int(n - batch.join("macro").sum()),
+        **learner.metrics(),
+        rows=n,
+        steps=steps,
+        epochs=2,
+        nonfinite=0,
+        micro=micro,
+        target=2 * micro,
+        lag=version - batch.version,
+        panel_versions=fixed.versions,
+        panel_choice_counts=fixed.counts,
+        panel=scores,
+        panel_bytes=storage_bytes(fixed),
+        sampled_start_log_ratio=sampled_start_log_ratio,
+        ppo_reference="start",
+        temperature=learner.temperature,
+        importance_weights=iw_stats,
+        aux=stats,
+        lr=learner.optimizer.param_groups[0]["lr"],
+        stage_and_target_s=staging,
+        learner_s=perf_counter() - start,
+        collect_s=batch.seconds,
+        shard_bytes=batch.bytes,
+        per_decision={k: v / n for k, v in batch.expansion.items()},
+        practice=practice,
+        seed_replay=replay,
+        fresh=n - practice - replay,
+        gap={k: v for k, v in batch.metrics.items() if k.endswith("_rows")},
+    )
+
+
 def desktop_recycle(origin, version, private):
     return (
         version > origin
@@ -661,7 +847,7 @@ def run_desktop(
                         else []
                     )
                     try:
-                        row = update(batch, learner, ema, shape, micro, monitor)
+                        row = desktop_update(batch, learner, ema, shape, micro, monitor)
                         end = perf_counter()
                     except BaseException:
                         cancel.set()

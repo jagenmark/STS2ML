@@ -179,3 +179,50 @@ def test_supervisor_desktop_ram_yield_classification(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     assert sup.is_desktop_ram_yield(tmp_path) is False
+
+
+def test_desktop_stage_matches_mix_stage_exact(monkeypatch):
+    import torch
+    from types import SimpleNamespace
+    from .. import mix
+    from ..overlap_collect import ForestBlock
+    from ..overlap_runner import Rollout
+    from ..packed_learner import ScratchLearner
+    from ..packed_model import PackedSchema15Model
+    from .fixtures import event, fight, view
+
+    monkeypatch.setattr(mix, "MICRO", 32)
+    count = 64
+    combat, macro = view(fight(), calculate=True), view(event())
+
+    def make_batch():
+        batch = Rollout(512, count)
+        batch.pop = batch.blocks.pop
+        for lane in range(24):
+            rows = [macro if (lane + j) % 3 == 0 else combat for j in range(count)]
+            choices = torch.tensor([j % len(row.menu) for j, row in enumerate(rows)])
+            cut = macro if lane % 5 == 0 else None
+            private = np.ones((2, count + int(cut is not None), 1 + lane % 3), np.int16)
+            private[0, :, 0] = lane + 1
+            aux = np.zeros((count, 12), np.float32)
+            aux[:, 0] = lane * count + np.arange(count)
+            batch.lanes[lane] = dict(
+                macro=np.array([r.macro for r in rows]),
+                choice=choices.numpy(),
+                aux=aux,
+                private=private,
+                cut=cut,
+            )
+            batch.blocks[lane, 0] = ForestBlock(rows)
+        return batch
+
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(515)
+        learner = ScratchLearner(PackedSchema15Model(dr.SHAPES[1]))
+    mon = SimpleNamespace(check=lambda: None)
+    tr_ref, perm_ref, pred_ref, dom_ref = mix.stage(make_batch(), learner, mon, "cpu")
+    tr_desk, perm_desk, pred_desk, dom_desk = dr.desktop_stage(make_batch(), learner, mon, "cpu")
+    assert len(tr_desk) == len(tr_ref)
+    assert torch.equal(perm_desk, perm_ref)
+    assert torch.equal(dom_desk, dom_ref)
+    torch.testing.assert_close(pred_desk, pred_ref, atol=0.0, rtol=0.0)
