@@ -122,6 +122,10 @@ def make(scratch=True, lanes=0, effective=4096):
     (3072, 2e-4, 1.5e-4),
     (3073, 1.5e-4, 1.5e-4),
     (3136, 1.5e-4, 1.5e-4),
+    (4607, 1.5e-4, 1.5e-4),
+    (4608, 1.5e-4, 2e-4),
+    (4609, 2e-4, 2e-4),
+    (4672, 2e-4, 2e-4),
 ])
 def test_scratch_lr_boundary(version, rate, next_rate, monkeypatch):
     learner, _ = make(lanes=6)
@@ -129,11 +133,24 @@ def test_scratch_lr_boundary(version, rate, next_rate, monkeypatch):
     monkeypatch.setattr(learner.controller, "state_dict", lambda: dict(
         completed=version, controller=dict(microbatches=version * 384)
     ))
+    expected = min(version, 4608) * 48 + max(version - 4608, 0) * 24
     for p in learner.model.parameters():
-        learner.optimizer.state[p]["step"] = version * 48
+        learner.optimizer.state[p]["step"] = expected
     for group in learner.optimizer.param_groups:
         group["lr"] = rate
     clock = runner.clocks(learner, 512)
+    assert clock["optimizer_steps"] == expected
+    geometry = runner.scratch_geometry(learner, version, 6)
+    assert geometry["effective_rows"] == (8192 if version > 4608 else 4096)
+    if version > 4608:
+        assert geometry["initial_rows"] == 4096 and geometry["switch_after"] == 4608
+        learner.optimizer.state[p]["step"] = version * 24
+        with pytest.raises(ValueError, match="scratch clock"):
+            runner.clocks(learner, 512)
+        learner.optimizer.state[p]["step"] = expected
+    schedule = list(mix.epochs(192, version, learner.rows_for_update(version + 1)))
+    assert len(schedule) == (24 if version >= 4608 else 48)
+    assert sorted(i for step in schedule for i in step) == sorted(list(range(192)) * 2)
     assert clock["lr"] == clock["normuon_lr"] == rate
     learner.optimizer.param_groups[1]["lr"] = 1e-5
     with pytest.raises(ValueError, match="scratch clock"):

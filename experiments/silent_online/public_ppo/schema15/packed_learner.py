@@ -360,9 +360,23 @@ class ScratchLearner(Learner):
         }
         self._set_rates()
 
+    BATCH_BOUNDARY = 4608
+
+    def rows_for_update(self, update):
+        # effective_rows is the immutable starting geometry in protocol.json.
+        if self.practice_lanes == 6 and self.effective_rows == 4096 and update > self.BATCH_BOUNDARY:
+            return 8192
+        return self.effective_rows
+
+    def optimizer_steps_at(self, version, rows):
+        first = min(version, self.BATCH_BOUNDARY)
+        return first * (2 * rows // self.effective_rows) + (version - first) * (
+            2 * rows // self.rows_for_update(version)
+        )
+
     def rate_for_update(self, update):
         # One-based update number. The v3072 checkpoint still has the original LR.
-        if self.practice_lanes == 6 and self.effective_rows == 4096 and update > 3072:
+        if self.practice_lanes == 6 and self.rows_for_update(update) == 4096 and update > 3072:
             return 1.5e-4
         return self.LR
 

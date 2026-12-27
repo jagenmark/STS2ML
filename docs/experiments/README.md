@@ -6,15 +6,15 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### GNS-02 · Compare batch size and learning rate on the frozen v4381 rollout
+### SCRATCH-03 · Double the effective batch and restore both peak rates after v4608
 
-Which setting preserves held-out surrogate improvement and reduces shuffle sensitivity at equal row count?
+Can larger batches preserve learning progress while reducing gradient noise?
 
-**Expected** — User approved a private GPU window at the v4608 boundary. Restore v4381 independently for each of two shuffles and five batch/rate pairs (4096 at 150 or 125, 8192 at 150, 175 or 212 micro-units). Use two epochs over 90,112 rows and 8,192 fixed held-out rows. Stop on nonfinite results, resource failure, lost guardian or a 14-minute replay budget.
+**Expected** — From update 4609 use 8,192 rows per optimizer step and 0.0002 for Adam and NorMuon. Keep the two epochs, six practice lanes and all optimizer state. The original 4,096-row protocol remains the baseline.
 
-**Next** — Report domain gains, KL, clipping and policy dispersion. Resume unchanged scratch settings with the pending v4608 evaluation. No live hyperparameter change.
+**Next** — Verify the first post-panel metrics and v4672 checkpoint clock. Compare fresh outcomes and paired greedy evaluations through v5120. This continuation has no concurrent control.
 
-Reviewed 2026-12-27 · [s15_noise_arms](../../scripts/s15_noise_arms.py) · [s15_noise_guard](../../scripts/s15_noise_guard.py) · [gns01](../../docs/evidence/gns01.md)
+Reviewed 2026-12-28 · [packed_learner](../../experiments/silent_online/public_ppo/schema15/packed_learner.py) · [overlap_runner](../../experiments/silent_online/public_ppo/schema15/overlap_runner.py) · [test_scratch_promotion](../../experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py)
 
 ### SCRATCH-02 · Reduce both scratch learning rates after v3072
 
@@ -491,6 +491,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### GNS-02 · Compare batch size and learning rate on the frozen v4381 rollout
+
+Which setting preserves held-out surrogate improvement and reduces shuffle sensitivity at equal row count?
+
+**Observed** — Cancelled before GPU use. The user selected the direct SCRATCH-03 continuation.
+
+**Expected** — User approved a private GPU window at the v4608 boundary. Restore v4381 independently for each of two shuffles and five batch/rate pairs (4096 at 150 or 125, 8192 at 150, 175 or 212 micro-units). Use two epochs over 90,112 rows and 8,192 fixed held-out rows. Stop on nonfinite results, resource failure, lost guardian or a 14-minute replay budget.
+
+**Next** — No private GPU window or STOP is needed.
+
+Reviewed 2026-12-28 · [s15_noise_arms](../../scripts/s15_noise_arms.py) · [s15_noise_guard](../../scripts/s15_noise_guard.py) · [gns01](../../docs/evidence/gns01.md)
 
 ### GNS-01 · Measure gradient agreement and batch-order sensitivity from v4381
 

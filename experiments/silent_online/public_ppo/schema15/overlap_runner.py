@@ -492,7 +492,7 @@ def update(batch, learner, ema, shape, micro, monitor, device="cuda"):
     count = batch.count
     n = count * 24
     fine = getattr(learner, "shuffle_chunk", 512) == 8
-    effective_rows = getattr(learner, "effective_rows", 8192)
+    effective_rows = learner.rows_for_update(version + 1) if fine else 8192
     if fine and (
         shape != SHAPES[1] or micro != 512 or count != PER_LANE or getattr(learner, "fading", None)
     ):
@@ -819,7 +819,9 @@ def run(
                 origin = learner.version
                 if scratch:
                     evidence["next_update_lr"] = learner.rate_for_update(origin + 1)
-                    print("Scratch next update", origin + 1, evidence["next_update_lr"], flush=True)
+                    evidence["next_effective_rows"] = learner.rows_for_update(origin + 1)
+                    print("Scratch next update", origin + 1, evidence["next_update_lr"],
+                          evidence["next_effective_rows"], flush=True)
             if live:
                 from .live import Segment
 
@@ -913,6 +915,10 @@ def run(
                     if journal:
                         archive_live_ema(journal, version + 1, ema, getattr(learner, "ema5m", None))
                         row.update(learner_start=start, learner_end=end)
+                        if scratch:
+                            journal.effective_rows = learner.rows_for_update(version + 1)
+                            if row["steps"] * journal.effective_rows != 2 * row["rows"]:
+                                raise ValueError("Scratch batch schedule mismatch")
                         journal.record(row, episodes, free())
                     evidence["updates"].append(row)
                     evidence["memory"] = monitor.metrics()
@@ -996,7 +1002,7 @@ def clocks(learner, micro):
     if hasattr(learner, "ema5m"):
         from .normuon import Hybrid
 
-        steps = version * (2 * ROWS // learner.effective_rows)
+        steps = learner.optimizer_steps_at(version, ROWS)
         opt = learner.optimizer
         lr = learner.rate_for_update(version)
         if (
@@ -1109,11 +1115,7 @@ def publish(folder, shape, micro, learner, ema, groups):
     if hasattr(learner, "ema5m"):
         if isinstance(groups.bank, FreshBank) != (learner.practice_lanes == 0):
             raise ValueError("Inconsistent practice bank")
-        contract["scratch"] = dict(
-            shuffle_chunk=learner.shuffle_chunk,
-            effective_rows=learner.effective_rows,
-            practice_lanes=learner.practice_lanes,
-        )
+        contract["scratch"] = scratch_geometry(learner, version, learner.practice_lanes)
     if getattr(learner, "fading", None) is not None:
         contract["fading"] = learner.fading.contract(clock)
     # Normalize lane tuples just as the save adapter's JSON replay protocol does.
@@ -1181,6 +1183,14 @@ def compatible_sources(contract, receipt, scratch):
     return "scratch" not in contract and contract.get("training_sources") in (current, previous)
 
 
+def scratch_geometry(learner, version, lanes):
+    rows = learner.rows_for_update(version)
+    settings = dict(shuffle_chunk=learner.shuffle_chunk, effective_rows=rows, practice_lanes=lanes)
+    if rows != learner.effective_rows:
+        settings.update(initial_rows=learner.effective_rows, switch_after=learner.BATCH_BOUNDARY)
+    return settings
+
+
 def restore_scratch_bank(folder, learner, contract, state, streams, version):
     from schema14_curriculum import Bank
     from .live import scratch_protocol
@@ -1188,9 +1198,7 @@ def restore_scratch_bank(folder, learner, contract, state, streams, version):
     # Format 1 in the original experiment predates the explicit scratch section.
     settings = contract.get("scratch", dict(shuffle_chunk=8, effective_rows=4096, practice_lanes=0))
     lanes = settings["practice_lanes"]
-    if settings != dict(
-        shuffle_chunk=8, effective_rows=learner.effective_rows, practice_lanes=lanes
-    ):
+    if settings != scratch_geometry(learner, version, lanes):
         raise ValueError("Incompatible scratch geometry")
     protocol = scratch_protocol(learner.effective_rows, lanes)
     path = folder / "protocol.json"
@@ -1215,6 +1223,7 @@ def restore_scratch_bank(folder, learner, contract, state, streams, version):
 
 # Last scratch executable before the rate schedule. Its clock is valid through v3072.
 PRE_SCRATCH02_EXECUTION = "dd9ab7876a6233ac7c101f7cdd9d1b722cee09140ec067790863fe066e77d7ba"
+PRE_SCRATCH03_EXECUTION = "b01252bc98d719dd77783923e37f8e78c3e9cdee315ca461f6cf616750fb91bc"
 
 
 def restore(folder, shape, micro, learner, ema):
@@ -1246,6 +1255,8 @@ def restore(folder, shape, micro, learner, ema):
     allowed_execution = {execution_fingerprint()} | COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS
     if scratch and version <= 3072:
         allowed_execution.add(PRE_SCRATCH02_EXECUTION)
+    if scratch and version <= 4608:
+        allowed_execution.add(PRE_SCRATCH03_EXECUTION)
     if (
         contract != info["contract"]
         or not compatible_sources(contract, latest["receipt"], scratch)
