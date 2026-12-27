@@ -2,6 +2,21 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "GNS-01",
+      "title": "Measure gradient agreement and batch-order sensitivity from v4381",
+      "status": "active",
+      "updated": "2026-12-27",
+      "why": "Does doubling effective rows reduce order sensitivity while preserving useful policy motion compared with reducing both rates?",
+      "result": null,
+      "expectation": "Recollect a synchronous 98,304-row rollout from verified v4381 on CPU. Measure frozen pre-clip gradient agreement. Compare two balanced shuffles per setting over two epochs, holding out 8,192 rows. Keep live weights and optimizer untouched.",
+      "next": "Compare held-out surrogate, movement, clipping and dispersion by domain. A single rollout cannot establish a win-rate advantage or identify an optimal batch size.",
+      "evidence": [
+        "scripts/s15_noise.py",
+        "scripts/s15_noise_probe.py",
+        "scripts/s15_noise_arms.py"
+      ]
+    },
+    {
       "id": "PERF-19",
       "title": "Measure selective INT8 in full Schema 15 rollouts with concurrent PPO",
       "status": "closed",

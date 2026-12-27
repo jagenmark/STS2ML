@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### GNS-01 · Measure gradient agreement and batch-order sensitivity from v4381
+
+Does doubling effective rows reduce order sensitivity while preserving useful policy motion compared with reducing both rates?
+
+**Expected** — Recollect a synchronous 98,304-row rollout from verified v4381 on CPU. Measure frozen pre-clip gradient agreement. Compare two balanced shuffles per setting over two epochs, holding out 8,192 rows. Keep live weights and optimizer untouched.
+
+**Next** — Compare held-out surrogate, movement, clipping and dispersion by domain. A single rollout cannot establish a win-rate advantage or identify an optimal batch size.
+
+Reviewed 2026-12-27 · [s15_noise](../../scripts/s15_noise.py) · [s15_noise_probe](../../scripts/s15_noise_probe.py) · [s15_noise_arms](../../scripts/s15_noise_arms.py)
+
 ### SCRATCH-02 · Reduce both scratch learning rates after v3072
 
 Does a smaller policy update improve fresh wins and paired greedy results as progress slows?
