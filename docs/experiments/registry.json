@@ -2,6 +2,21 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "PERF-19",
+      "title": "Measure selective INT8 in full Schema 15 rollouts with concurrent PPO",
+      "status": "closed",
+      "updated": "2026-12-27",
+      "why": "How much of the PERF-18 inference gain survives simulation, queueing and GPU learning, and how far does the rollout policy move?",
+      "result": "INT8 in both feedforward projections won all nine warm pairs at v4100 and v4127. Throughput rose from 3,402 to 3,557 decisions/s (+4.57%, or +3.72% including first cycles). On 6,656 sampled menus, mean population-weighted KL was 0.000347 and the estimated top-action change rate was 0.68%. All 22 private updates were finite. The first healthy live BF16 update arrived 22m38s after STOP.",
+      "expectation": "Pair the production BF16 actor and selective INT8 at two checkpoint starts in opposite orders. Keep full 24-lane collection and concurrent BF16 learning. Include the verified production restart in a 25-minute pause.",
+      "next": "Keep production BF16. The gain would disappear if learning progress per decision fell by about 4.37%. Long-run sample efficiency and playing strength remain unmeasured.",
+      "evidence": [
+        "docs/evidence/perf19.md",
+        "docs/evidence/perf19.json",
+        "scripts/precision15/README.md"
+      ]
+    },
+    {
       "id": "PERF-18",
       "title": "Screen INT8 native inference and FP8 policy products on Schema 15",
       "status": "closed",
@@ -9,7 +24,7 @@
       "why": "Can the Ryzen 9800X3D and RX 9070 XT use lower precision to speed up the public actor and policy gradients while preserving the frozen v4096 policy?",
       "result": "Across 366 scored menus, feedforward-only INT8 increased eight-worker actor throughput by 21.5% in paired rounds with zero greedy changes and mean KL 0.000205. All eligible affine INT8 projections gained 47.8% with six changes. FP8 products ran faster with preconverted inputs, but packed policy forward and backward rose from 80.39 ms to 82.79 ms for feedforward FP8 and 84.14 ms for encoder FP8. No combined replay saved wall time. Live training resumed in BF16.",
       "expectation": "Test frozen actor fidelity, native CPU timing, FP8 scaling and transpose costs, gradient error and concurrent replay in one pause of at most 45 minutes.",
-      "next": "Keep BF16. Consider a separate paired collection test of feedforward-only INT8 with larger late-game coverage before any training change. Revisit FP8 if fused conversion and layout handling can reduce the measured overhead. This screen measured neither training throughput nor playing strength.",
+      "next": "See PERF-19 for the paired rollout test of feedforward-only INT8. Keep BF16. Revisit FP8 if fused conversion and layout handling can reduce the measured overhead.",
       "evidence": [
         "docs/evidence/perf18.md",
         "docs/evidence/perf18.json",

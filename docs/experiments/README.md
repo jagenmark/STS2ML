@@ -482,6 +482,18 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh
 
 ## Closed trials
 
+### PERF-19 · Measure selective INT8 in full Schema 15 rollouts with concurrent PPO
+
+How much of the PERF-18 inference gain survives simulation, queueing and GPU learning, and how far does the rollout policy move?
+
+**Observed** — INT8 in both feedforward projections won all nine warm pairs at v4100 and v4127. Throughput rose from 3,402 to 3,557 decisions/s (+4.57%, or +3.72% including first cycles). On 6,656 sampled menus, mean population-weighted KL was 0.000347 and the estimated top-action change rate was 0.68%. All 22 private updates were finite. The first healthy live BF16 update arrived 22m38s after STOP.
+
+**Expected** — Pair the production BF16 actor and selective INT8 at two checkpoint starts in opposite orders. Keep full 24-lane collection and concurrent BF16 learning. Include the verified production restart in a 25-minute pause.
+
+**Next** — Keep production BF16. The gain would disappear if learning progress per decision fell by about 4.37%. Long-run sample efficiency and playing strength remain unmeasured.
+
+Reviewed 2026-12-27 · [perf19](../../docs/evidence/perf19.md) · [perf19](../../docs/evidence/perf19.json) · [README](../../scripts/precision15/README.md)
+
 ### PERF-18 · Screen INT8 native inference and FP8 policy products on Schema 15
 
 Can the Ryzen 9800X3D and RX 9070 XT use lower precision to speed up the public actor and policy gradients while preserving the frozen v4096 policy?
@@ -490,7 +502,7 @@ Can the Ryzen 9800X3D and RX 9070 XT use lower precision to speed up the public 
 
 **Expected** — Test frozen actor fidelity, native CPU timing, FP8 scaling and transpose costs, gradient error and concurrent replay in one pause of at most 45 minutes.
 
-**Next** — Keep BF16. Consider a separate paired collection test of feedforward-only INT8 with larger late-game coverage before any training change. Revisit FP8 if fused conversion and layout handling can reduce the measured overhead. This screen measured neither training throughput nor playing strength.
+**Next** — See PERF-19 for the paired rollout test of feedforward-only INT8. Keep BF16. Revisit FP8 if fused conversion and layout handling can reduce the measured overhead.
 
 Reviewed 2026-12-27 · [perf18](../../docs/evidence/perf18.md) · [perf18](../../docs/evidence/perf18.json) · [README](../../scripts/precision15/README.md)
 
