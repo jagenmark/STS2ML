@@ -1,12 +1,13 @@
-"""Two-epoch private CPU comparisons. Discard experimental weights after each replay."""
+"""Two-epoch private ROCm comparisons. Discard experimental weights after each replay."""
 
 import json
 import multiprocessing as mp
 import time
-import psutil
+import os
+from pathlib import Path
 import torch
 
-from s15_noise_probe import ROOT, V, Cached, restore, r, mix, report, DiagnosticMonitor
+from s15_noise_probe import ROOT, V, Cached, restore, r, mix, RECEIPT
 
 
 @torch.no_grad()
@@ -41,18 +42,33 @@ def score(model, held, reference=None):
     return result, torch.cat(deltas)
 
 
+OUT = ROOT / "gpu4608"
+MARKER = "GNS-02 approved pause v4608"
+CANDIDATES = [(4096, 150), (4096, 125), (8192, 150), (8192, 175), (8192, 212)]
+
+
+class Window(r.Monitor):
+    def sample(self):
+        super().sample()
+        if (r.LIVE / "STOP").read_text().strip() != MARKER or (OUT / "STOP").exists():
+            raise InterruptedError("GPU window closed")
+        if time.monotonic() > self.deadline or not self.guard.is_running():
+            raise RuntimeError("Private GPU budget or guardian lost")
+
+
 def run(training, monitor):
     # Hold out two 512-row micros per group for the same-policy diagnostic.
     held = [training[i] for i in range(len(training)) if i % 24 >= 22]
     train = [i for i in range(len(training)) if i % 24 < 22]
-    candidates = [(4096, 150), (8192, 150), (4096, 100), (8192, 175), (8192, 200)]
+    candidates = CANDIDATES
     for seed in range(2):
         for size, rate in candidates:
             name = f"arm_{size}_{rate}_{seed}"
-            if (ROOT / (name + ".json")).exists():
-                continue
+            if (OUT / (name + ".json")).exists():
+                raise FileExistsError(name)
             monitor.check()
-            learner, _, _ = restore()
+            learner, bank, streams = restore("cuda")
+            del bank, streams
             reference = score(learner.model, held)
             learner.effective_rows = size
             learner.begin_update()
@@ -69,19 +85,49 @@ def run(training, monitor):
             learner.end_update()
             result, delta = score(learner.model, held, reference)
             if seed:
-                prev = torch.load(ROOT / f"arm_{size}_{rate}_0.pt", weights_only=True)
+                prev = torch.load(
+                    OUT / f"arm_{size}_{rate}_0.pt", weights_only=True, map_location="cuda"
+                )
                 result["cosine"] = torch.nn.functional.cosine_similarity(delta, prev, dim=0).item()
                 result["order_sd"] = (delta - prev).norm().item() / 2**0.5
                 result["shared_dot"] = (delta @ prev).item()
             else:
-                torch.save(delta, ROOT / (name + ".pt"))
-            result.update(steps=step, seconds=time.monotonic() - begin, metrics=learner.metrics())
-            report(name, result)
-            (ROOT / (name + ".json")).write_text(json.dumps(result, allow_nan=False))
+                torch.save(delta.cpu(), OUT / (name + ".pt"))
+            result.update(
+                receipt=RECEIPT,
+                steps=step,
+                seconds=time.monotonic() - begin,
+                metrics=learner.metrics(),
+            )
+            print(name, result, flush=True)
+            (OUT / (name + ".json")).write_text(json.dumps(result, allow_nan=False))
             del learner
 
 
 if __name__ == "__main__":
-    psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-    with DiagnosticMonitor(mp.get_context("spawn").Event()) as monitor:
-        run(Cached(), monitor)
+    import psutil
+    from schema15.accelerated import kernels
+
+    monitor = Window(mp.get_context("spawn").Event())
+    monitor.guard = psutil.Process(int(os.environ["GNS_GUARD"]))
+    if (
+        monitor.guard not in psutil.Process().parents()
+        or Path(monitor.guard.cmdline()[-1]).name != "s15_noise_guard.py"
+    ):
+        raise RuntimeError("Independent guardian required")
+    monitor.deadline = time.monotonic() + 840
+    with monitor:
+        if not torch.version.hip or not torch.cuda.is_available():
+            raise RuntimeError("ROCm required")
+        kernels()
+        torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+        torch.manual_seed(515)
+        cache = Cached()
+        data = []
+        for i in range(len(cache)):
+            monitor.check()
+            data.append(cache[i].to("cuda"))
+            if i % 24 == 0:
+                print("loaded", i, flush=True)
+        run(data, monitor)
+        print("complete", monitor.metrics(), flush=True)

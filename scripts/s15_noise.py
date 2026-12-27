@@ -22,7 +22,7 @@ SHAPE = r.SHAPES[1]
 RECEIPT = "65d23d6cd9be7b2778014628269691fb0054dfff9b4461330c6c988e87748e2f"
 
 
-def restore():
+def restore(device="cpu"):
     import torch
     from schema15.packed_learner import ScratchLearner
     from schema15.packed_model import PackedSchema15Model
@@ -38,7 +38,7 @@ def restore():
         (ROOT / "latest.json").write_text(json.dumps(dict(version=V, receipt=RECEIPT)))
     if r.digest(ROOT / "v4381.json") != RECEIPT:
         raise ValueError("Unexpected source")
-    model = PackedSchema15Model(SHAPE, bf16=True)
+    model = PackedSchema15Model(SHAPE, bf16=True).to(device)
     learner = ScratchLearner(model, practice_lanes=6)
     ema = {k: v.clone() for k, v in model.state_dict().items() if not k.startswith("aux_heads.")}
     bank, streams, proof = r.restore(ROOT, SHAPE, 512, learner, ema)

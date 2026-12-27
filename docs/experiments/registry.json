@@ -2,6 +2,21 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "GNS-02",
+      "title": "Compare batch size and learning rate on the frozen v4381 rollout",
+      "status": "active",
+      "updated": "2026-12-27",
+      "why": "Which setting preserves held-out surrogate improvement and reduces shuffle sensitivity at equal row count?",
+      "result": null,
+      "expectation": "User approved a private GPU window at the v4608 boundary. Restore v4381 independently for each of two shuffles and five batch/rate pairs (4096 at 150 or 125, 8192 at 150, 175 or 212 micro-units). Use two epochs over 90,112 rows and 8,192 fixed held-out rows. Stop on nonfinite results, resource failure, lost guardian or a 14-minute replay budget.",
+      "next": "Report domain gains, KL, clipping and policy dispersion. Resume unchanged scratch settings with the pending v4608 evaluation. No live hyperparameter change.",
+      "evidence": [
+        "scripts/s15_noise_arms.py",
+        "scripts/s15_noise_guard.py",
+        "docs/evidence/gns01.md"
+      ]
+    },
+    {
       "id": "GNS-01",
       "title": "Measure gradient agreement and batch-order sensitivity from v4381",
       "status": "closed",

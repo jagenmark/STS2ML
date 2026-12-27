@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### GNS-02 · Compare batch size and learning rate on the frozen v4381 rollout
+
+Which setting preserves held-out surrogate improvement and reduces shuffle sensitivity at equal row count?
+
+**Expected** — User approved a private GPU window at the v4608 boundary. Restore v4381 independently for each of two shuffles and five batch/rate pairs (4096 at 150 or 125, 8192 at 150, 175 or 212 micro-units). Use two epochs over 90,112 rows and 8,192 fixed held-out rows. Stop on nonfinite results, resource failure, lost guardian or a 14-minute replay budget.
+
+**Next** — Report domain gains, KL, clipping and policy dispersion. Resume unchanged scratch settings with the pending v4608 evaluation. No live hyperparameter change.
+
+Reviewed 2026-12-27 · [s15_noise_arms](../../scripts/s15_noise_arms.py) · [s15_noise_guard](../../scripts/s15_noise_guard.py) · [gns01](../../docs/evidence/gns01.md)
+
 ### SCRATCH-02 · Reduce both scratch learning rates after v3072
 
 Does a smaller policy update improve fresh wins and paired greedy results as progress slows?
