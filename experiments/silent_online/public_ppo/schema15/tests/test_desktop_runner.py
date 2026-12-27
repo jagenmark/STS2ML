@@ -181,7 +181,7 @@ def test_supervisor_desktop_ram_yield_classification(tmp_path, monkeypatch):
     assert sup.is_desktop_ram_yield(tmp_path) is False
 
 
-def test_desktop_stage_matches_mix_stage_exact(monkeypatch):
+def test_desktop_stage_matches_mix_stage_exact(tmp_path, monkeypatch):
     import torch
     from types import SimpleNamespace
     from .. import mix
@@ -221,8 +221,15 @@ def test_desktop_stage_matches_mix_stage_exact(monkeypatch):
         learner = ScratchLearner(PackedSchema15Model(dr.SHAPES[1]))
     mon = SimpleNamespace(check=lambda: None)
     tr_ref, perm_ref, pred_ref, dom_ref = mix.stage(make_batch(), learner, mon, "cpu")
-    tr_desk, perm_desk, pred_desk, dom_desk = dr.desktop_stage(make_batch(), learner, mon, "cpu")
-    assert len(tr_desk) == len(tr_ref)
+    stage_dir = tmp_path / "stage"
+    paths_desk, perm_desk, pred_desk, dom_desk = dr.desktop_stage(
+        make_batch(), learner, mon, "cpu", stage_dir
+    )
+    assert len(paths_desk) == len(tr_ref)
+    assert all(p.is_file() for p in paths_desk)
+    loaded0 = torch.load(paths_desk[0], map_location="cpu", weights_only=False)
+    assert torch.equal(loaded0.choices, tr_ref[0].choices)
+    assert torch.equal(loaded0.aux, tr_ref[0].aux)
     assert torch.equal(perm_desk, perm_ref)
     assert torch.equal(dom_desk, dom_ref)
     torch.testing.assert_close(pred_desk, pred_ref, atol=0.0, rtol=0.0)

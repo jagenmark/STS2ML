@@ -467,11 +467,24 @@ class DesktopGroups:
             raise
 
 
-def desktop_stage(batch, learner, monitor, device):
-    """Stream microbatches through GPU for target_pass while retaining packed micros on CPU.
+def _clone_cpu_tensors(obj):
+    from dataclasses import fields, replace
+    import torch
 
-    Bit-exact equivalent of mix.stage() that avoids holding all 192 packed microbatches
-    in GPU VRAM simultaneously (~3.5 GiB less VRAM and WDDM commit on Windows).
+    if isinstance(obj, torch.Tensor):
+        return obj.detach().cpu().contiguous().clone()
+    if isinstance(obj, tuple):
+        return tuple(_clone_cpu_tensors(x) for x in obj)
+    if hasattr(obj, "__dataclass_fields__"):
+        return replace(obj, **{f.name: _clone_cpu_tensors(getattr(obj, f.name)) for f in fields(obj)})
+    return obj
+
+
+def desktop_stage(batch, learner, monitor, device, stage_dir: Path):
+    """Stream microbatches through GPU for target_pass and spill CPU micros to NVMe.
+
+    Bit-exact equivalent of mix.stage() that holds at most ONE PackedBatch (~10 MiB)
+    in CPU RAM and GPU VRAM at a time, cutting total RAM + WDDM commit by ~4-5 GiB.
     """
     import numpy as np
     import torch
@@ -481,15 +494,19 @@ def desktop_stage(batch, learner, monitor, device):
     from .packed_batch import collate
     from .packed_learner import target_pass
 
+    stage_dir.mkdir(parents=True, exist_ok=True)
     pool = Transfers(torch.device("cpu"), prefetch=False)
-    predicted, training, order = [], [], []
+    predicted, micro_paths, order = [], [], []
     try:
-        for ids, sl in mix.training_batches(batch, learner.version, pool, Bounds()):
+        for idx, (ids, sl) in enumerate(mix.training_batches(batch, learner.version, pool, Bounds())):
             monitor.check()
             gpu_sl = sl.to(device)
             predicted.append(target_pass(learner.model, gpu_sl, temperature=learner.temperature))
             del gpu_sl
-            training.append(sl)
+            mp_path = stage_dir / f"m{idx:03d}.pt"
+            torch.save(_clone_cpu_tensors(sl), mp_path)
+            del sl
+            micro_paths.append(mp_path)
             order.append(ids)
         ids = np.concatenate(order)
         if batch.blocks or not np.array_equal(np.sort(ids), np.arange(mix.LANES * batch.count)):
@@ -512,17 +529,19 @@ def desktop_stage(batch, learner, monitor, device):
             boot = target_pass(learner.model, packed.to(device), temperature=learner.temperature)
             outputs = torch.cat((outputs, boot))
             macro = np.concatenate((macro, [d.macro for d in rows]))
-        return training, perm_cpu, outputs, torch.from_numpy(macro).to(device)
+        return micro_paths, perm_cpu, outputs, torch.from_numpy(macro).to(device)
     finally:
         pool.close()
 
 
-def desktop_update(batch, learner, ema, shape, micro, monitor, device="cuda"):
-    """Low-VRAM equivalent of overlap_runner.update() for fine scratch mode."""
+def desktop_update(batch, learner, ema, shape, micro, monitor, device="cuda", stage_root: Path | None = None):
+    """Low-RAM + low-VRAM equivalent of overlap_runner.update() for fine scratch mode."""
     fine = getattr(learner, "shuffle_chunk", 512) == 8
     if not fine or not shape or getattr(learner, "fading", None) is not None:
         return update(batch, learner, ema, shape, micro, monitor, device=device)
 
+    from dataclasses import replace
+    import tempfile
     import numpy as np
     import torch
     from . import mix
@@ -545,43 +564,55 @@ def desktop_update(batch, learner, ema, shape, micro, monitor, device="cuda"):
     fixed = freeze(batch, learner, None, device)
     scores = [fixed.score(learner.model, at_start=True)]
     learner.begin_update()
-    training_cpu, perm_cpu, predicted, macro_all = desktop_stage(batch, learner, monitor, device)
-    terminal = batch.join("terminal")
-    cuts, successor = successors(terminal, count)
-    if len(predicted) != n + np.count_nonzero(cuts & ~terminal):
-        raise ValueError("Missing or extra cut predictions")
-    behavior = torch.from_numpy(batch.join("logp")).to(device)
-    labels = targets(
-        predicted,
-        behavior,
-        batch.join("reward"),
-        terminal,
-        cuts,
-        macro_all.cpu().numpy(),
-        successor,
-    )
-    iw_stats = importance_stats(predicted[:n, 0], behavior, macro_all[:n])
-    sampled_start_log_ratio = float((predicted[:n, 0] - behavior).mean())
-    staging = perf_counter() - start
-    labels_cpu = labels.detach().cpu()
-    del labels, predicted, macro_all, behavior
-    if device == "cuda":
-        torch.cuda.empty_cache()
+    stage_dir = Path(tempfile.mkdtemp(dir=stage_root, prefix="desktop-stage-"))
+    try:
+        micro_paths, perm_cpu, predicted, macro_all = desktop_stage(
+            batch, learner, monitor, device, stage_dir
+        )
+        terminal = batch.join("terminal")
+        cuts, successor = successors(terminal, count)
+        if len(predicted) != n + np.count_nonzero(cuts & ~terminal):
+            raise ValueError("Missing or extra cut predictions")
+        behavior = torch.from_numpy(batch.join("logp")).to(device)
+        labels = targets(
+            predicted,
+            behavior,
+            batch.join("reward"),
+            terminal,
+            cuts,
+            macro_all.cpu().numpy(),
+            successor,
+        )
+        iw_stats = importance_stats(predicted[:n, 0], behavior, macro_all[:n])
+        sampled_start_log_ratio = float((predicted[:n, 0] - behavior).mean())
+        staging = perf_counter() - start
+        target_slices = tuple(labels.detach().cpu()[perm_cpu].split(mix.MICRO))
+        del labels, predicted, macro_all, behavior, perm_cpu
+        if device == "cuda":
+            torch.cuda.empty_cache()
 
-    training_cpu = mix.attach(training_cpu, labels_cpu, perm_cpu)
-    del labels_cpu, perm_cpu
-    schedule = mix.epochs(len(training_cpu), version, effective_rows)
-    steps = 0
-    group = effective_rows // micro
-    for _ in range(2):
-        for _k in range(0, len(training_cpu), group):
-            monitor.check()
-            gpu_step = [training_cpu[i].to(device) for i in next(schedule)]
-            learner.step(gpu_step)
-            del gpu_step
-            steps += 1
-        scores.append(fixed.score(learner.model))
-    del training_cpu
+        schedule = mix.epochs(len(micro_paths), version, effective_rows)
+        steps = 0
+        group = effective_rows // micro
+        for _ in range(2):
+            for _k in range(0, len(micro_paths), group):
+                monitor.check()
+                step_ids = next(schedule)
+                gpu_step = [
+                    replace(
+                        torch.load(micro_paths[i], map_location="cpu", weights_only=False),
+                        targets=target_slices[i],
+                    ).to(device)
+                    for i in step_ids
+                ]
+                learner.step(gpu_step)
+                del gpu_step
+                steps += 1
+            scores.append(fixed.score(learner.model))
+        del target_slices
+    finally:
+        if not _is_reparse(stage_dir) and stage_dir.is_dir():
+            shutil.rmtree(stage_dir, ignore_errors=True)
 
     stats = learner.end_update()
     if steps * effective_rows != 2 * n or stats["aux_microbatches"] * micro != (
@@ -847,7 +878,9 @@ def run_desktop(
                         else []
                     )
                     try:
-                        row = desktop_update(batch, learner, ema, shape, micro, monitor)
+                        row = desktop_update(
+                            batch, learner, ema, shape, micro, monitor, stage_root=folder
+                        )
                         end = perf_counter()
                     except BaseException:
                         cancel.set()
