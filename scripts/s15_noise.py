@@ -59,7 +59,7 @@ def capture():
         block.buf[:] = actor
         publication = block.name, len(actor), zlib.crc32(actor)
         for start in range(0, 8, 2):
-            with r.Monitor(ctx.Event()) as mon:
+            with DiagnosticMonitor(ctx.Event()) as mon:
                 groups = r.Groups(ROOT, SHAPE, mon, bank, streams)
                 try:
                     for i in range(start, start + 2):

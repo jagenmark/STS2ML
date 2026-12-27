@@ -4,6 +4,7 @@ import copy
 import json
 import time
 import multiprocessing as mp
+from unittest.mock import patch
 from dataclasses import fields, is_dataclass, replace
 import numpy as np
 
@@ -36,6 +37,13 @@ def compact(x):
     return x
 
 
+def load_slice(i, prefix="slice"):
+    # Legacy torch pickle stores uint16 tensors as raw bytes plus a separate
+    # tensor dtype. Limit the byte-storage adapter to our verified CPU slices.
+    with patch.object(torch.UntypedStorage, "dtype", torch.uint8, create=True):
+        return load(f"{prefix}{i}")
+
+
 def stream_targets(batch, learner, monitor):
     pool = mix.Transfers("cpu", prefetch=False)
     order, predictions = [], []
@@ -44,7 +52,7 @@ def stream_targets(batch, learner, monitor):
             monitor.check()
             name = f"slice{i}"
             if (ROOT / (name + ".sha256")).exists():
-                saved_ids, _, pred = load(name)
+                saved_ids, _, pred = load_slice(i)
                 np.testing.assert_array_equal(saved_ids, ids)
             else:
                 pred = mix.target_pass(learner.model, micro)
@@ -129,24 +137,80 @@ class Cached:
 
     def __getitem__(self, i):
         target = self.labels[i]
-        return replace(load(f"slice{i}")[1], targets=target)
+        ids, micro, pred = load_slice(i)
+        if not torch.equal(pred[:, 0], target[:, 4]) or not torch.equal(pred[:, 1], target[:, 5]):
+            raise ValueError("Mismatched policy or value targets")
+        return replace(micro, targets=target)
+
+
+def split_cache(monitor):
+    # Keep the original 8-row shuffle and 512-row sort. Only split the public
+    # forward/backward pass, never the loss or gradient denominator.
+    for group in range(8):
+        names = [f"small{24 * group + j}" for j in range(24)]
+        if all((ROOT / (k + ".sha256")).exists() for k in names):
+            continue
+        monitor.check()
+        lanes, blocks, *_ = load(f"group{group}")
+        ids = np.concatenate([load_slice(group * 24 + j)[0] for j in range(24)])
+        ordered = [blocks[i, j] for i in sorted(lanes) for j in range(0, r.PER_LANE, 1024)]
+        local = (ids // r.PER_LANE // 8) * r.PER_LANE + ids % r.PER_LANE
+        forest = mix.merge(ordered, local)
+        for j, key in enumerate(names):
+            monitor.check()
+            if (ROOT / (key + ".sha256")).exists():
+                continue
+            start = j * 512
+            pieces = [compact(forest.public(k, k + 64)) for k in range(start, start + 512, 64)]
+            original = load_slice(group * 24 + j)[1].public
+            if not torch.equal(
+                torch.cat([p.macro for p in pieces]), original.macro
+            ) or not torch.equal(
+                torch.cat([p.legal.sum(1) for p in pieces]), original.legal.sum(1)
+            ):
+                raise ValueError("Repacked menu mismatch")
+            save(key, pieces)
+        print("repacked", group, time.ctime(), r.free(), flush=True)
+        del forest, blocks, ordered
+
+
+def parts(training, indices):
+    for i in indices:
+        b = training[i]
+        for j, public in enumerate(load_slice(i, "small")):
+            sl = slice(j * 64, (j + 1) * 64)
+            yield replace(
+                b,
+                public=public,
+                choices=b.choices[sl],
+                aux=b.aux[sl],
+                targets=b.targets[sl],
+                private=tuple(x[sl] for x in b.private),
+            )
 
 
 def gradient_stats(mat, size):
-    # Rows are balanced minibatch gradients at identical weights, before clipping.
-    mat = torch.stack(mat)
-    n = len(mat)
-    gram = (mat @ mat.T).double()
-    diag = gram.diag()
-    mask = ~torch.eye(n, dtype=torch.bool)
-    signal = gram[mask].mean().item()
-    variance = diag.mean().item() - signal
-    cos = gram / torch.sqrt(diag[:, None] * diag[None, :])
+    # Off-diagonal dot products using running sums, without stacking all gradients.
+    n = 0
+    signal = variance = cos = 0.0
+    for x in mat:
+        if not n:
+            total = torch.zeros_like(x)
+            units = torch.zeros_like(x)
+        unit = x / x.norm()
+        signal += (x @ total).item()
+        cos += (unit @ units).item()
+        variance += (x @ x).item()
+        total.add_(x)
+        units.add_(unit)
+        n += 1
+    signal /= n * (n - 1) / 2
+    variance = variance / n - signal
     return dict(
         n=n,
         signal=signal,
         variance=variance,
-        mean_cos=cos[mask].mean().item(),
+        mean_cos=cos / (n * (n - 1) / 2),
         noise_scale=size * variance / signal if signal > 0 else None,
     )
 
@@ -154,27 +218,46 @@ def gradient_stats(mat, size):
 def measure(learner, training, monitor):
     learner.begin_update()
     state = copy.deepcopy(learner.controller)
-    grads = []
+    split_cache(monitor)
     params = list(learner.model.named_parameters())
     schedule = mix.epochs(len(training), V)
     for j in range(24):
         monitor.check()
         learner.controller = copy.deepcopy(state)
-        grads.append(frozen_grad(learner, [training[i] for i in next(schedule)], params))
+        indices = next(schedule)
+        key = f"splitgrad{j}"
+        if (ROOT / (key + ".sha256")).exists():
+            saved_indices, grad = load(key)
+            if indices != saved_indices:
+                raise ValueError("Mismatched frozen batch")
+        else:
+            grad = frozen_grad(learner, list(parts(training, indices)), params, monitor)
+            if j == 0 and (ROOT / "grad0.sha256").is_file():
+                first, ref = load("grad0")
+                if first != indices:
+                    raise ValueError("Reference mismatch")
+                for name in grad:
+                    error = (ref[name] - grad[name]).norm() / ref[name].norm()
+                    print("relative gradient error", name, error.item(), flush=True)
+                    if not error < 0.01:
+                        raise ValueError("Split gradient mismatch")
+            save(key, (indices, grad))
         print("gradient", j + 1, time.ctime(), r.free(), flush=True)
-    for name in grads[0]:
-        g = [x[name] for x in grads]
-        report("gradient4096_" + name, gradient_stats(g, 4096))
+    for name in grad:
+
+        def g(j):
+            monitor.check()
+            return load(f"splitgrad{j}")[1][name]
+
+        report("gradient4096_" + name, gradient_stats((g(j) for j in range(24)), 4096))
         report(
             "paired8192_" + name,
-            gradient_stats([(a + b) / 2 for a, b in zip(g[::2], g[1::2])], 8192),
+            gradient_stats(((g(j) + g(j + 1)) / 2 for j in range(0, 24, 2)), 8192),
         )
 
 
-def frozen_grad(learner, batches, params):
+def frozen_grad(learner, batches, params, monitor):
     # Abort this private step at the pre-clip boundary. No optimizer state is advanced.
-    from unittest.mock import patch
-
     class Captured(Exception):
         pass
 
@@ -197,7 +280,12 @@ def frozen_grad(learner, batches, params):
 
     with patch.object(torch.nn.utils, "clip_grad_norm_", capture):
         try:
-            learner.step(batches)
+
+            def checked_timer(name):
+                monitor.check()
+                return r.ExitStack()
+
+            learner.step(batches, timer=checked_timer)
         except Captured:
             return out
     raise RuntimeError("Missed capture")
