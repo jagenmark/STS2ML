@@ -323,3 +323,18 @@ def test_gap_v6_weights_and_compat(monkeypatch):
     assert g._weights((2, "Boss", 0, "MONSTER.CRUSHER|MONSTER.ROCKET", 2))[0] > 0.16
     assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.06
     assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.25
+
+
+def test_gap_v7_weights_and_compat(monkeypatch):
+    import math
+    monkeypatch.setenv("STS2_S14_GAP", g.V7_VERSION)
+    assert g.enabled() and g.current_version() == g.V7_VERSION
+    assert g.compatible(g.V6_VERSION) and g.compatible(g.V7_VERSION)
+    assert math.isclose(sum(m for m, _ in g.WEIGHTS_V7.values()), 1.0, abs_tol=1e-8)
+    assert math.isclose(sum(s for _, s in g.WEIGHTS_V7.values()), 1.0, abs_tol=1e-8)
+    assert g.restore_debt(g.V6_VERSION, dict.fromkeys(g.SHARES, 10)) == dict.fromkeys(g.SHARES, 10)
+    assert g._replay_group("MONSTER.TEST_SUBJECT")
+    assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.18
+    assert g._weights((3, "Boss", 1, "MONSTER.QUEEN|MONSTER.TORCH_HEAD_AMALGAM", 2))[0] > 0.13
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.43
+    assert g._weights((2, "Boss", 0, "MONSTER.CRUSHER|MONSTER.ROCKET", 2))[0] < 0.10
