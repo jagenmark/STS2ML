@@ -6,7 +6,7 @@ import time
 import psutil
 import torch
 
-from s15_noise_probe import ROOT, V, cached_batches, restore, r, mix, report
+from s15_noise_probe import ROOT, V, Cached, restore, r, mix, report, DiagnosticMonitor
 
 
 @torch.no_grad()
@@ -43,8 +43,8 @@ def score(model, held, reference=None):
 
 def run(training, monitor):
     # Hold out two 512-row micros per group for the same-policy diagnostic.
-    held = [b for i, b in enumerate(training) if i % 24 >= 22]
-    train = [b for i, b in enumerate(training) if i % 24 < 22]
+    held = [training[i] for i in range(len(training)) if i % 24 >= 22]
+    train = [i for i in range(len(training)) if i % 24 < 22]
     candidates = [(4096, 150), (8192, 150), (4096, 100), (8192, 175), (8192, 200)]
     for seed in range(2):
         for size, rate in candidates:
@@ -61,7 +61,7 @@ def run(training, monitor):
             begin = time.monotonic()
             for step, indices in enumerate(mix.epochs(len(train), V + seed, size), 1):
                 monitor.check()
-                learner.step([train[i] for i in indices])
+                learner.step([training[train[i]] for i in indices])
                 if step == 1 or step % 4 == 0:
                     print(name, step, round(time.monotonic() - begin, 1), r.free(), flush=True)
             if step * size != 2 * len(train) * 512:
@@ -83,5 +83,5 @@ def run(training, monitor):
 
 if __name__ == "__main__":
     psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-    with r.Monitor(mp.get_context("spawn").Event()) as monitor:
-        run(cached_batches(), monitor)
+    with DiagnosticMonitor(mp.get_context("spawn").Event()) as monitor:
+        run(Cached(), monitor)

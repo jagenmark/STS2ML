@@ -4,9 +4,11 @@ import copy
 import json
 import time
 import multiprocessing as mp
+from dataclasses import fields, is_dataclass, replace
+import numpy as np
 
 import psutil
-from s15_noise import ROOT, V, RECEIPT, load, save, restore, r
+from s15_noise import ROOT, V, RECEIPT, load, save, restore, r, DiagnosticMonitor
 import torch
 from schema15 import mix
 from schema15.packed_learner import targets
@@ -14,7 +16,64 @@ from schema15.packed_learner import targets
 
 class Replay(r.Rollout):
     def pop(self, key):
+        if self.blocks[key] is None:
+            group = key[0] % 8
+            blocks = load(f"group{group}")[1]
+            if set(blocks) != {k for k in self.blocks if k[0] % 8 == group}:
+                raise ValueError("Unexpected group alignment")
+            self.blocks.update(blocks)
         return self.blocks.pop(key)
+
+
+def compact(x):
+    # Views of one micro may retain an entire forest. Copy only logical elements.
+    if isinstance(x, torch.Tensor):
+        return x.detach().clone(memory_format=torch.contiguous_format)
+    if is_dataclass(x):
+        return replace(x, **{f.name: compact(getattr(x, f.name)) for f in fields(x)})
+    if isinstance(x, tuple):
+        return tuple(map(compact, x))
+    return x
+
+
+def stream_targets(batch, learner, monitor):
+    pool = mix.Transfers("cpu", prefetch=False)
+    order, predictions = [], []
+    try:
+        for i, (ids, micro) in enumerate(mix.training_batches(batch, V, pool, mix.Bounds())):
+            monitor.check()
+            name = f"slice{i}"
+            if (ROOT / (name + ".sha256")).exists():
+                saved_ids, _, pred = load(name)
+                np.testing.assert_array_equal(saved_ids, ids)
+            else:
+                pred = mix.target_pass(learner.model, micro)
+                save(name, (ids.copy(), compact(micro), pred))
+            order.append(ids)
+            predictions.append(pred)
+            if i % 16 == 0:
+                print("slice", i, time.ctime(), r.free())
+    finally:
+        pool.close()
+    perm = torch.from_numpy(np.concatenate(order))
+    if batch.blocks or not torch.equal(perm.sort().values, torch.arange(r.ROWS)):
+        raise ValueError("Incomplete rollout")
+    values = torch.cat(predictions)
+    values = torch.empty_like(values).index_copy_(0, perm, values)
+    macro = batch.join("macro")
+    cuts = [batch.lanes[i] for i in range(24) if batch.lanes[i]["cut"] is not None]
+    if cuts:
+        private = tuple(
+            mix.pad_sequence(
+                [torch.from_numpy(row["private"][k, -1]).long() for row in cuts], batch_first=True
+            )
+            for k in (0, 1)
+        )
+        rows = [row["cut"] for row in cuts]
+        boot = mix.target_pass(learner.model, mix.collate(rows, private=private))
+        values = torch.cat((values, boot))
+        macro = np.concatenate((macro, [row.macro for row in rows]))
+    return perm, values, macro
 
 
 def stage(learner, monitor):
@@ -25,8 +84,9 @@ def stage(learner, monitor):
         monitor.check()
         lanes, blocks, metrics, counts, keys, samples = load(f"group{i}")
         batch.lanes.update(lanes)
-        batch.blocks.update(blocks)
+        batch.blocks.update(dict.fromkeys(blocks))
         batch.metrics.update(metrics)
+        del blocks, samples
     if (
         sum(v for k, v in batch.metrics.items() if k.startswith("gap_") and k.endswith("_rows"))
         != 6 * r.PER_LANE
@@ -36,7 +96,7 @@ def stage(learner, monitor):
     practice = sum(x["practice"] for x in batch.lanes.values())
     replay = sum(x["replay"] for x in batch.lanes.values())
     print("fresh/practice/replay", r.ROWS - practice - replay, practice, replay)
-    training, perm, predicted, macro = mix.stage(batch, learner, monitor, "cpu")
+    perm, predicted, macro = stream_targets(batch, learner, monitor)
     terminal = batch.join("terminal")
     cuts, successor = r.successors(terminal, batch.count)
     labels = targets(
@@ -45,10 +105,10 @@ def stage(learner, monitor):
         batch.join("reward"),
         terminal,
         cuts,
-        macro.numpy(),
+        macro,
         successor,
     )
-    return mix.attach(training, labels, perm)
+    save("training", (RECEIPT, labels[perm]))
 
 
 def report(key, data):
@@ -57,10 +117,19 @@ def report(key, data):
         out.write(json.dumps(dict(key=key, data=data), allow_nan=False) + "\n")
 
 
-def cached_batches():
-    if load("training") != RECEIPT:
-        raise ValueError("Unexpected staged data")
-    return [batch for i in range(8) for batch in load(f"micro{i}")]
+class Cached:
+    def __init__(self):
+        receipt, labels = load("training")
+        if receipt != RECEIPT or len(labels) != r.ROWS:
+            raise ValueError("Unexpected staged data")
+        self.labels = labels.split(512)
+
+    def __len__(self):
+        return len(self.labels)
+
+    def __getitem__(self, i):
+        target = self.labels[i]
+        return replace(load(f"slice{i}")[1], targets=target)
 
 
 def gradient_stats(mat, size):
@@ -136,15 +205,9 @@ def frozen_grad(learner, batches, params):
 
 if __name__ == "__main__":
     psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-    with r.Monitor(mp.get_context("spawn").Event()) as monitor:
+    with DiagnosticMonitor(mp.get_context("spawn").Event()) as monitor:
         learner, _, _ = restore()
         if not (ROOT / "training.sha256").exists():
-            train = stage(learner, monitor)
+            stage(learner, monitor)
             print("staged", time.ctime(), r.free())
-            for i in range(8):
-                monitor.check()
-                save(f"micro{i}", train[i * 24 : (i + 1) * 24])
-            save("training", RECEIPT)
-        else:
-            train = cached_batches()
-        measure(learner, train, monitor)
+        measure(learner, Cached(), monitor)

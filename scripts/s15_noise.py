@@ -103,10 +103,28 @@ def capture():
     save("complete", RECEIPT)
 
 
+class DiagnosticMonitor(r.Monitor):
+    def sample(self):
+        super().sample()
+        if not r.safe(self.minimum, (7, 10, 25)) or self.peak > 3 * r.GIB:
+            raise RuntimeError(f"Reserve memory for main: {self.minimum}, {self.peak}")
+
+
+class LimitedWriter:
+    def __init__(self, stream, limit):
+        self.stream, self.limit = stream, limit
+
+    def write(self, data):
+        if self.stream.tell() + memoryview(data).nbytes > self.limit:
+            raise ValueError("Oversized private artifact")
+        return self.stream.write(data)
+
+
 def save(name, value):
     path = ROOT / name
     with path.open("xb") as f:
-        pickle.dump(value, f, protocol=5)
+        limit = (32 if name.startswith("slice") else 96) * 2**20
+        pickle.dump(value, LimitedWriter(f, limit), protocol=5)
     path.with_suffix(".sha256").write_text(r.digest(path))
 
 
