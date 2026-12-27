@@ -344,7 +344,7 @@ class Learner:
 
 
 class ScratchLearner(Learner):
-    """SCRATCH-01 uses constant rates for both groups, including the first update."""
+    """Keep the original protocol rate and schedule both groups by policy update."""
 
     LR = 2e-4
     shuffle_chunk = 8
@@ -360,9 +360,16 @@ class ScratchLearner(Learner):
         }
         self._set_rates()
 
+    def rate_for_update(self, update):
+        # One-based update number. The v3072 checkpoint still has the original LR.
+        if self.practice_lanes == 6 and self.effective_rows == 4096 and update > 3072:
+            return 1.5e-4
+        return self.LR
+
     def _set_rates(self):
+        rate = self.rate_for_update(self.version + 1)
         for group in self.optimizer.param_groups:
-            group["lr"] = self.LR
+            group["lr"] = rate
 
 
 class Reservoir:

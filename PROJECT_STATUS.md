@@ -6,6 +6,10 @@ Astra owns operations and recovery. The 26 December 2026 check confirmed scratch
 
 [Inspect the run](docs/windows-workstation.md#inspect-an-existing-run) for current progress and [check the selected mode](docs/windows-workstation.md#run-settings) before operating it. The earlier [v512 disk incident](docs/evidence/cross01/README.md) concerned the legacy run. Keep that branch and Schema 13 and 14 stopped.
 
+**Approved LR change (SCRATCH-02, 27 December)**
+
+Keep the normal scratch supervisor, six practice lanes and 4,096 effective rows. The v3072 checkpoint and its scheduled evaluation use the original weights trained at 2e-4. Starting with v3072 → v3073 the learner sets Adam and NorMuon to 1.5e-4 on every update, including after recovery. Keep the original protocol and supervisor peak settings at 2e-4. Verify actual rates in the metrics row with `version=3072`, `budget_update=3073`, fields `lr` and `normuon_lr`, then in the next checkpoint clock. No manual restart is needed.
+
 **Next review**
 
 Compare fresh outcomes with paired milestone evaluations under the [roadmap](docs/roadmap.md). Changes to learning, allocation or experiment scope require a user decision.

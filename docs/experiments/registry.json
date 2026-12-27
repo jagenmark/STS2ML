@@ -2,6 +2,20 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "SCRATCH-02",
+      "title": "Reduce both scratch learning rates after v3072",
+      "status": "active",
+      "updated": "2026-12-27",
+      "why": "Does a smaller policy update improve fresh wins and paired greedy results as progress slows?",
+      "result": null,
+      "expectation": "After the v3072 panel, lower Adam and NorMuon from 2e-4 to 1.5e-4. Keep 4,096 effective rows, two epochs and six practice lanes. Use the existing run and evaluation budget.",
+      "next": "Check both rates at update 3073. Compare fresh wins, boss reach, KL and clipping through v3584 with the previous interval and compare all three paired policies. This continuation has no concurrent control.",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema15/packed_learner.py",
+        "experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py"
+      ]
+    },
+    {
       "id": "SCRATCH-01",
       "title": "Bounded Schema 15 cold-start check from random weights with Hybrid NorMuon",
       "status": "closed",

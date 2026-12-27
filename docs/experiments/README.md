@@ -4,6 +4,18 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 [Roadmap](../roadmap.md) · [Evaluation](../evaluation.md) · [Research backlog](../ideas.md)
 
+## In progress
+
+### SCRATCH-02 · Reduce both scratch learning rates after v3072
+
+Does a smaller policy update improve fresh wins and paired greedy results as progress slows?
+
+**Expected** — After the v3072 panel, lower Adam and NorMuon from 2e-4 to 1.5e-4. Keep 4,096 effective rows, two epochs and six practice lanes. Use the existing run and evaluation budget.
+
+**Next** — Check both rates at update 3073. Compare fresh wins, boss reach, KL and clipping through v3584 with the previous interval and compare all three paired policies. This continuation has no concurrent control.
+
+Reviewed 2026-12-27 · [packed_learner](../../experiments/silent_online/public_ppo/schema15/packed_learner.py) · [test_scratch_promotion](../../experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py)
+
 ## Hypotheses
 
 ### AUDIT-06 · Price the last potion across both Silent A10 bosses

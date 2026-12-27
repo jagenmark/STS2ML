@@ -117,6 +117,32 @@ def make(scratch=True, lanes=0, effective=4096):
     return learner, ema
 
 
+@pytest.mark.parametrize("version,rate,next_rate", [
+    (3071, 2e-4, 2e-4),
+    (3072, 2e-4, 1.5e-4),
+    (3073, 1.5e-4, 1.5e-4),
+    (3136, 1.5e-4, 1.5e-4),
+])
+def test_scratch_lr_boundary(version, rate, next_rate, monkeypatch):
+    learner, _ = make(lanes=6)
+    learner.controller.completed = version
+    monkeypatch.setattr(learner.controller, "state_dict", lambda: dict(
+        completed=version, controller=dict(microbatches=version * 384)
+    ))
+    for p in learner.model.parameters():
+        learner.optimizer.state[p]["step"] = version * 48
+    for group in learner.optimizer.param_groups:
+        group["lr"] = rate
+    clock = runner.clocks(learner, 512)
+    assert clock["lr"] == clock["normuon_lr"] == rate
+    learner.optimizer.param_groups[1]["lr"] = 1e-5
+    with pytest.raises(ValueError, match="scratch clock"):
+        runner.clocks(learner, 512)
+    learner.optimizer.param_groups[1]["lr"] = rate
+    learner.begin_update()
+    assert [g["lr"] for g in learner.optimizer.param_groups] == [next_rate, next_rate]
+
+
 def verified_restore(folder, sha, lanes):
     if not (folder / "v512.pt").is_file():
         pytest.skip("Optional private v512 checkpoint unavailable")

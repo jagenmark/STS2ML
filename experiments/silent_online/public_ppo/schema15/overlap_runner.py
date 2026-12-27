@@ -817,6 +817,9 @@ def run(
             if resume:
                 bank, streams, evidence["restore"] = restore(train, shape, micro, learner, ema)
                 origin = learner.version
+                if scratch:
+                    evidence["next_update_lr"] = learner.rate_for_update(origin + 1)
+                    print("Scratch next update", origin + 1, evidence["next_update_lr"], flush=True)
             if live:
                 from .live import Segment
 
@@ -995,6 +998,7 @@ def clocks(learner, micro):
 
         steps = version * (2 * ROWS // learner.effective_rows)
         opt = learner.optimizer
+        lr = learner.rate_for_update(version)
         if (
             learner.version != version
             or learner.kickstart
@@ -1002,7 +1006,7 @@ def clocks(learner, micro):
             or micro != 512
             or type(opt) is not Hybrid
             or len(opt.param_groups) != 2
-            or any(g["lr"] != learner.LR for g in opt.param_groups)
+            or any(g["lr"] != lr for g in opt.param_groups)
             or opt.param_groups[0]["eps"] != 1e-5
             or opt.param_groups[1].get("beta") != 0.8
             or not opt.param_groups[1].get("rms_matched")
@@ -1015,8 +1019,8 @@ def clocks(learner, micro):
             policy_updates=version,
             warmups=0,
             optimizer_steps=steps,
-            lr=learner.LR,
-            normuon_lr=learner.LR,
+            lr=lr,
+            normuon_lr=lr,
             aux_ramp=min(1, version / 64),
         )
     if getattr(learner, "kickstart", False):
@@ -1209,6 +1213,10 @@ def restore_scratch_bank(folder, learner, contract, state, streams, version):
     return Bank(state, version)
 
 
+# Last scratch executable before the rate schedule. Its clock is valid through v3072.
+PRE_SCRATCH02_EXECUTION = "dd9ab7876a6233ac7c101f7cdd9d1b722cee09140ec067790863fe066e77d7ba"
+
+
 def restore(folder, shape, micro, learner, ema):
     import torch
     from schema14_curriculum import Bank
@@ -1235,6 +1243,9 @@ def restore(folder, shape, micro, learner, ema):
         raise ValueError("Invalid checkpoint digest")
     payload = torch.load(path, map_location="cpu", weights_only=True)
     contract = payload["contract"]
+    allowed_execution = {execution_fingerprint()} | COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS
+    if scratch and version <= 3072:
+        allowed_execution.add(PRE_SCRATCH02_EXECUTION)
     if (
         contract != info["contract"]
         or not compatible_sources(contract, latest["receipt"], scratch)
@@ -1245,8 +1256,7 @@ def restore(folder, shape, micro, learner, ema):
         or contract["shape"] != list(shape)
         or contract["micro"] != micro
         or contract["manifest"] != manifest_hash()
-        or contract.get("execution_fingerprint")
-        not in ({execution_fingerprint()} | COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS)
+        or contract.get("execution_fingerprint") not in allowed_execution
         or contract["bundle"] != bundle.SIGNATURE
         or contract["native"] not in ({digest(DLL)} | COMPATIBLE_RESUME_NATIVE_DIGESTS)
         or contract["clock"]["version"] != version
