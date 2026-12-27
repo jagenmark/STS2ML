@@ -47,8 +47,8 @@ from .overlap_runner import (
     write_json,
 )
 
-DESKTOP_RESTART = (5.5, 9.0, 15.0)
-DESKTOP_OPERATING = (1.8, 3.5, 15.0)
+DESKTOP_RESTART = (4.8, 7.2, 15.0)
+DESKTOP_OPERATING = (1.5, 2.5, 15.0)
 DESKTOP_RECYCLE_PRIVATE = 5 * GIB
 DESKTOP_HARD_PRIVATE = 13 * GIB // 2
 
