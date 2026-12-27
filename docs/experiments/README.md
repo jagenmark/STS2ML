@@ -482,6 +482,18 @@ Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh
 
 ## Closed trials
 
+### PERF-18 · Screen INT8 native inference and FP8 policy products on Schema 15
+
+Can the Ryzen 9800X3D and RX 9070 XT use lower precision to speed up the public actor and policy gradients while preserving the frozen v4096 policy?
+
+**Observed** — Across 366 scored menus, feedforward-only INT8 increased eight-worker actor throughput by 21.5% in paired rounds with zero greedy changes and mean KL 0.000205. All eligible affine INT8 projections gained 47.8% with six changes. FP8 products ran faster with preconverted inputs, but packed policy forward and backward rose from 80.39 ms to 82.79 ms for feedforward FP8 and 84.14 ms for encoder FP8. No combined replay saved wall time. Live training resumed in BF16.
+
+**Expected** — Test frozen actor fidelity, native CPU timing, FP8 scaling and transpose costs, gradient error and concurrent replay in one pause of at most 45 minutes.
+
+**Next** — Keep BF16. Consider a separate paired collection test of feedforward-only INT8 with larger late-game coverage before any training change. Revisit FP8 if fused conversion and layout handling can reduce the measured overhead. This screen measured neither training throughput nor playing strength.
+
+Reviewed 2026-12-27 · [perf18](../../docs/evidence/perf18.md) · [perf18](../../docs/evidence/perf18.json) · [README](../../scripts/precision15/README.md)
+
 ### SCRATCH-01 · Bounded Schema 15 cold-start check from random weights with Hybrid NorMuon
 
 How quickly does Schema 15 learn Silent A10 from random weights?
