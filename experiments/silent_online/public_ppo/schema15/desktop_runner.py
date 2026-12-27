@@ -52,7 +52,7 @@ from .overlap_runner import (
 )
 
 DESKTOP_RESTART = (4.8, 7.2, 15.0)
-DESKTOP_OPERATING = (1.5, 1.5, 15.0)
+DESKTOP_OPERATING = (1.5, 0.8, 15.0)
 DESKTOP_RECYCLE_PRIVATE = 5 * GIB
 DESKTOP_HARD_PRIVATE = 13 * GIB // 2
 
@@ -609,6 +609,8 @@ def desktop_update(batch, learner, ema, shape, micro, monitor, device="cuda", st
                 del gpu_step
                 steps += 1
             scores.append(fixed.score(learner.model))
+            if device == "cuda":
+                torch.cuda.empty_cache()
         del target_slices
     finally:
         if not _is_reparse(stage_dir) and stage_dir.is_dir():
