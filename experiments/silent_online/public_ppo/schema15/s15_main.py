@@ -39,6 +39,8 @@ def main():
     parser.add_argument("--micro", type=int, choices=(256, 512), default=512)
     parser.add_argument("--updates", type=int, default=34)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--desktop", action="store_true")
+    parser.add_argument("--desktop-groups", type=int, choices=(1, 2, 4), default=2)
     args = parser.parse_args()
     scratch = args.mode == "scratch"
     if scratch:
@@ -89,10 +91,34 @@ def main():
         qualify(args.name, args.micro, args.resume)
         return
     with exclusive():
+        target_dir = args.live or ROOT / args.name
+        if args.desktop:
+            from .desktop_runner import desktop_restart_gate, run_desktop
+
+            preflight = desktop_restart_gate(target_dir)
+            print("Desktop preflight", preflight, flush=True)
+            run_desktop(
+                target_dir,
+                (*SHAPES, None)[args.arm],
+                args.micro,
+                args.updates,
+                args.resume,
+                preflight=preflight,
+                optimizer=args.optimizer,
+                normuon_lr=args.normuon_lr,
+                temperature=args.temperature,
+                init_from_student=args.init_from_student,
+                live=bool(args.live),
+                shuffle_chunk=8 if scratch else 512,
+                effective_rows=(args.effective_rows or 4096) if scratch else 8192,
+                practice_lanes=(args.practice_lanes or 0) if scratch else 6,
+                desktop_groups=args.desktop_groups,
+            )
+            return
         preflight = restart_gate()
         print("Preflight", preflight, flush=True)
         run(
-            args.live or ROOT / args.name,
+            target_dir,
             (*SHAPES, None)[args.arm],
             args.micro,
             args.updates,
