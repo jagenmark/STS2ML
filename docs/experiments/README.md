@@ -6,16 +6,6 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
-### GNS-01 · Measure gradient agreement and batch-order sensitivity from v4381
-
-Does doubling effective rows reduce order sensitivity while preserving useful policy motion compared with reducing both rates?
-
-**Expected** — Recollect a synchronous 98,304-row rollout from verified v4381 on CPU. Measure frozen pre-clip gradient agreement. Compare two balanced shuffles per setting over two epochs, holding out 8,192 rows. Keep live weights and optimizer untouched.
-
-**Next** — Compare held-out surrogate, movement, clipping and dispersion by domain. A single rollout cannot establish a win-rate advantage or identify an optimal batch size.
-
-Reviewed 2026-12-27 · [s15_noise](../../scripts/s15_noise.py) · [s15_noise_probe](../../scripts/s15_noise_probe.py) · [s15_noise_arms](../../scripts/s15_noise_arms.py)
-
 ### SCRATCH-02 · Reduce both scratch learning rates after v3072
 
 Does a smaller policy update improve fresh wins and paired greedy results as progress slows?
@@ -491,6 +481,18 @@ Two frozen updates suggested that stale value targets drive reversal. Test local
 Reviewed 2026-12-13 · [reg08-refresh](../../docs/archive/schema13/reg08-refresh.md) · [schema13-critic-update](../../docs/archive/schema13/schema13-critic-update.md) · [reg08](../../scripts/archive/schema13/reg08.py) · [reg08_refresh](../../scripts/archive/schema13/reg08_refresh.py) · [test_reg08](../../scripts/archive/schema13/test_reg08.py) · [reg08-local01](../../docs/evidence/reg08-local01.json) · [reg08_report](../../scripts/archive/schema13/reg08_report.py) · [test_reg08_report](../../scripts/archive/schema13/test_reg08_report.py) · [refresh03](../../docs/evidence/refresh03.json) · [reg08_panel](../../scripts/archive/schema13/reg08_panel.py) · [reg08_policy](../../scripts/archive/schema13/reg08_policy.py) · [test_reg08_policy](../../scripts/archive/schema13/test_reg08_policy.py) · [reg08-policy](../../docs/archive/schema13/reg08-policy.md) · [reg08-policy-v24704](../../docs/evidence/reg08-policy-v24704.json)
 
 ## Closed trials
+
+### GNS-01 · Measure gradient agreement and batch-order sensitivity from v4381
+
+Does doubling effective rows reduce order sensitivity while preserving useful policy motion compared with reducing both rates?
+
+**Observed** — Frozen actor gradient mean cosine rose from 0.04279 to 0.08024 when averaging pairs of 4,096-row gradients. Estimated noise scale was 97,546 and 94,594 rows respectively on one v4381 rollout. This measures pre-clip agreement only. Optimizer replay was deferred.
+
+**Expected** — Recollect a synchronous 98,304-row rollout from verified v4381 on CPU. Measure frozen pre-clip gradient agreement. Compare two balanced shuffles per setting over two epochs, holding out 8,192 rows. Keep live weights and optimizer untouched.
+
+**Next** — Consider a separately approved equal-row optimizer replay against a lower-rate control. No live change follows from this measurement.
+
+Reviewed 2026-12-27 · [gns01](../../docs/evidence/gns01.md) · [s15_noise](../../scripts/s15_noise.py) · [s15_noise_probe](../../scripts/s15_noise_probe.py) · [s15_noise_arms](../../scripts/s15_noise_arms.py)
 
 ### PERF-19 · Measure selective INT8 in full Schema 15 rollouts with concurrent PPO
 
