@@ -58,6 +58,23 @@ Preserve the live dashboard inputs under `artifacts/` from `public-ppo-schema9-c
 
 After archiving or moving and recreating either live main directory, restart [STS2 Notes](http://127.0.0.1:8845/live) to clear stale directory handles. Stop only the existing sibling `sts2notes` Python server on port 8845. In a separate command run `Start-ScheduledTask -TaskName STS2Notes-Server`. Verify `Get-ScheduledTask -TaskName STS2Notes-Server` reports `Running` and [the live API](http://127.0.0.1:8845/sts2notes/api/live) returns HTTP 200. Allow about a minute for initial 503 responses during history loading.
 
+## Codex Cloud evaluator
+
+Helmer serves pinned Schema 15 review ZIPs from `%LOCALAPPDATA%\STS2Evaluator` (`bridge.py` on `http://100.100.200.57:8847/v1/latest`). Do not use browser automation or ask the user to edit/trigger Codex Cloud manually when launching or patching a cloud evaluation — `codex exec --cloud` works directly from the workstation CLI with zero Cloudflare or browser prompts.
+
+1. Run from the trusted repository root (`cwd = STS2ML`) with `OPENAI_*`, `AZURE_OPENAI_*` and `CODEX_*` environment variables stripped (otherwise `codex exec --cloud` rejects untrusted directories such as `System32` under WMI).
+2. Target the `sts2-evaluator` cloud environment directly:
+
+```powershell
+codex exec --cloud `
+  --env 55101e52-0b5e-4172-96da-286ca431ade0~asenvcfg_0f7086cdd7dc81918249ec6ac8047beb `
+  -m gpt-6.3-astra `
+  'Run python3 "$(git rev-parse --show-toplevel)/scripts/patch_cloud_evaluator.py" then run /workspace/target-eval/bridge/poll.py against http://100.100.200.57:8847 for the pending job.'
+```
+
+3. Always instruct the cloud turn to run [patch_cloud_evaluator.py](../scripts/patch_cloud_evaluator.py) before `poll.py` so cached cloud containers receive chunked 16-row retries, per-row clean-host fallback and resumable Helmer `/v1/progress/<job_id>` sync. Even if the local CLI stream disconnects mid-run, the cloud container continues and PUTs progress and final results directly to Helmer.
+4. Keep `%LOCALAPPDATA%\STS2Evaluator\inbox_watch.py` running (with `TARGET_VERSION` matching the queued milestone) so the coordinator thread wakes automatically when the report lands in `inbox/` or `quarantine/`. To re-queue a failed unpatched attempt without losing evidence, move `quarantine/<job_id>.json` into `quarantine-archive/` first so `bridge.pending()` exposes the job again.
+
 ## Experiment storage
 
 Reserve at least 10 GiB even while idle. Budget additional space for active guards and concurrent writers. Use [experiment_storage.py](../scripts/experiment_storage.py) to estimate peak allocations and monitor growth. A post-exit reading misses transient files. See [worked examples](archive/windows-workstation-2026-12-26.md#plan-a-private-job) and the [pinned inventory](archive/schema13/schema13-checkpoint-retention.md#reproduce-the-inventory).
