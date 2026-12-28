@@ -49,7 +49,7 @@ def init(blobs, arm):
     session = StudentGame(stack)
 
 
-def play(job):
+def play(job, *, selector_factory=None):
     global session
     seed, i, name = job
     for attempt in range(3):
@@ -59,7 +59,12 @@ def play(job):
         trace = cross.Trace(session)
         actor = cross.Router(actors[name], actors[name])
         try:
-            row = run_game(trace, actor, seed, i)
+            if selector_factory is None:
+                row = run_game(trace, actor, seed, i)
+            else:
+                selector = selector_factory(session.env)
+                row = run_game(trace, actor, seed, i, selector=selector)
+                row["grouping"] = selector.stats
         except TimeoutError:
             stack.close()
             session = StudentGame(stack)

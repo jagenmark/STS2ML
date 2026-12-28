@@ -18,6 +18,10 @@ Keep the existing supervisor, scratch mode, six practice lanes and the original 
 
 Keep the normal scratch supervisor, six practice lanes and 4,096 effective rows. The v3072 checkpoint and its scheduled evaluation use the original weights trained at 2e-4. From v3072 → v3073 through v4608 the learner sets Adam and NorMuon to 1.5e-4 on every update, including after recovery. Keep the original protocol and supervisor peak settings at 2e-4. Verify actual rates in the metrics row with `version=3072`, `budget_update=3073`, fields `lr` and `normuon_lr`, then in the next checkpoint clock. No manual restart is needed.
 
+**One-time v7168 evaluation (GROUP-01)**
+
+After the standard panel and exports, the [scratch evaluator](scripts/schema15_scratch_eval.py) consumes `artifacts/s15-two-stage-v2-v7168-request/pending.json` under the same lock. Allow an extra 576 CPU games before training continues. Check the supervisor log for paired seed progress every eight seeds and the request directory for `started.json`, then `completed.json` (report path and digest) or `failed.json`. The private comparison never replaces standard results. Check failures or an incomplete claim before any retry.
+
 **Next review**
 
 Compare fresh outcomes with paired milestone evaluations under the [roadmap](docs/roadmap.md). Changes to learning, allocation or experiment scope require a user decision.

@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### GROUP-01 · Compare two-stage grouped greedy with standard greedy at v7168
+
+Does pooling probabilities across interchangeable choices before selecting the preferred copy improve paired wins?
+
+**Expected** — Compare raw, 5M EMA and 40M EMA separately on the same 192 Block 1 seeds after the standard v7168 exports. Keep the training policy and dashboard unchanged.
+
+**Next** — Inspect paired gains and losses and decision changes by family in the private comparison report.
+
+Reviewed 2026-12-28 · [schema15_scratch_eval](../../scripts/schema15_scratch_eval.py) · [schema15_grouped_eval](../../scripts/schema15_grouped_eval.py) · [schema15_grouped_greedy](../../scripts/schema15_grouped_greedy.py) · [test_schema15_grouped_eval](../../scripts/test_schema15_grouped_eval.py)
+
 ### SCRATCH-04 · Reduce both scratch learning rates to 1.5e-4 on 8,192 effective rows after v6144
 
 Does lowering Adam and NorMuon from 2e-4 to 1.5e-4 at 8,192 effective rows reduce combat KL, behavior clipping and gradient spikes while improving fresh and paired greedy wins?

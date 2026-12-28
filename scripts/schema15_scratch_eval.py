@@ -139,6 +139,40 @@ def select_full_eval_keys(version):
     return (select_full_eval_ema(version), "raw")
 
 
+def grouped_followup(version, workers):
+    """Consume the local v7168 request once, under the existing evaluation lock."""
+    if version != 7168:
+        return
+    folder = LIVE.parent / "s15-two-stage-v2-v7168-request"
+    pending = folder / "pending.json"
+    if not pending.is_file():
+        return
+    check()
+    claimed = folder / "started.json"
+    if claimed.exists():
+        raise FileExistsError(claimed)
+    pending.rename(claimed)
+    try:
+        import schema15_grouped_eval as grouped
+
+        request = json.loads(claimed.read_bytes())
+        if request != dict(version=version, policy=grouped.POLICY, seeds=192, actors=list(KEYS)):
+            raise ValueError("Unexpected grouped evaluation request")
+        print(f"v{version} starting {grouped.POLICY} paired comparison", flush=True)
+        result = grouped.evaluate(version, workers, 192) / "comparison.json"
+        write_json(folder / "completed.json", dict(report=str(result), sha256=digest(result)))
+        print(f"Grouped comparison complete: {result}", flush=True)
+    except Exception:
+        # Preserve evidence of a private panel failure without losing the standard milestone.
+        import traceback
+
+        error = traceback.format_exc()
+        print(f"Grouped comparison failed: {error}", flush=True)
+        write_json(folder / "failed.json", dict(error=error))
+        check()
+        panel.checkpoint(LIVE, version)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", type=int, required=True)
@@ -158,3 +192,4 @@ if __name__ == "__main__":
                 schema15_full_eval.evaluate(
                     version=args.version, weight_key=weight_key, workers=args.workers, limit=192, idle=False
                 )
+            grouped_followup(args.version, args.workers)
