@@ -6,6 +6,16 @@ Edit [registry.json](registry.json), then run `py -3.14 scripts/check_docs.py --
 
 ## In progress
 
+### SCRATCH-04 · Reduce both scratch learning rates to 1.5e-4 on 8,192 effective rows after v6144
+
+Does lowering Adam and NorMuon from 2e-4 to 1.5e-4 at 8,192 effective rows reduce combat KL, behavior clipping and gradient spikes while improving fresh and paired greedy wins?
+
+**Expected** — After the v6144 panel, lower Adam and NorMuon from 2e-4 to 1.5e-4 while keeping 8,192 effective rows, two epochs, six practice lanes and all optimizer state (gap-v9 also activates on the v6144 segment).
+
+**Next** — Verify both rates at 1.5e-4 and 24 steps at update 6145 and check the v6208 checkpoint clock (259,584 cumulative steps). Compare fresh outcomes, KL, clipping and paired Block 1 evaluations through v6656.
+
+Reviewed 2026-12-28 · [packed_learner](../../experiments/silent_online/public_ppo/schema15/packed_learner.py) · [overlap_runner](../../experiments/silent_online/public_ppo/schema15/overlap_runner.py) · [test_scratch_promotion](../../experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py)
+
 ### SCRATCH-03 · Double the effective batch and restore both peak rates after v4608
 
 Can larger batches preserve learning progress while reducing gradient noise?

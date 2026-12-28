@@ -6,9 +6,13 @@ Astra owns operations and recovery. The 26 December 2026 check confirmed scratch
 
 [Inspect the run](docs/windows-workstation.md#inspect-an-existing-run) for current progress and [check the selected mode](docs/windows-workstation.md#run-settings) before operating it. The earlier [v512 disk incident](docs/evidence/cross01/README.md) concerned the legacy run. Keep that branch and Schema 13 and 14 stopped.
 
-**Approved batch and rate change (SCRATCH-03, 28 December)**
+**Approved LR change (SCRATCH-04, 28 December)**
 
-Keep the existing supervisor, scratch mode, six practice lanes and the original 4,096-row protocol and launch argument. These specify the initial geometry. The learner schedules 8,192 effective rows and both rates at 0.0002 starting with v4608 → v4609 after the normal panel. The GNS-02 replay was cancelled. No STOP or manual restart is needed. Verify metrics for budget update 4609 show 24 steps, 512 micro rows and two epochs. Check v4672 for 222,720 cumulative steps and the switch after v4608. Preserve all prior checkpoints and optimizer state.
+Keep the existing supervisor, scratch mode, six practice lanes, 8,192 effective rows (from the original 4,096-row protocol and launch argument), and all optimizer state. The v6144 checkpoint and its scheduled evaluation use weights trained at 2e-4. Starting with v6144 → v6145 after the normal panel, the learner sets both Adam and NorMuon to 1.5e-4 on every update while keeping 8,192 effective rows (24 steps, 512 micro rows, two epochs) and activating gap-v9 on the new segment. No STOP or manual restart is needed. Verify metrics for budget update 6145 show `lr=0.00015`, `normuon_lr=0.00015` and 24 steps, and check v6208 for 259,584 cumulative steps and 1.5e-4 in its checkpoint clock.
+
+**Earlier batch and rate change (SCRATCH-03, 28 December)**
+
+Keep the existing supervisor, scratch mode, six practice lanes and the original 4,096-row protocol and launch argument. These specify the initial geometry. From v4608 → v4609 through v6144 the learner scheduled 8,192 effective rows and both rates at 0.0002. The GNS-02 replay was cancelled. Preserve all prior checkpoints and optimizer state.
 
 **Earlier LR change (SCRATCH-02, 27 December)**
 

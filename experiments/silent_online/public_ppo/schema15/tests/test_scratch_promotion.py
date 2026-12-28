@@ -126,6 +126,10 @@ def make(scratch=True, lanes=0, effective=4096):
     (4608, 1.5e-4, 2e-4),
     (4609, 2e-4, 2e-4),
     (4672, 2e-4, 2e-4),
+    (6143, 2e-4, 2e-4),
+    (6144, 2e-4, 1.5e-4),
+    (6145, 1.5e-4, 1.5e-4),
+    (6208, 1.5e-4, 1.5e-4),
 ])
 def test_scratch_lr_boundary(version, rate, next_rate, monkeypatch):
     learner, _ = make(lanes=6)

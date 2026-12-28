@@ -2,6 +2,21 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "SCRATCH-04",
+      "title": "Reduce both scratch learning rates to 1.5e-4 on 8,192 effective rows after v6144",
+      "status": "active",
+      "updated": "2026-12-28",
+      "why": "Does lowering Adam and NorMuon from 2e-4 to 1.5e-4 at 8,192 effective rows reduce combat KL, behavior clipping and gradient spikes while improving fresh and paired greedy wins?",
+      "result": null,
+      "expectation": "After the v6144 panel, lower Adam and NorMuon from 2e-4 to 1.5e-4 while keeping 8,192 effective rows, two epochs, six practice lanes and all optimizer state (gap-v9 also activates on the v6144 segment).",
+      "next": "Verify both rates at 1.5e-4 and 24 steps at update 6145 and check the v6208 checkpoint clock (259,584 cumulative steps). Compare fresh outcomes, KL, clipping and paired Block 1 evaluations through v6656.",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema15/packed_learner.py",
+        "experiments/silent_online/public_ppo/schema15/overlap_runner.py",
+        "experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py"
+      ]
+    },
+    {
       "id": "SCRATCH-03",
       "title": "Double the effective batch and restore both peak rates after v4608",
       "status": "active",

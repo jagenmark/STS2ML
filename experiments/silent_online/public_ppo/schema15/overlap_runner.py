@@ -1171,13 +1171,18 @@ COMPATIBLE_RESUME_NATIVE_DIGESTS = frozenset(
 # This receipt binds the entire original source map, checkpoint, and all component hashes.
 SCRATCH_V512_RECEIPT = "e86fca114ace093b09d5980eebae23da296e3a2f13d4d8fbcc0a9073fe733fac"
 PRE_PROMOTION_LIVE = "af6f572aeda99e174de0ad555a5f223abe6f76b3ad754f5e5901bb964bde2a09"
+PRE_GAPV9_SOURCES = {
+    "kickstart.py": "053df91353eb8c0cce933e2a8667d8d0f77af6717e578a9a222549b59b39a661",
+    "live.py": "bca85a74ee9160de1e22a19a3fbda1cfb73ed67ce31b96eb5539521873fca20f",
+}
 
 
 def compatible_sources(contract, receipt, scratch):
     current = training_sources()
     if scratch:
+        previous = {**current, **PRE_GAPV9_SOURCES}
         return receipt == SCRATCH_V512_RECEIPT or (
-            "scratch" in contract and contract.get("training_sources") == current
+            "scratch" in contract and contract.get("training_sources") in (current, previous)
         )
     previous = {**current, "live.py": PRE_PROMOTION_LIVE}
     return "scratch" not in contract and contract.get("training_sources") in (current, previous)
@@ -1224,6 +1229,7 @@ def restore_scratch_bank(folder, learner, contract, state, streams, version):
 # Last scratch executable before the rate schedule. Its clock is valid through v3072.
 PRE_SCRATCH02_EXECUTION = "dd9ab7876a6233ac7c101f7cdd9d1b722cee09140ec067790863fe066e77d7ba"
 PRE_SCRATCH03_EXECUTION = "b01252bc98d719dd77783923e37f8e78c3e9cdee315ca461f6cf616750fb91bc"
+PRE_SCRATCH04_EXECUTION = "c858f2bcd5453acfbbb54e46b4a32947e4ef5ff7df9ccb92eecf0db3b0642b9b"
 
 
 def restore(folder, shape, micro, learner, ema):
@@ -1257,6 +1263,8 @@ def restore(folder, shape, micro, learner, ema):
         allowed_execution.add(PRE_SCRATCH02_EXECUTION)
     if scratch and version <= 4608:
         allowed_execution.add(PRE_SCRATCH03_EXECUTION)
+    if scratch and version <= 6144:
+        allowed_execution.add(PRE_SCRATCH04_EXECUTION)
     if (
         contract != info["contract"]
         or not compatible_sources(contract, latest["receipt"], scratch)
