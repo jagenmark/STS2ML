@@ -424,3 +424,31 @@ def test_scratch_panel_resume_and_dashboard(tmp_path, monkeypatch):
     runner.write_json(path, dict(row, checkpoint="wrong"))
     with pytest.raises(ValueError, match="Stale game"):
         ev.evaluate(512, 6)
+
+
+def test_supervisor_prunes_old_unpinned_checkpoints(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[5] / "scripts"))
+    import schema15_live_supervisor as sup
+
+    train = tmp_path / "train"
+    ema_dir = train / "ema" / "0000"
+    ema_dir.mkdir(parents=True)
+    ema_file = ema_dir / "v64.pt"
+    ema_file.write_bytes(b"ema-archive")
+    versions = [0, 64, 128, 192, 256, 320, 384, 448, 512, 576, 640, 704]
+    for v in versions:
+        (train / f"v{v}.pt").write_bytes(b"x" * 1024)
+        (train / f"v{v}.json").write_text("{}", encoding="utf-8")
+    for pinned in (0, 256, 512):
+        (train / f"v{pinned}.pin").touch()
+    (train / "latest.json").write_text(json.dumps({"version": 704}), encoding="utf-8")
+    state = {"best_ema": {"version": 128, "wins": 10}, "milestones": {"v512": {}}}
+
+    removed, freed_gib = sup.prune_unpinned_checkpoints(train, state, keep_unpinned=4)
+    assert removed == 3 and freed_gib > 0
+    remaining = sorted(int(p.stem[1:]) for p in train.glob("v*.pt"))
+    # Keeps pinned (0, 256, 512), best_ema ref (128), latest (704), and 4 newest unpinned (384, 448, 576, 640).
+    assert remaining == [0, 128, 256, 384, 448, 512, 576, 640, 704]
+    for deleted in (64, 192, 320):
+        assert not (train / f"v{deleted}.json").exists()
+    assert ema_file.read_bytes() == b"ema-archive"

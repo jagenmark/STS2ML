@@ -28,6 +28,7 @@ SCRATCH_MILESTONES = (512, 768, 1024)
 INITIAL_MILESTONES = (128, 256, 512, 896)
 MILESTONE_STEP = 512
 MIN_DISK_GIB = 12.0
+KEEP_UNPINNED_CHECKPOINTS = 4
 DESKTOP_MIN_RAM_GIB = 4.8
 DESKTOP_MIN_COMMIT_GIB = 7.2
 MAX_SAME_CKPT_RETRIES = 3
@@ -203,6 +204,55 @@ def pin_version(v: int, mode="legacy"):
         raise FileNotFoundError("Original v51.pt / v51.pin must remain intact")
 
 
+def prune_unpinned_checkpoints(
+    train_dir: Path | None = None,
+    state: dict | None = None,
+    keep_unpinned: int = KEEP_UNPINNED_CHECKPOINTS,
+) -> tuple[int, float]:
+    """Delete older unpinned v*.pt/.json files, keeping pinned milestones, latest, and the newest unpinned."""
+    root = train_dir if train_dir is not None else TRAIN
+    if _is_reparse(root) or not root.is_dir():
+        return 0, 0.0
+    protected: set[int] = set()
+    latest_path = root / "latest.json"
+    if latest_path.is_file():
+        protected.add(int(json.loads(latest_path.read_text(encoding="utf-8"))["version"]))
+    for pin in root.glob("v*.pin"):
+        if pin.stem[1:].isdigit():
+            protected.add(int(pin.stem[1:]))
+    if state:
+        for key in ("best_raw", "best_ema5m", "best_ema"):
+            entry = state.get(key)
+            if isinstance(entry, dict) and entry.get("version") is not None:
+                protected.add(int(entry["version"]))
+        for mk in state.get("milestones", {}):
+            if isinstance(mk, str) and mk.startswith("v") and mk[1:].isdigit():
+                protected.add(int(mk[1:]))
+    unpinned = sorted(
+        int(p.stem[1:])
+        for p in root.glob("v*.pt")
+        if not _is_reparse(p) and p.stem[1:].isdigit() and int(p.stem[1:]) not in protected
+    )
+    if keep_unpinned > 0:
+        to_delete = unpinned[:-keep_unpinned]
+    else:
+        to_delete = unpinned
+    removed = 0
+    reclaimed = 0
+    for v in to_delete:
+        pt = root / f"v{v}.pt"
+        if _is_reparse(pt) or not pt.is_file():
+            continue
+        reclaimed += pt.stat(follow_symlinks=False).st_size
+        pt.unlink()
+        removed += 1
+        rec = root / f"v{v}.json"
+        if rec.is_file() and not _is_reparse(rec):
+            reclaimed += rec.stat(follow_symlinks=False).st_size
+            rec.unlink()
+    return removed, reclaimed / (1 << 30)
+
+
 def scratch_eval(v, state):
     state["status"] = f"evaluating_v{v}"
     save_state(state)
@@ -230,6 +280,13 @@ def scratch_eval(v, state):
         milestone[f"{key}_wins"] = wins
     state["milestones"][f"v{v}"] = milestone
     save_state(state)
+    pruned, freed_gib = prune_unpinned_checkpoints(TRAIN, state)
+    if pruned:
+        print(
+            f"[{now_iso()}] [SUPERVISOR] Pruned {pruned} old unpinned checkpoints "
+            f"(+{freed_gib:.2f} GiB, free={free_disk_gib():.2f} GiB)",
+            flush=True,
+        )
 
 
 def run_eval(v: int, state: dict):
@@ -272,6 +329,13 @@ def run_eval(v: int, state: dict):
         state["best_ema"] = dict(version=v, wins=ew, n=192)
         pin_version(v)
     save_state(state)
+    pruned, freed_gib = prune_unpinned_checkpoints(TRAIN, state)
+    if pruned:
+        print(
+            f"[{now_iso()}] [SUPERVISOR] Pruned {pruned} old unpinned checkpoints "
+            f"(+{freed_gib:.2f} GiB, free={free_disk_gib():.2f} GiB)",
+            flush=True,
+        )
     print(
         f"[{now_iso()}] [SUPERVISOR] Milestone v{v} eval: raw={rw}/192 ({100*rw/192:.2f}%) | "
         f"ema={ew}/192 ({100*ew/192:.2f}%) | best_raw=v{state['best_raw']['version']}({state['best_raw']['wins']}/192)",
