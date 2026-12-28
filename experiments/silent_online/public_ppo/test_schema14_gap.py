@@ -353,3 +353,18 @@ def test_gap_v8_weights_and_compat(monkeypatch):
     assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.32
     assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.14
     assert g._weights((3, "Elite", 0, "MONSTER.MECHA_KNIGHT", 2))[0] > 0.08
+
+
+def test_gap_v9_weights_and_compat(monkeypatch):
+    import math
+    monkeypatch.setenv("STS2_S14_GAP", g.V9_VERSION)
+    assert g.enabled() and g.current_version() == g.V9_VERSION
+    assert g.compatible(g.V8_VERSION) and g.compatible(g.V9_VERSION)
+    assert math.isclose(sum(m for m, _ in g.WEIGHTS_V9.values()), 1.0, abs_tol=1e-8)
+    assert math.isclose(sum(s for _, s in g.WEIGHTS_V9.values()), 1.0, abs_tol=1e-8)
+    assert g.restore_debt(g.V8_VERSION, dict.fromkeys(g.SHARES, 10)) == dict.fromkeys(g.SHARES, 10)
+    assert g._replay_group("MONSTER.TEST_SUBJECT")
+    assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.21
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.35
+    assert g._weights((1, "Monster", 0, "MONSTER.PHROG_PARASITE", 1))[1] > 0.15
+    assert g._weights((1, "Monster", 0, "MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER", 1))[0] > 0.07
