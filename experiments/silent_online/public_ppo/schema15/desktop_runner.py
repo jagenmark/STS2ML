@@ -553,7 +553,11 @@ def desktop_update(batch, learner, ema, shape, micro, monitor, device="cuda", st
     warmup = learner.warming
     count = batch.count
     n = count * 24
-    effective_rows = getattr(learner, "effective_rows", 8192)
+    effective_rows = (
+        learner.rows_for_update(version + 1)
+        if hasattr(learner, "rows_for_update")
+        else getattr(learner, "effective_rows", 8192)
+    )
     if shape != SHAPES[1] or micro != 512 or count != PER_LANE:
         raise ValueError("Invalid fine shuffle geometry")
     if batch.version not in (version, version - 1) or count % (2 * micro) or n % effective_rows:
@@ -818,10 +822,12 @@ def run_desktop(
                 origin = learner.version
                 if scratch:
                     evidence["next_update_lr"] = learner.rate_for_update(origin + 1)
+                    evidence["next_effective_rows"] = learner.rows_for_update(origin + 1)
                     print(
                         "Scratch desktop next update",
                         origin + 1,
                         evidence["next_update_lr"],
+                        evidence["next_effective_rows"],
                         f"groups={desktop_groups}",
                         flush=True,
                     )
@@ -911,6 +917,10 @@ def run_desktop(
                     if journal:
                         archive_live_ema(journal, version + 1, ema, getattr(learner, "ema5m", None))
                         row.update(learner_start=start, learner_end=end)
+                        if scratch:
+                            journal.effective_rows = learner.rows_for_update(version + 1)
+                            if row["steps"] * journal.effective_rows != 2 * row["rows"]:
+                                raise ValueError("Scratch batch schedule mismatch")
                         journal.record(row, episodes, free())
                     evidence["updates"].append(row)
                     evidence["memory"] = monitor.metrics()
