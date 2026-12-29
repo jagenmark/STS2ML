@@ -1231,6 +1231,7 @@ PRE_SCRATCH02_EXECUTION = "dd9ab7876a6233ac7c101f7cdd9d1b722cee09140ec067790863f
 PRE_SCRATCH03_EXECUTION = "b01252bc98d719dd77783923e37f8e78c3e9cdee315ca461f6cf616750fb91bc"
 PRE_SCRATCH04_EXECUTION = "c858f2bcd5453acfbbb54e46b4a32947e4ef5ff7df9ccb92eecf0db3b0642b9b"
 PRE_SCRATCH05_EXECUTION = "90f6400d0f8614636e3f9c4437b52a98cebdef018842101ed6d003405a5ce966"
+PRE_REPLAY_EXECUTION = "fbdd9210c2208d0bfecc2807415d6b283c151f410a3318d50f9dd0c414ff739c"
 
 
 def restore(folder, shape, micro, learner, ema):
@@ -1268,6 +1269,8 @@ def restore(folder, shape, micro, learner, ema):
         allowed_execution.add(PRE_SCRATCH04_EXECUTION)
     if scratch and version <= 7168:
         allowed_execution.add(PRE_SCRATCH05_EXECUTION)
+    if scratch and version <= 7191:
+        allowed_execution.add(PRE_REPLAY_EXECUTION)
     if (
         contract != info["contract"]
         or not compatible_sources(contract, latest["receipt"], scratch)

@@ -89,7 +89,7 @@ def test_desktop_preserves_manifest_and_execution_fingerprint():
 
     assert "desktop_runner.py" not in EXECUTION_FILES
     assert manifest_hash() == "0ac4a4e323fd5c1890c65614dc146034682c2ff985ef413a674a9f1d585d8cda"
-    assert execution_fingerprint() == "fbdd9210c2208d0bfecc2807415d6b283c151f410a3318d50f9dd0c414ff739c"
+    assert execution_fingerprint() == "ccbde26b90f7102474ac66e3155c82515dfbd1e0591edcb23f7d33f27254e577"
 
 
 def test_desktop_groups_waves_kl_merge_and_lane_cleanup(tmp_path):

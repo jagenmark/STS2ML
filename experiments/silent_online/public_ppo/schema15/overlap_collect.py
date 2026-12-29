@@ -77,8 +77,10 @@ def host(parent, binary):
     h._pending = None
     h._lines = queue.Queue()
     h._reader = None
-    # Fail closed on a simulator fault. The legacy replay launcher cannot verify this bundle.
+    # Keep legacy _Fast18b replay disabled; Lane._make_replay_host relaunches this verified bundle.
     h._options = dict(combat_v2=False)
+    h._s15_parent = Path(parent)
+    h._s15_binary = Path(binary)
     with (h.folder / "engine.log").open("wb") as errors:
         h._proc = BinaryReplies.Popen(
             [argv[0], str(binary)],
@@ -124,10 +126,36 @@ class Lane(SequenceLane):
             return facts
         return replace(facts, memory=self.route.memory, boss=self.route.boss)
 
+    def _can_replay_host(self, h):
+        return (
+            type(h) is _Fast18b
+            and getattr(h, "_s15_parent", None) is not None
+            and getattr(h, "_s15_binary", None) is not None
+        )
+
+    def _make_replay_host(self, h):
+        if not self._can_replay_host(h):
+            raise RuntimeError("Not a recoverable play dispatch")
+        verified = bundle.verify(bundle.ROOT / bundle.NAME)
+        if (
+            verified.resolve() != Path(h._s15_binary).resolve()
+            or Path(h._s15_parent).resolve() != h.folder.parent.resolve()
+        ):
+            raise ValueError("Replay host bundle or parent path mismatch")
+        if self.sidecar is not None:
+            try:
+                self.sidecar.close()
+            finally:
+                self.sidecar = None
+        self.serial = 0
+        self.source = None
+        return host(h._s15_parent, verified)
+
     def close(self):
         try:
             if self.sidecar is not None:
                 self.sidecar.close()
+                self.sidecar = None
         finally:
             super().close()
 

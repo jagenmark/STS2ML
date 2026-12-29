@@ -793,6 +793,14 @@ class Lane:
                 practice.c._frame = None
             raise
 
+    def _can_replay_host(self, host):
+        return type(host) is _Fast18b and bool(host._options.get("combat_v2"))
+
+    def _make_replay_host(self, host):
+        if not self._can_replay_host(host):
+            raise RuntimeError("Not a recoverable play dispatch")
+        return _Fast18b(host.folder.parent, **host._options)
+
     def _replay_play(self, before, action, *, shiv, practice=None, kind="play_card"):
         host = self._host
         if kind == "play_card":
@@ -803,7 +811,7 @@ class Lane:
                             and action.kind == kind)
         else:
             valid_action = False
-        if (type(host) is not _Fast18b or not host._options["combat_v2"]
+        if (not self._can_replay_host(host)
                 or not host._proc.stdin.closed or self.frame is not None
                 or getattr(self, "_replayed_play", False) or len(self._choices) != before.steps + 1
                 or not valid_action):
@@ -813,7 +821,7 @@ class Lane:
             raise ValueError("Play choice no longer matches the original menu")
         snapshot = dict(version=self._snapshot_version, seed=self._seed, choices=self._choices[:-1], digest=digest)
         expected = self.commands if getattr(self, "track_prefix", False) else None
-        self._host = _Fast18b(host.folder.parent, **host._options)
+        self._host = self._make_replay_host(host)
         # restore verifies every regenerated decision digest before dispatch. Direct step
         # calls here and during checkpoint recovery never enter this fallback.
         if practice is None:
