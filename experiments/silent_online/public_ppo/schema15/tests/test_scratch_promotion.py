@@ -456,3 +456,20 @@ def test_supervisor_prunes_old_unpinned_checkpoints(tmp_path, monkeypatch):
     for deleted in (64, 192, 320):
         assert not (train / f"v{deleted}.json").exists()
     assert ema_file.read_bytes() == b"ema-archive"
+
+
+def test_gapv10_compatible_sources_transition():
+    current = runner.training_sources()
+    assert runner.compatible_sources({"scratch": {}, "training_sources": current}, "r", True)
+    assert runner.compatible_sources(
+        {"scratch": {}, "training_sources": {**current, **runner.PRE_GAPV10_SOURCES}}, "r", True
+    )
+    assert runner.compatible_sources(
+        {"scratch": {}, "training_sources": {**current, **runner.PRE_GAPV9_SOURCES}}, "r", True
+    )
+    assert not runner.compatible_sources(
+        {"scratch": {}, "training_sources": {**current, "live.py": "0" * 64}}, "r", True
+    )
+    assert not runner.compatible_sources(
+        {"training_sources": {**current, **runner.PRE_GAPV10_SOURCES}}, "r", False
+    )
