@@ -107,7 +107,11 @@ def _writer():
 
 
 class MissingShiv(RuntimeError):
-    """The host could not bind a generated Shiv to a combat database entry."""
+    """The host could not bind a played card to a combat database entry."""
+
+    def __init__(self, message, card_id="CARD.SHIV"):
+        super().__init__(message)
+        self.card_id = card_id
 
 
 class CardExportFailure(RuntimeError):
@@ -150,6 +154,16 @@ _EXPORT_STACKS = {_HAND_ERROR: _HAND_STACK, _PILE_ERROR: _PILE_STACK}
 _MISSING_SHIV = re.compile(
     r"Action 'play_card' failed: InvalidOperationException: "
     r"Card CARD\.SHIV \([0-9]+\) could not be found in combat ID database!")
+_MISSING_COMBAT_ID = re.compile(
+    r"Action 'play_card' failed: InvalidOperationException: "
+    r"Card (CARD\.[A-Z0-9_]+) \([0-9]+\) could not be found in combat ID database!")
+_MISSING_COMBAT_ID_STACK = (
+    "at MegaCrit.Sts2.Core.GameActions.Multiplayer.NetCombatCardDb.GetCardId(CardModel card)",
+    "at MegaCrit.Sts2.Core.Entities.Multiplayer.NetCombatCard.FromModel(CardModel card)",
+    "at MegaCrit.Sts2.Core.GameActions.PlayCardAction..ctor(CardModel cardModel, Creature target)",
+    "at Sts2Headless.RunSimulator.DoPlayCard(Player player, Dictionary`2 args)",
+    "at Sts2Headless.RunSimulator.ExecuteAction(String action, Dictionary`2 args)",
+)
 _CARD_NOT_PLAYED = re.compile(
     r"Card could not be played \(still in hand after action\): "
     r"[A-Za-z0-9_]+ \[CARD\.[A-Z0-9_]+\]")
@@ -262,6 +276,7 @@ class _Fast18b:
             raise RuntimeError("Only one fast18b command may be pending")
         try:
             self._pending = self._rows is not None and payload.get("cmd") == "action"
+            self._pending_action = payload.get("action") if self._pending else None
             if self._pending:
                 payload = dict(payload, _public_rows_v1=True)
             self._proc.stdin.write(self._encode(payload) + b"\n")
@@ -280,9 +295,20 @@ class _Fast18b:
             if result.get("type") == "error" and _MISSING_SHIV.fullmatch(result.get("message", "")):
                 if optional_opening and self._pending is False:
                     self._pending = None
+                    self._pending_action = None
                     return None
-                if self._pending is True and result.get("runtime_identity") == _IDENTITY:
-                    raise MissingShiv(result["message"])
+                if (self._pending is True and getattr(self, "_pending_action", None) in (None, "play_card")
+                        and result.get("runtime_identity") == _IDENTITY):
+                    raise MissingShiv(result["message"], card_id="CARD.SHIV")
+            if (self._pending is True and result.get("type") == "error"
+                    and getattr(self, "_pending_action", None) == "play_card"
+                    and isinstance(result.get("message"), str)
+                    and result.get("runtime_identity") == _IDENTITY):
+                match = _MISSING_COMBAT_ID.fullmatch(result["message"])
+                trace = result.get("stack_trace")
+                if (match and isinstance(trace, str)
+                        and tuple(line.strip() for line in trace.splitlines()) == _MISSING_COMBAT_ID_STACK):
+                    raise MissingShiv(f"{result['message']} [host stack: {trace!r}]", card_id=match.group(1))
             if result.get("type") in ("error", "save_error"):
                 message = result.get("message", "fast18b command failed")
                 trace = result.get("stack_trace")
@@ -317,6 +343,7 @@ class _Fast18b:
             if self._pending:
                 self._rows.consume(result)
             self._pending = None
+            self._pending_action = None
             return result
         except BaseException:
             self.close()
@@ -754,10 +781,10 @@ class Lane:
         next(transition)
         return next(transition)
 
-    def replay_shiv(self, before, action, practice=None):
-        """Recover one training Shiv dispatch on a clean host, with no second policy draw."""
+    def replay_shiv(self, before, action, practice=None, *, card_id="CARD.SHIV"):
+        """Recover one missing-combat-ID play_card dispatch on a clean host, with no second policy draw."""
         try:
-            return self._replay_play(before, action, shiv=True, practice=practice)
+            return self._replay_play(before, action, shiv=True, practice=practice, card_id=card_id)
         except BaseException:
             self.frame = None
             if practice is not None:
@@ -801,11 +828,19 @@ class Lane:
             raise RuntimeError("Not a recoverable play dispatch")
         return _Fast18b(host.folder.parent, **host._options)
 
-    def _replay_play(self, before, action, *, shiv, practice=None, kind="play_card"):
+    def _replay_play(self, before, action, *, shiv, practice=None, kind="play_card", card_id="CARD.SHIV"):
         host = self._host
         if kind == "play_card":
-            valid_action = (before.state["decision"] == "combat_play" and action.kind == "play_card"
-                            and (not shiv or _item(before.state["hand"], action.args["card_index"])["id"] == "CARD.SHIV"))
+            valid_action = (
+                before.state["decision"] == "combat_play"
+                and action.kind == "play_card"
+                and (
+                    not shiv
+                    or (isinstance(card_id, str)
+                        and card_id.startswith("CARD.")
+                        and _item(before.state["hand"], action.args["card_index"])["id"] == card_id)
+                )
+            )
         elif kind in ("choose_option", "select_map_node"):
             valid_action = (practice is None and before.state["decision"] != "combat_play"
                             and action.kind == kind)

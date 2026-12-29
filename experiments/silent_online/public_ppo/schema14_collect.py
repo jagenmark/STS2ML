@@ -301,10 +301,11 @@ class Collector:
                     frame = self.env.replay_card_export(self._frame, binding, active)
                     print("Verified card export replay", self.lane, self._trajectory, self._step,
                           "practice" if active else "full", flush=True)
-                except MissingShiv:
+                except MissingShiv as exc:
                     active = self.practice if self.practice and self.practice.active is not None else None
-                    frame = self.env.replay_shiv(self._frame, binding, active)
-                    print("Verified Shiv replay", self.lane, self._trajectory, self._step,
+                    frame = self.env.replay_shiv(self._frame, binding, active, card_id=exc.card_id)
+                    label = "Shiv" if exc.card_id == "CARD.SHIV" else f"missing-combat-ID ({exc.card_id})"
+                    print(f"Verified {label} replay", self.lane, self._trajectory, self._step,
                           "practice" if active else "full", flush=True)
                 except CardNotPlayedFailure:
                     active = self.practice if self.practice and self.practice.active is not None else None
