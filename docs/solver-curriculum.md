@@ -1,10 +1,52 @@
 # Solver-guided practice
 
-## Schema 15 proposal · 29 December 2026
+## Schema 15 observation tools · 29 December 2026
 
-Keep six practice lanes and gap-v9. This design authorizes no training,
-evaluation or allocation changes. The first deliverable is a read-only
-report that an operator can regenerate from existing records.
+The [report](../scripts/curriculum_shadow/report.py) reads the six-lane
+scratch checkpoint, most recent complete 40M EMA panel and local evaluator
+receipts. It leaves the live allocation alone. The v8448 snapshot used gap-v10.
+Run from the repository root during an available CPU window.
+
+```powershell
+.venv/cpu/Scripts/python.exe -m scripts.curriculum_shadow.report --run artifacts/public-ppo-schema15-v114-main
+.venv/cpu/Scripts/python.exe -m pytest scripts/curriculum_shadow -q
+```
+
+The command prints the new JSON path in `artifacts/curriculum-shadow`.
+Add `--watch` for foreground polling every 60 seconds. Stop with Ctrl+C.
+The watcher skips unchanged inputs and retries unstable snapshots. It never
+queues cloud work or publishes weights. Check `rejected`, receipt status,
+unknown counts and panel versions before interpreting `arrivals`.
+The historical comparison uses the latest prior matching table from the
+40M era. New, unmatched tables remain separate in `solver`.
+
+To reproduce the six audits, five paired comparisons and simulated budgets,
+pass the printed path as the positional argument to the
+[replay tool](../scripts/curriculum_shadow/replay.py).
+
+```powershell
+.venv/cpu/Scripts/python.exe -m scripts.curriculum_shadow.replay $snapshot --evaluator "$env:LOCALAPPDATA/STS2Evaluator"
+```
+
+The comparisons condition on verified captured losses. They exclude the
+same seed from historical rate estimates and resample current seeds in pairs.
+The budget simulations estimate error against the completed panel. Worker
+seconds exclude capture and waiting and can overlap across workers.
+
+The [fresh transfer observer](../scripts/curriculum_shadow/fresh_transfer.py)
+is offline only. Run `python -m scripts.curriculum_shadow.validate_probe`
+for synthetic checks. Live integration would require coordination, execution
+fingerprint qualification and a compatible resume transition.
+
+### Capture reuse
+
+The [scheduled trace](../scripts/schema15_crossover.py) saves encounter
+identities and selected macro choices. It omits the complete command prefix,
+raw opening and history needed for exact restoration. Future capture should
+record these during the [scheduled greedy game](../scripts/schema15_kick_eval.py),
+retain the loss and high-damage openings after classification, then check
+restored state and legal menu identity independently. Existing summaries
+cannot replace that verification.
 
 ### Which encounters still need attention?
 
