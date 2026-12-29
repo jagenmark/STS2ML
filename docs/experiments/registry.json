@@ -18,6 +18,21 @@
       ]
     },
     {
+      "id": "SCRATCH-05",
+      "title": "Lower both scratch learning rates to 1.25e-4 after v7168",
+      "status": "active",
+      "updated": "2026-12-29",
+      "why": "Can smaller updates narrow the raw versus EMA win gap while maintaining fresh progress?",
+      "result": null,
+      "expectation": "From update 7169 reduce both Adam and NorMuon by one sixth to 1.25e-4. Keep 8,192 effective rows, six practice lanes, two epochs and optimizer state.",
+      "next": "Verify both rates and 24 steps on update 7169 and 284,160 cumulative steps at v7232. Compare fresh wins, combat KL, clipping and paired Block 1 results through v7680 against v7168 (56 raw, 68 short EMA and 72 long EMA wins out of 192).",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema15/packed_learner.py",
+        "experiments/silent_online/public_ppo/schema15/overlap_runner.py",
+        "experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py"
+      ]
+    },
+    {
       "id": "SCRATCH-04",
       "title": "Reduce both scratch learning rates to 1.5e-4 on 8,192 effective rows after v6144",
       "status": "active",

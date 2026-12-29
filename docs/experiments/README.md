@@ -16,6 +16,16 @@ Does pooling probabilities across interchangeable choices before selecting the p
 
 Reviewed 2026-12-28 · [schema15_scratch_eval](../../scripts/schema15_scratch_eval.py) · [schema15_grouped_eval](../../scripts/schema15_grouped_eval.py) · [schema15_grouped_greedy](../../scripts/schema15_grouped_greedy.py) · [test_schema15_grouped_eval](../../scripts/test_schema15_grouped_eval.py)
 
+### SCRATCH-05 · Lower both scratch learning rates to 1.25e-4 after v7168
+
+Can smaller updates narrow the raw versus EMA win gap while maintaining fresh progress?
+
+**Expected** — From update 7169 reduce both Adam and NorMuon by one sixth to 1.25e-4. Keep 8,192 effective rows, six practice lanes, two epochs and optimizer state.
+
+**Next** — Verify both rates and 24 steps on update 7169 and 284,160 cumulative steps at v7232. Compare fresh wins, combat KL, clipping and paired Block 1 results through v7680 against v7168 (56 raw, 68 short EMA and 72 long EMA wins out of 192).
+
+Reviewed 2026-12-29 · [packed_learner](../../experiments/silent_online/public_ppo/schema15/packed_learner.py) · [overlap_runner](../../experiments/silent_online/public_ppo/schema15/overlap_runner.py) · [test_scratch_promotion](../../experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py)
+
 ### SCRATCH-04 · Reduce both scratch learning rates to 1.5e-4 on 8,192 effective rows after v6144
 
 Does lowering Adam and NorMuon from 2e-4 to 1.5e-4 at 8,192 effective rows reduce combat KL, behavior clipping and gradient spikes while improving fresh and paired greedy wins?
