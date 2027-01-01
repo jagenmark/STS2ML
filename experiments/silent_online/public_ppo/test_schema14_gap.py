@@ -309,3 +309,77 @@ def test_gap_v5_weights_and_compat(monkeypatch):
     assert g._replay_group("MONSTER.TEST_SUBJECT")
     assert g._weights((2, "Boss", 0, "MONSTER.CRUSHER|MONSTER.ROCKET", 2))[0] > 0.15
     assert g._weights((2, "Elite", 0, "MONSTER.DECIMILLIPEDE_SEGMENT_BACK|MONSTER.DECIMILLIPEDE_SEGMENT_FRONT|MONSTER.DECIMILLIPEDE_SEGMENT_MIDDLE", 2))[0] > 0.10
+
+
+def test_gap_v6_weights_and_compat(monkeypatch):
+    import math
+    monkeypatch.setenv("STS2_S14_GAP", g.V6_VERSION)
+    assert g.enabled() and g.current_version() == g.V6_VERSION
+    assert g.compatible(g.V5_VERSION) and g.compatible(g.V6_VERSION)
+    assert math.isclose(sum(m for m, _ in g.WEIGHTS_V6.values()), 1.0, abs_tol=1e-8)
+    assert math.isclose(sum(s for _, s in g.WEIGHTS_V6.values()), 1.0, abs_tol=1e-8)
+    assert g.restore_debt(g.V5_VERSION, dict.fromkeys(g.SHARES, 10)) == dict.fromkeys(g.SHARES, 10)
+    assert g._replay_group("MONSTER.TEST_SUBJECT")
+    assert g._weights((2, "Boss", 0, "MONSTER.CRUSHER|MONSTER.ROCKET", 2))[0] > 0.16
+    assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.06
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.25
+
+
+def test_gap_v7_weights_and_compat(monkeypatch):
+    import math
+    monkeypatch.setenv("STS2_S14_GAP", g.V7_VERSION)
+    assert g.enabled() and g.current_version() == g.V7_VERSION
+    assert g.compatible(g.V6_VERSION) and g.compatible(g.V7_VERSION)
+    assert math.isclose(sum(m for m, _ in g.WEIGHTS_V7.values()), 1.0, abs_tol=1e-8)
+    assert math.isclose(sum(s for _, s in g.WEIGHTS_V7.values()), 1.0, abs_tol=1e-8)
+    assert g.restore_debt(g.V6_VERSION, dict.fromkeys(g.SHARES, 10)) == dict.fromkeys(g.SHARES, 10)
+    assert g._replay_group("MONSTER.TEST_SUBJECT")
+    assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.18
+    assert g._weights((3, "Boss", 1, "MONSTER.QUEEN|MONSTER.TORCH_HEAD_AMALGAM", 2))[0] > 0.13
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.43
+    assert g._weights((2, "Boss", 0, "MONSTER.CRUSHER|MONSTER.ROCKET", 2))[0] < 0.10
+
+
+def test_gap_v8_weights_and_compat(monkeypatch):
+    import math
+    monkeypatch.setenv("STS2_S14_GAP", g.V8_VERSION)
+    assert g.enabled() and g.current_version() == g.V8_VERSION
+    assert g.compatible(g.V7_VERSION) and g.compatible(g.V8_VERSION)
+    assert math.isclose(sum(m for m, _ in g.WEIGHTS_V8.values()), 1.0, abs_tol=1e-8)
+    assert math.isclose(sum(s for _, s in g.WEIGHTS_V8.values()), 1.0, abs_tol=1e-8)
+    assert g.restore_debt(g.V7_VERSION, dict.fromkeys(g.SHARES, 10)) == dict.fromkeys(g.SHARES, 10)
+    assert g._replay_group("MONSTER.TEST_SUBJECT")
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[0] > 0.19
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.32
+    assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.14
+    assert g._weights((3, "Elite", 0, "MONSTER.MECHA_KNIGHT", 2))[0] > 0.08
+
+
+def test_gap_v9_weights_and_compat(monkeypatch):
+    import math
+    monkeypatch.setenv("STS2_S14_GAP", g.V9_VERSION)
+    assert g.enabled() and g.current_version() == g.V9_VERSION
+    assert g.compatible(g.V8_VERSION) and g.compatible(g.V9_VERSION)
+    assert math.isclose(sum(m for m, _ in g.WEIGHTS_V9.values()), 1.0, abs_tol=1e-8)
+    assert math.isclose(sum(s for _, s in g.WEIGHTS_V9.values()), 1.0, abs_tol=1e-8)
+    assert g.restore_debt(g.V8_VERSION, dict.fromkeys(g.SHARES, 10)) == dict.fromkeys(g.SHARES, 10)
+    assert g._replay_group("MONSTER.TEST_SUBJECT")
+    assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.21
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.35
+    assert g._weights((1, "Monster", 0, "MONSTER.PHROG_PARASITE", 1))[1] > 0.15
+    assert g._weights((1, "Monster", 0, "MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER|MONSTER.PHANTASMAL_GARDENER", 1))[0] > 0.07
+
+
+def test_gap_v10_weights_and_compat(monkeypatch):
+    import math
+    monkeypatch.setenv("STS2_S14_GAP", g.V10_VERSION)
+    assert g.enabled() and g.current_version() == g.V10_VERSION
+    assert g.compatible(g.V9_VERSION) and g.compatible(g.V10_VERSION)
+    assert math.isclose(sum(m for m, _ in g.WEIGHTS_V10.values()), 1.0, abs_tol=1e-8)
+    assert math.isclose(sum(s for _, s in g.WEIGHTS_V10.values()), 1.0, abs_tol=1e-8)
+    assert g.restore_debt(g.V9_VERSION, dict.fromkeys(g.SHARES, 10)) == dict.fromkeys(g.SHARES, 10)
+    assert g._replay_group("MONSTER.TEST_SUBJECT")
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[0] > 0.22
+    assert g._weights((3, "Boss", 1, "MONSTER.TEST_SUBJECT", 2))[1] > 0.29
+    assert g._weights((3, "Boss", 1, "MONSTER.AEONGLASS", 2))[0] > 0.14
+    assert g._weights((3, "Elite", 0, "MONSTER.SOUL_NEXUS", 2)) == (0, 0)

@@ -1,4 +1,123 @@
-# Solver-guided practice pilot
+# Solver-guided practice
+
+## Schema 15 observation tools · 29 December 2026
+
+The [report](../scripts/curriculum_shadow/report.py) reads the six-lane
+scratch checkpoint, most recent complete 40M EMA panel and local evaluator
+receipts. It leaves the live allocation alone. The v8448 snapshot used gap-v10.
+Run from the repository root during an available CPU window.
+
+```powershell
+.venv/cpu/Scripts/python.exe -m scripts.curriculum_shadow.report --run artifacts/public-ppo-schema15-v114-main
+.venv/cpu/Scripts/python.exe -m pytest scripts/curriculum_shadow -q
+```
+
+The command prints the new JSON path in `artifacts/curriculum-shadow`.
+Add `--watch` for foreground polling every 60 seconds. Stop with Ctrl+C.
+The watcher skips unchanged inputs and retries unstable snapshots. It never
+queues cloud work or publishes weights. Check `rejected`, receipt status,
+unknown counts and panel versions before interpreting `arrivals`.
+The historical comparison uses the latest prior matching table from the
+40M era. New, unmatched tables remain separate in `solver`.
+
+To reproduce the six audits, five paired comparisons and simulated budgets,
+pass the printed path as the positional argument to the
+[replay tool](../scripts/curriculum_shadow/replay.py).
+
+```powershell
+.venv/cpu/Scripts/python.exe -m scripts.curriculum_shadow.replay $snapshot --evaluator "$env:LOCALAPPDATA/STS2Evaluator"
+```
+
+The comparisons condition on verified captured losses. They exclude the
+same seed from historical rate estimates and resample current seeds in pairs.
+The budget simulations estimate error against the completed panel. Worker
+seconds exclude capture and waiting and can overlap across workers.
+
+The [fresh transfer observer](../scripts/curriculum_shadow/fresh_transfer.py)
+is offline only. Run `python -m scripts.curriculum_shadow.validate_probe`
+for synthetic checks. Live integration would require coordination, execution
+fingerprint qualification and a compatible resume transition.
+
+### Capture reuse
+
+The [scheduled trace](../scripts/schema15_crossover.py) saves encounter
+identities and selected macro choices. It omits the complete command prefix,
+raw opening and history needed for exact restoration. Future capture should
+record these during the [scheduled greedy game](../scripts/schema15_kick_eval.py),
+retain the loss and high-damage openings after classification, then check
+restored state and legal menu identity independently. Existing summaries
+cannot replace that verification.
+
+### Which encounters still need attention?
+
+Measure how often the current policy reaches a fight, what it brings and
+how often it dies. Keep sampled fresh training, scheduled greedy EMA panels
+and fixed tactical anchors separate. Report deaths per game alongside
+deaths per arrival so earlier deaths cannot masquerade as better preparation.
+Split by boss order, entry HP and potion availability where recorded.
+Use the [recent fight bank](../experiments/silent_online/public_ppo/schema14_selection.py)
+with nonoverlapping snapshots and the [scheduled panel](../scripts/schema15_scratch_eval.py)
+with paired seeds. Track actor, precision, version, coverage and age.
+
+On the 192 greedy 40M EMA seeds, Test Subject killed 29 of 79 arrivals
+at v5632 and 30 of 81 at v6656. Only four of the original 19 solver
+deaths recurred as verified solver deaths on those seeds. A fixed opening
+can measure combat progress. Its relevance to preparation depends on how
+often comparable openings still occur.
+
+### First milestone and acceptance tests
+
+1. Reproduce the [historical gap-v5 through gap-v9 weights](../experiments/silent_online/public_ppo/schema14_gap.py)
+   separately from proposed diagnostics. The reconstructed replay rule
+   counts solver deaths even if a policy sample wins. Check raw rows before
+   trusting recommendation totals.
+2. Regression fixture for the [evaluator](windows-workstation.md#codex-cloud-evaluator)
+   is local v6656 receipt
+   `1dde4d1b8bd3a0f1d73692d78ddc24543c3b242c08da45638972663d2637f560`.
+   Keep it blocked. Its 157 reported fresh losses include 36 anchors.
+   Count 121 verified fresh losses, 38 HP-loss rows and six verification
+   failures separately. Among 37 solver deaths, two were rescued by policy
+   sampling. Record greedy, best of five and solver survival per opening.
+   Treat failures as unknown. Report HP and potion use separately.
+3. Use current deaths alone as the baseline for predicting the distribution
+   of deaths where all tested methods fail. Compare against a prediction
+   using current deaths and prior conditional failure rates. Freeze forecasts
+   before opening new solver results. Require lower total variation error
+   on two successive same-actor panels with paired 95% intervals for the
+   improvement above zero, resampling whole seeds. Otherwise abstain.
+   Even agreement across methods cannot prove a macro mistake.
+4. Record capture, queue, solve and delivery times. At v6656 only 33 minutes
+   of 7 h 52 min elapsed in cloud execution. Investigate capturing verified
+   opening references during scheduled evaluation before adding solver work.
+   Preserve representative current losses and keep evaluation seeds out
+   of training. No automated consumption of blocked reports.
+
+### How much practice helps fresh games?
+
+Use a separate passive measurement for the budget. The [overlap runner](../experiments/silent_online/public_ppo/schema15/overlap_runner.py)
+and [learner](../experiments/silent_online/public_ppo/schema15/packed_learner.py)
+already compute chosen-action probabilities before and after the preceding
+update on the next rollout. For complete fresh games starting within the
+first 1,096 offsets inclusive of a 4,096-row ordinary lane, sum
+`(new_probability / behavior_probability - 1) * (win - frozen_baseline)`
+per game. Require verified one-update lag and a pre-action baseline.
+Compare against subsequent fresh outcomes and a pre-update placebo on
+held-out time blocks. This measures a local change on old states.
+
+Only if that signal holds up, probe the last optimizer step occasionally.
+Compare small opposite changes in practice versus fresh and replay versus
+combat using the actual clipping and [NorMuon](../experiments/silent_online/public_ppo/schema15/normuon.py)
+and Adam state. Check zero perturbation against the real update. Group
+related trajectories, test sensitivity to perturbation size, and abstain
+on inconsistent reference splits. Use actual source labels because reserved
+lanes can play fresh games. Measure exposed wall time separately, targeting
+under 0.5% overhead. Local reweighting cannot establish a global optimum.
+
+Review both reports together before proposing any change. Encounter
+evidence ranks practice targets. Only evidence of transfer to fresh games
+can justify revisiting the budget under the [evaluation rules](evaluation.md).
+
+## Historical pilot
 
 This historical allocation describes the earlier pilot. Check the [Schema 15 curriculum](../experiments/silent_online/public_ppo/schema15/kickstart.py) and [live settings](windows-workstation.md#run-settings) for the current run.
 

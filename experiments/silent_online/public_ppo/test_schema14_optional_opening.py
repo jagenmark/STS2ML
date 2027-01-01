@@ -17,12 +17,62 @@ def test_optional_shiv_prefix_only():
             (True, True, "error", message),
             (True, False, "save_error", message),
             (True, False, "error", message.replace("SHIV", "UNKNOWN")),
+            (True, False, "error", message.replace("SHIV", "DISCOVERY")),
+            (True, False, "error", message.replace("SHIV", "FRANTIC_ESCAPE")),
+            (True, False, "error", message.replace("SHIV", "ABRASIVE")),
+            (True, False, "error", message.replace("SHIV", "LEADING_STRIKE")),
             (True, False, "error", message + " integrity failure")]:
         host._pending = pending
         host._read = lambda: dict(type=kind, message=text)
         with pytest.raises(RuntimeError):
             host._receive(optional_opening=optional)
         assert closed.pop()
+
+
+@pytest.mark.parametrize("card_id", [
+    "CARD.DISCOVERY", "CARD.FRANTIC_ESCAPE", "CARD.ABRASIVE", "CARD.LEADING_STRIKE",
+])
+@pytest.mark.parametrize("case", [
+    "valid", "bad_stack", "missing_stack", "bad_identity", "save_error",
+    "non_play_action", "none_pending_action", "missing_pending_action", "wrong_error",
+])
+def test_missing_combat_id_receive_classification(card_id, case):
+    import schema14_env as env
+    host = object.__new__(env._Fast18b)
+    closed = []
+    host.close = lambda: closed.append(True)
+    host._pending = True
+    if case == "non_play_action":
+        host._pending_action = "end_turn"
+    elif case == "none_pending_action":
+        host._pending_action = None
+    elif case != "missing_pending_action":
+        host._pending_action = "play_card"
+    message = (
+        f"Action 'play_card' failed: InvalidOperationException: "
+        f"Card {card_id} (52105800) could not be found in combat ID database!"
+    )
+    if case == "wrong_error":
+        message = message + " extra"
+    trace = "\r\n   ".join(env._MISSING_COMBAT_ID_STACK)
+    if case == "bad_stack":
+        trace = "\r\n   ".join(env._MISSING_COMBAT_ID_STACK[:-1])
+    elif case == "missing_stack":
+        trace = None
+    host._read = lambda: dict(
+        type="save_error" if case == "save_error" else "error",
+        message=message,
+        stack_trace=trace,
+        runtime_identity=None if case == "bad_identity" else env._IDENTITY,
+    )
+    if case == "valid":
+        with pytest.raises(env.MissingShiv) as exc:
+            host._receive()
+        assert exc.value.card_id == card_id and closed == [True]
+    else:
+        with pytest.raises(RuntimeError) as exc:
+            host._receive()
+        assert type(exc.value) is RuntimeError and closed == [True]
 
 
 @pytest.mark.parametrize("source", [

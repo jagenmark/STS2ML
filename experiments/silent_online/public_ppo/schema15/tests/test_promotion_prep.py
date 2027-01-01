@@ -688,9 +688,9 @@ def test_scratch01_original_lock_and_sources():
         if name in ("normuon.py", "kickstart.py"):
             actual = hashlib.sha256(path.read_text(encoding="utf8").encode()).hexdigest()
         if name == "kickstart.py":
-            # 7fbe29f7 switched the live curriculum to gap-v5 after SCRATCH-01.
+            # Live curriculum progressed from gap-v4 -> gap-v5 (7fbe29f7) -> gap-v6 (bb0ebc3c) -> gap-v7 (b80d8ce2) -> gap-v8 (c55c1172) -> gap-v9 (97586e8b) -> gap-v10 after SCRATCH-01.
             # Pin the original lock entry and the deployed source independently.
             assert expected == "5603f7a0968e66dd37ad864e35839b92ae59e3763597ef2d1052e6fd46f9202f"
-            assert actual == "caec9b0d96815b21c262add8008277edd7914885271fd877f1c342115f79b2d1"
+            assert actual == "3b5b09e08e0145db1983e0ee7d8bb14da124731ae715ac35954185341f8eb5a4"
             continue
         assert actual == expected, f"Locked SCRATCH-01 source changed: {name}"

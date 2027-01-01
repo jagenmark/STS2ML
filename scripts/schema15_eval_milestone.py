@@ -125,7 +125,7 @@ def classify_choice(st: dict, bindings, chosen_idx: int, counts: Counter):
                 counts["card_reward_take"] += 1
 
 
-def run_game(dual, student, seed, idx):
+def run_game(dual, student, seed, idx, *, selector=None):
     frame = dual.start(seed, idx, evaluate=True)
     max_floor = 0
     max_act = 0
@@ -154,6 +154,10 @@ def run_game(dual, student, seed, idx):
         if logits.shape != (len(d.menu),) or not np.isfinite(logits).all():
             raise ValueError("Invalid greedy logits")
         act0 = int(np.argmax(logits))
+        if selector is not None:
+            act0 = selector(st, d, logits, act0)
+            if type(act0) is not int or not 0 <= act0 < len(d.menu):
+                raise ValueError("Invalid selected binding")
         if d.macro and len(d.menu) >= 2:
             classify_choice(st, d.bindings, act0, counts)
         frame = dual.step(d.bindings[act0])

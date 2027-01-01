@@ -2,6 +2,142 @@
   "schema_version": 1,
   "experiments": [
     {
+      "id": "GROUP-01",
+      "title": "Compare two-stage grouped greedy with standard greedy at v7168",
+      "status": "active",
+      "updated": "2026-12-28",
+      "why": "Does pooling probabilities across interchangeable choices before selecting the preferred copy improve paired wins?",
+      "result": null,
+      "expectation": "Compare raw, 5M EMA and 40M EMA separately on the same 192 Block 1 seeds after the standard v7168 exports. Keep the training policy and dashboard unchanged.",
+      "next": "Inspect paired gains and losses and decision changes by family in the private comparison report.",
+      "evidence": [
+        "scripts/schema15_scratch_eval.py",
+        "scripts/schema15_grouped_eval.py",
+        "scripts/schema15_grouped_greedy.py",
+        "scripts/test_schema15_grouped_eval.py"
+      ]
+    },
+    {
+      "id": "SCRATCH-05",
+      "title": "Lower both scratch learning rates to 1.25e-4 after v7168",
+      "status": "active",
+      "updated": "2026-12-29",
+      "why": "Can smaller updates narrow the raw versus EMA win gap while maintaining fresh progress?",
+      "result": null,
+      "expectation": "From update 7169 reduce both Adam and NorMuon by one sixth to 1.25e-4. Keep 8,192 effective rows, six practice lanes, two epochs and optimizer state.",
+      "next": "Verify both rates and 24 steps on update 7169 and 284,160 cumulative steps at v7232. Compare fresh wins, combat KL, clipping and paired Block 1 results through v7680 against v7168 (56 raw, 68 short EMA and 72 long EMA wins out of 192).",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema15/packed_learner.py",
+        "experiments/silent_online/public_ppo/schema15/overlap_runner.py",
+        "experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py"
+      ]
+    },
+    {
+      "id": "SCRATCH-04",
+      "title": "Reduce both scratch learning rates to 1.5e-4 on 8,192 effective rows after v6144",
+      "status": "active",
+      "updated": "2026-12-28",
+      "why": "Does lowering Adam and NorMuon from 2e-4 to 1.5e-4 at 8,192 effective rows reduce combat KL, behavior clipping and gradient spikes while improving fresh and paired greedy wins?",
+      "result": null,
+      "expectation": "After the v6144 panel, lower Adam and NorMuon from 2e-4 to 1.5e-4 while keeping 8,192 effective rows, two epochs, six practice lanes and all optimizer state (gap-v9 also activates on the v6144 segment).",
+      "next": "Verify both rates at 1.5e-4 and 24 steps at update 6145 and check the v6208 checkpoint clock (259,584 cumulative steps). Compare fresh outcomes, KL, clipping and paired Block 1 evaluations through v6656.",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema15/packed_learner.py",
+        "experiments/silent_online/public_ppo/schema15/overlap_runner.py",
+        "experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py"
+      ]
+    },
+    {
+      "id": "SCRATCH-03",
+      "title": "Double the effective batch and restore both peak rates after v4608",
+      "status": "active",
+      "updated": "2026-12-28",
+      "why": "Can larger batches preserve learning progress while reducing gradient noise?",
+      "result": null,
+      "expectation": "From update 4609 use 8,192 rows per optimizer step and 0.0002 for Adam and NorMuon. Keep the two epochs, six practice lanes and all optimizer state. The original 4,096-row protocol remains the baseline.",
+      "next": "Verify the first post-panel metrics and v4672 checkpoint clock. Compare fresh outcomes and paired greedy evaluations through v5120. This continuation has no concurrent control.",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema15/packed_learner.py",
+        "experiments/silent_online/public_ppo/schema15/overlap_runner.py",
+        "experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py"
+      ]
+    },
+    {
+      "id": "GNS-02",
+      "title": "Compare batch size and learning rate on the frozen v4381 rollout",
+      "status": "closed",
+      "updated": "2026-12-28",
+      "why": "Which setting preserves held-out surrogate improvement and reduces shuffle sensitivity at equal row count?",
+      "result": "Cancelled before GPU use. The user selected the direct SCRATCH-03 continuation.",
+      "expectation": "User approved a private GPU window at the v4608 boundary. Restore v4381 independently for each of two shuffles and five batch/rate pairs (4096 at 150 or 125, 8192 at 150, 175 or 212 micro-units). Use two epochs over 90,112 rows and 8,192 fixed held-out rows. Stop on nonfinite results, resource failure, lost guardian or a 14-minute replay budget.",
+      "next": "No private GPU window or STOP is needed.",
+      "evidence": [
+        "scripts/s15_noise_arms.py",
+        "scripts/s15_noise_guard.py",
+        "docs/evidence/gns01.md"
+      ]
+    },
+    {
+      "id": "GNS-01",
+      "title": "Measure gradient agreement and batch-order sensitivity from v4381",
+      "status": "closed",
+      "updated": "2026-12-27",
+      "why": "Does doubling effective rows reduce order sensitivity while preserving useful policy motion compared with reducing both rates?",
+      "result": "Frozen actor gradient mean cosine rose from 0.04279 to 0.08024 when averaging pairs of 4,096-row gradients. Estimated noise scale was 97,546 and 94,594 rows respectively on one v4381 rollout. This measures pre-clip agreement only. Optimizer replay was deferred.",
+      "expectation": "Recollect a synchronous 98,304-row rollout from verified v4381 on CPU. Measure frozen pre-clip gradient agreement. Compare two balanced shuffles per setting over two epochs, holding out 8,192 rows. Keep live weights and optimizer untouched.",
+      "next": "Consider a separately approved equal-row optimizer replay against a lower-rate control. No live change follows from this measurement.",
+      "evidence": [
+        "docs/evidence/gns01.md",
+        "scripts/s15_noise.py",
+        "scripts/s15_noise_probe.py",
+        "scripts/s15_noise_arms.py"
+      ]
+    },
+    {
+      "id": "PERF-19",
+      "title": "Measure selective INT8 in full Schema 15 rollouts with concurrent PPO",
+      "status": "closed",
+      "updated": "2026-12-27",
+      "why": "How much of the PERF-18 inference gain survives simulation, queueing and GPU learning, and how far does the rollout policy move?",
+      "result": "INT8 in both feedforward projections won all nine warm pairs at v4100 and v4127. Throughput rose from 3,402 to 3,557 decisions/s (+4.57%, or +3.72% including first cycles). On 6,656 sampled menus, mean population-weighted KL was 0.000347 and the estimated top-action change rate was 0.68%. All 22 private updates were finite. The first healthy live BF16 update arrived 22m38s after STOP.",
+      "expectation": "Pair the production BF16 actor and selective INT8 at two checkpoint starts in opposite orders. Keep full 24-lane collection and concurrent BF16 learning. Include the verified production restart in a 25-minute pause.",
+      "next": "Keep production BF16. The gain would disappear if learning progress per decision fell by about 4.37%. Long-run sample efficiency and playing strength remain unmeasured.",
+      "evidence": [
+        "docs/evidence/perf19.md",
+        "docs/evidence/perf19.json",
+        "scripts/precision15/README.md"
+      ]
+    },
+    {
+      "id": "PERF-18",
+      "title": "Screen INT8 native inference and FP8 policy products on Schema 15",
+      "status": "closed",
+      "updated": "2026-12-27",
+      "why": "Can the Ryzen 9800X3D and RX 9070 XT use lower precision to speed up the public actor and policy gradients while preserving the frozen v4096 policy?",
+      "result": "Across 366 scored menus, feedforward-only INT8 increased eight-worker actor throughput by 21.5% in paired rounds with zero greedy changes and mean KL 0.000205. All eligible affine INT8 projections gained 47.8% with six changes. FP8 products ran faster with preconverted inputs, but packed policy forward and backward rose from 80.39 ms to 82.79 ms for feedforward FP8 and 84.14 ms for encoder FP8. No combined replay saved wall time. Live training resumed in BF16.",
+      "expectation": "Test frozen actor fidelity, native CPU timing, FP8 scaling and transpose costs, gradient error and concurrent replay in one pause of at most 45 minutes.",
+      "next": "See PERF-19 for the paired rollout test of feedforward-only INT8. Keep BF16. Revisit FP8 if fused conversion and layout handling can reduce the measured overhead.",
+      "evidence": [
+        "docs/evidence/perf18.md",
+        "docs/evidence/perf18.json",
+        "scripts/precision15/README.md"
+      ]
+    },
+    {
+      "id": "SCRATCH-02",
+      "title": "Reduce both scratch learning rates after v3072",
+      "status": "active",
+      "updated": "2026-12-27",
+      "why": "Does a smaller policy update improve fresh wins and paired greedy results as progress slows?",
+      "result": null,
+      "expectation": "After the v3072 panel, lower Adam and NorMuon from 2e-4 to 1.5e-4. Keep 4,096 effective rows, two epochs and six practice lanes. Use the existing run and evaluation budget.",
+      "next": "Check both rates at update 3073. Compare fresh wins, boss reach, KL and clipping through v3584 with the previous interval and compare all three paired policies. This continuation has no concurrent control.",
+      "evidence": [
+        "experiments/silent_online/public_ppo/schema15/packed_learner.py",
+        "experiments/silent_online/public_ppo/schema15/tests/test_scratch_promotion.py"
+      ]
+    },
+    {
       "id": "SCRATCH-01",
       "title": "Bounded Schema 15 cold-start check from random weights with Hybrid NorMuon",
       "status": "closed",

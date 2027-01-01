@@ -117,6 +117,57 @@ def make(scratch=True, lanes=0, effective=4096):
     return learner, ema
 
 
+@pytest.mark.parametrize("version,rate,next_rate", [
+    (3071, 2e-4, 2e-4),
+    (3072, 2e-4, 1.5e-4),
+    (3073, 1.5e-4, 1.5e-4),
+    (3136, 1.5e-4, 1.5e-4),
+    (4607, 1.5e-4, 1.5e-4),
+    (4608, 1.5e-4, 2e-4),
+    (4609, 2e-4, 2e-4),
+    (4672, 2e-4, 2e-4),
+    (6143, 2e-4, 2e-4),
+    (6144, 2e-4, 1.5e-4),
+    (6145, 1.5e-4, 1.5e-4),
+    (6208, 1.5e-4, 1.5e-4),
+    (7167, 1.5e-4, 1.5e-4),
+    (7168, 1.5e-4, 1.25e-4),
+    (7169, 1.25e-4, 1.25e-4),
+    (7232, 1.25e-4, 1.25e-4),
+])
+def test_scratch_lr_boundary(version, rate, next_rate, monkeypatch):
+    learner, _ = make(lanes=6)
+    learner.controller.completed = version
+    monkeypatch.setattr(learner.controller, "state_dict", lambda: dict(
+        completed=version, controller=dict(microbatches=version * 384)
+    ))
+    expected = min(version, 4608) * 48 + max(version - 4608, 0) * 24
+    for p in learner.model.parameters():
+        learner.optimizer.state[p]["step"] = expected
+    for group in learner.optimizer.param_groups:
+        group["lr"] = rate
+    clock = runner.clocks(learner, 512)
+    assert clock["optimizer_steps"] == expected
+    geometry = runner.scratch_geometry(learner, version, 6)
+    assert geometry["effective_rows"] == (8192 if version > 4608 else 4096)
+    if version > 4608:
+        assert geometry["initial_rows"] == 4096 and geometry["switch_after"] == 4608
+        learner.optimizer.state[p]["step"] = version * 24
+        with pytest.raises(ValueError, match="scratch clock"):
+            runner.clocks(learner, 512)
+        learner.optimizer.state[p]["step"] = expected
+    schedule = list(mix.epochs(192, version, learner.rows_for_update(version + 1)))
+    assert len(schedule) == (24 if version >= 4608 else 48)
+    assert sorted(i for step in schedule for i in step) == sorted(list(range(192)) * 2)
+    assert clock["lr"] == clock["normuon_lr"] == rate
+    learner.optimizer.param_groups[1]["lr"] = 1e-5
+    with pytest.raises(ValueError, match="scratch clock"):
+        runner.clocks(learner, 512)
+    learner.optimizer.param_groups[1]["lr"] = rate
+    learner.begin_update()
+    assert [g["lr"] for g in learner.optimizer.param_groups] == [next_rate, next_rate]
+
+
 def verified_restore(folder, sha, lanes):
     if not (folder / "v512.pt").is_file():
         pytest.skip("Optional private v512 checkpoint unavailable")
@@ -204,7 +255,7 @@ def test_legacy_v512():
 
 def test_enable_practice_preserves_source_streams(tmp_path):
     _, _, bank, streams, _ = verified_restore(SCRATCH, SCRATCH_SHA, 6)
-    assert bank.checkpoint()["gap"] == "gap-v5"
+    assert bank.checkpoint()["gap"] == "gap-v10"
     assert bank.checkpoint()["entries"] == [] and set(bank.plan()) == set(range(6))
     assert not any("practice" in row for row in streams.values())
     (tmp_path / "train").mkdir()
@@ -228,7 +279,7 @@ def test_scratch_protocol_cli_and_archive(lanes, tmp_path, monkeypatch):
     runner.configure_curriculum(6)
     runner.configure_curriculum(lanes)
     assert [os.getenv("STS2_S14_" + name) for name in ("BANK", "HUMAN", "GAP")] == (
-        ["silent-mix-v2", "human-mix-v3", "gap-v5"] if lanes else [None] * 3
+        ["silent-mix-v2", "human-mix-v3", "gap-v10"] if lanes else [None] * 3
     )
     journal = Segment(
         tmp_path, 0, "normuon", 2e-4, shuffle_chunk=8, effective_rows=4096, practice_lanes=lanes
@@ -377,3 +428,48 @@ def test_scratch_panel_resume_and_dashboard(tmp_path, monkeypatch):
     runner.write_json(path, dict(row, checkpoint="wrong"))
     with pytest.raises(ValueError, match="Stale game"):
         ev.evaluate(512, 6)
+
+
+def test_supervisor_prunes_old_unpinned_checkpoints(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[5] / "scripts"))
+    import schema15_live_supervisor as sup
+
+    train = tmp_path / "train"
+    ema_dir = train / "ema" / "0000"
+    ema_dir.mkdir(parents=True)
+    ema_file = ema_dir / "v64.pt"
+    ema_file.write_bytes(b"ema-archive")
+    versions = [0, 64, 128, 192, 256, 320, 384, 448, 512, 576, 640, 704]
+    for v in versions:
+        (train / f"v{v}.pt").write_bytes(b"x" * 1024)
+        (train / f"v{v}.json").write_text("{}", encoding="utf-8")
+    for pinned in (0, 256, 512):
+        (train / f"v{pinned}.pin").touch()
+    (train / "latest.json").write_text(json.dumps({"version": 704}), encoding="utf-8")
+    state = {"best_ema": {"version": 128, "wins": 10}, "milestones": {"v512": {}}}
+
+    removed, freed_gib = sup.prune_unpinned_checkpoints(train, state, keep_unpinned=4)
+    assert removed == 3 and freed_gib > 0
+    remaining = sorted(int(p.stem[1:]) for p in train.glob("v*.pt"))
+    # Keeps pinned (0, 256, 512), best_ema ref (128), latest (704), and 4 newest unpinned (384, 448, 576, 640).
+    assert remaining == [0, 128, 256, 384, 448, 512, 576, 640, 704]
+    for deleted in (64, 192, 320):
+        assert not (train / f"v{deleted}.json").exists()
+    assert ema_file.read_bytes() == b"ema-archive"
+
+
+def test_gapv10_compatible_sources_transition():
+    current = runner.training_sources()
+    assert runner.compatible_sources({"scratch": {}, "training_sources": current}, "r", True)
+    assert runner.compatible_sources(
+        {"scratch": {}, "training_sources": {**current, **runner.PRE_GAPV10_SOURCES}}, "r", True
+    )
+    assert runner.compatible_sources(
+        {"scratch": {}, "training_sources": {**current, **runner.PRE_GAPV9_SOURCES}}, "r", True
+    )
+    assert not runner.compatible_sources(
+        {"scratch": {}, "training_sources": {**current, "live.py": "0" * 64}}, "r", True
+    )
+    assert not runner.compatible_sources(
+        {"training_sources": {**current, **runner.PRE_GAPV10_SOURCES}}, "r", False
+    )

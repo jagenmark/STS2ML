@@ -5,6 +5,7 @@ leaving each milestone, and tracks raw, 5M and 40M EMA wins independently.
 """
 
 import argparse
+import ctypes
 from datetime import datetime, timezone
 import json
 import os
@@ -27,6 +28,9 @@ SCRATCH_MILESTONES = (512, 768, 1024)
 INITIAL_MILESTONES = (128, 256, 512, 896)
 MILESTONE_STEP = 512
 MIN_DISK_GIB = 12.0
+KEEP_UNPINNED_CHECKPOINTS = 4
+DESKTOP_MIN_RAM_GIB = 4.8
+DESKTOP_MIN_COMMIT_GIB = 7.2
 MAX_SAME_CKPT_RETRIES = 3
 
 
@@ -49,6 +53,41 @@ def current_version() -> int:
 
 def free_disk_gib() -> float:
     return shutil.disk_usage(REPO).free / (1 << 30)
+
+
+def free_ram_commit_gib() -> tuple[float, float]:
+    status = (ctypes.c_ulonglong * 8)()
+    status[0] = ctypes.sizeof(status)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        raise OSError("Cannot sample Windows memory headroom")
+    return status[2] / (1 << 30), status[4] / (1 << 30)
+
+
+def is_desktop_ram_yield(live_dir: Path = LIVE) -> bool:
+    if has_nonfinite_error() or free_disk_gib() < 15.0:
+        return False
+    for p in (live_dir / "resume.json", live_dir / "run.json"):
+        if not p.exists():
+            continue
+        try:
+            err = str(json.loads(p.read_text(encoding="utf-8", errors="ignore")).get("error") or "")
+        except Exception:
+            continue
+        if "Helmer desktop guard tripped" in err or "Desktop four-sample restart gate unavailable" in err:
+            return True
+    return False
+
+
+def sleep_with_stop_check(seconds: int, live_dir: Path = LIVE) -> bool:
+    """Sleep up to `seconds`, returning True early if STOP appears."""
+    remaining = seconds
+    while remaining > 0:
+        if (live_dir / "STOP").exists():
+            return True
+        step = min(5, remaining)
+        sleep(step)
+        remaining -= step
+    return (live_dir / "STOP").exists()
 
 
 def _is_reparse(path: Path) -> bool:
@@ -165,6 +204,55 @@ def pin_version(v: int, mode="legacy"):
         raise FileNotFoundError("Original v51.pt / v51.pin must remain intact")
 
 
+def prune_unpinned_checkpoints(
+    train_dir: Path | None = None,
+    state: dict | None = None,
+    keep_unpinned: int = KEEP_UNPINNED_CHECKPOINTS,
+) -> tuple[int, float]:
+    """Delete older unpinned v*.pt/.json files, keeping pinned milestones, latest, and the newest unpinned."""
+    root = train_dir if train_dir is not None else TRAIN
+    if _is_reparse(root) or not root.is_dir():
+        return 0, 0.0
+    protected: set[int] = set()
+    latest_path = root / "latest.json"
+    if latest_path.is_file():
+        protected.add(int(json.loads(latest_path.read_text(encoding="utf-8"))["version"]))
+    for pin in root.glob("v*.pin"):
+        if pin.stem[1:].isdigit():
+            protected.add(int(pin.stem[1:]))
+    if state:
+        for key in ("best_raw", "best_ema5m", "best_ema"):
+            entry = state.get(key)
+            if isinstance(entry, dict) and entry.get("version") is not None:
+                protected.add(int(entry["version"]))
+        for mk in state.get("milestones", {}):
+            if isinstance(mk, str) and mk.startswith("v") and mk[1:].isdigit():
+                protected.add(int(mk[1:]))
+    unpinned = sorted(
+        int(p.stem[1:])
+        for p in root.glob("v*.pt")
+        if not _is_reparse(p) and p.stem[1:].isdigit() and int(p.stem[1:]) not in protected
+    )
+    if keep_unpinned > 0:
+        to_delete = unpinned[:-keep_unpinned]
+    else:
+        to_delete = unpinned
+    removed = 0
+    reclaimed = 0
+    for v in to_delete:
+        pt = root / f"v{v}.pt"
+        if _is_reparse(pt) or not pt.is_file():
+            continue
+        reclaimed += pt.stat(follow_symlinks=False).st_size
+        pt.unlink()
+        removed += 1
+        rec = root / f"v{v}.json"
+        if rec.is_file() and not _is_reparse(rec):
+            reclaimed += rec.stat(follow_symlinks=False).st_size
+            rec.unlink()
+    return removed, reclaimed / (1 << 30)
+
+
 def scratch_eval(v, state):
     state["status"] = f"evaluating_v{v}"
     save_state(state)
@@ -192,6 +280,13 @@ def scratch_eval(v, state):
         milestone[f"{key}_wins"] = wins
     state["milestones"][f"v{v}"] = milestone
     save_state(state)
+    pruned, freed_gib = prune_unpinned_checkpoints(TRAIN, state)
+    if pruned:
+        print(
+            f"[{now_iso()}] [SUPERVISOR] Pruned {pruned} old unpinned checkpoints "
+            f"(+{freed_gib:.2f} GiB, free={free_disk_gib():.2f} GiB)",
+            flush=True,
+        )
 
 
 def run_eval(v: int, state: dict):
@@ -234,6 +329,13 @@ def run_eval(v: int, state: dict):
         state["best_ema"] = dict(version=v, wins=ew, n=192)
         pin_version(v)
     save_state(state)
+    pruned, freed_gib = prune_unpinned_checkpoints(TRAIN, state)
+    if pruned:
+        print(
+            f"[{now_iso()}] [SUPERVISOR] Pruned {pruned} old unpinned checkpoints "
+            f"(+{freed_gib:.2f} GiB, free={free_disk_gib():.2f} GiB)",
+            flush=True,
+        )
     print(
         f"[{now_iso()}] [SUPERVISOR] Milestone v{v} eval: raw={rw}/192 ({100*rw/192:.2f}%) | "
         f"ema={ew}/192 ({100*ew/192:.2f}%) | best_raw=v{state['best_raw']['version']}({state['best_raw']['wins']}/192)",
@@ -259,6 +361,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("legacy", "scratch"), default="legacy")
     parser.add_argument("--practice-lanes", type=int, choices=(0, 6))
+    parser.add_argument("--desktop", action="store_true")
+    parser.add_argument("--desktop-groups", type=int, choices=(1, 2, 4), default=2)
     args = parser.parse_args()
     scratch = args.mode == "scratch"
     if not scratch and args.practice_lanes is not None:
@@ -273,14 +377,25 @@ def main():
     env = os.environ.copy()
     env["PYTHONPATH"] = str(REPO / "experiments" / "silent_online" / "public_ppo")
     state = load_state(args.mode, lanes, effective_rows)
+    state["config"]["desktop"] = bool(args.desktop)
+    state["config"]["desktop_groups"] = args.desktop_groups if args.desktop else None
     if not scratch:
         pin_version(51)
     state["status"] = "running"
-    state["events"].append(dict(time=now_iso(), event="supervisor_start", version=current_version()))
+    state["events"].append(
+        dict(
+            time=now_iso(),
+            event="supervisor_start",
+            version=current_version(),
+            desktop=bool(args.desktop),
+            desktop_groups=args.desktop_groups if args.desktop else None,
+        )
+    )
     save_state(state)
 
     same_ckpt_failures = 0
     last_failed_v = None
+    waiting_ram_logged = False
 
     while True:
         if (LIVE / "STOP").exists():
@@ -308,13 +423,30 @@ def main():
             pin_version(cur, args.mode)
             scratch_eval(cur, state)
             continue
+        if args.desktop:
+            ram_gib, commit_gib = free_ram_commit_gib()
+            if ram_gib < DESKTOP_MIN_RAM_GIB or commit_gib < DESKTOP_MIN_COMMIT_GIB:
+                state["status"] = "desktop_waiting_ram"
+                save_state(state)
+                if not waiting_ram_logged:
+                    print(
+                        f"[{now_iso()}] [SUPERVISOR] Desktop waiting for RAM headroom "
+                        f"(ram={ram_gib:.2f}/{DESKTOP_MIN_RAM_GIB} GiB, "
+                        f"commit={commit_gib:.2f}/{DESKTOP_MIN_COMMIT_GIB} GiB)...",
+                        flush=True,
+                    )
+                    waiting_ram_logged = True
+                sleep_with_stop_check(30)
+                continue
+            waiting_ram_logged = False
         target = next_milestone(cur, args.mode)
         seg = min(256, target - cur)
         state["status"] = f"training_v{cur}_to_v{target}"
         save_state(state)
+        mode_tag = f"{args.mode}+desktop(g={args.desktop_groups})" if args.desktop else args.mode
         print(
             f"\n[{now_iso()}] [SUPERVISOR] Launching s15_main: v{cur} -> milestone v{target} "
-            f"(--updates {seg}, mode={args.mode}, disk={disk:.2f} GiB)",
+            f"(--updates {seg}, mode={mode_tag}, disk={disk:.2f} GiB)",
             flush=True,
         )
         t0 = perf_counter()
@@ -322,6 +454,8 @@ def main():
             str(PYTHON), "-u", "-m", "schema15.s15_main", "--live", str(LIVE),
             "--resume", "--mode", args.mode, "--updates", str(seg),
         ]
+        if args.desktop:
+            cmd.extend(["--desktop", "--desktop-groups", str(args.desktop_groups)])
         if scratch:
             cmd.extend(["--effective-rows", str(effective_rows), "--practice-lanes", str(lanes)])
         else:
@@ -347,6 +481,27 @@ def main():
                 state["events"].append(dict(time=now_iso(), event="nonfinite_stop", version=new_v))
                 save_state(state)
                 raise RuntimeError(f"Numerical instability detected at v{new_v}; stopping immediately.")
+            if args.desktop and is_desktop_ram_yield():
+                ram_gib, commit_gib = free_ram_commit_gib()
+                state["status"] = "desktop_waiting_ram"
+                state["events"].append(
+                    dict(
+                        time=now_iso(),
+                        event="desktop_ram_yield",
+                        version=new_v,
+                        ram_gib=round(ram_gib, 2),
+                        commit_gib=round(commit_gib, 2),
+                    )
+                )
+                save_state(state)
+                print(
+                    f"[{now_iso()}] [SUPERVISOR] Desktop yielded cleanly for foreground RAM "
+                    f"(v{new_v}, ram={ram_gib:.2f} GiB, commit={commit_gib:.2f} GiB); waiting...",
+                    flush=True,
+                )
+                waiting_ram_logged = True
+                sleep_with_stop_check(30)
+                continue
             if new_v == cur:
                 same_ckpt_failures = (same_ckpt_failures + 1) if last_failed_v == cur else 1
                 last_failed_v = cur

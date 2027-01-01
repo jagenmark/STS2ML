@@ -344,7 +344,7 @@ class Learner:
 
 
 class ScratchLearner(Learner):
-    """SCRATCH-01 uses constant rates for both groups, including the first update."""
+    """Keep the original protocol rate and schedule both groups by policy update."""
 
     LR = 2e-4
     shuffle_chunk = 8
@@ -360,9 +360,35 @@ class ScratchLearner(Learner):
         }
         self._set_rates()
 
+    BATCH_BOUNDARY = 4608
+    RATE_BOUNDARY_8192 = 6144
+    SECOND_RATE_BOUNDARY_8192 = 7168
+
+    def rows_for_update(self, update):
+        # effective_rows is the immutable starting geometry in protocol.json.
+        if self.practice_lanes == 6 and self.effective_rows == 4096 and update > self.BATCH_BOUNDARY:
+            return 8192
+        return self.effective_rows
+
+    def optimizer_steps_at(self, version, rows):
+        first = min(version, self.BATCH_BOUNDARY)
+        return first * (2 * rows // self.effective_rows) + (version - first) * (
+            2 * rows // self.rows_for_update(version)
+        )
+
+    def rate_for_update(self, update):
+        # One-based updates. Boundary checkpoints retain the previous rate.
+        if self.practice_lanes == 6 and self.effective_rows == 4096:
+            if update > self.SECOND_RATE_BOUNDARY_8192:
+                return 1.25e-4
+            if 3072 < update <= self.BATCH_BOUNDARY or update > self.RATE_BOUNDARY_8192:
+                return 1.5e-4
+        return self.LR
+
     def _set_rates(self):
+        rate = self.rate_for_update(self.version + 1)
         for group in self.optimizer.param_groups:
-            group["lr"] = self.LR
+            group["lr"] = rate
 
 
 class Reservoir:
