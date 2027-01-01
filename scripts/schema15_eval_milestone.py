@@ -45,8 +45,10 @@ sys.path.insert(0, str(REPO / "experiments" / "silent_online" / "public_ppo"))
 from schema15 import distill_shards as ds
 from schema15.distill_collect import NAME, Teacher, Worker
 from schema15.export import export_actor
+from schema15.manifest import CATALOG
 from schema15.model import Actor, SHAPES
 from schema15.native_actor import NativeActor
+from schema15.projection import resolve
 from schema15.trace import guard
 from schema15.distill_eval import predict_student
 
@@ -60,6 +62,40 @@ def extract_actor_blob(ckpt_path: Path, key: str) -> bytes:
     missing, unexpected = actor.load_state_dict(state, strict=True)
     assert not missing and not unexpected
     return export_actor(actor, bf16=True)
+
+
+RARITY_FIELDS = ("common", "uncommon", "rare", "rare_upgraded")
+
+
+def entry_rarities(st):
+    """Count copies in the permanent deck. Omit incomplete snapshots, including legacy cards."""
+    player = st.get("player") or {}
+    deck = st.get("deck") or player.get("deck")
+    if deck is None or len(deck) != player.get("deck_size", len(deck)):
+        return {}
+    counts = dict.fromkeys(RARITY_FIELDS, 0)
+    for card in deck:
+        if not isinstance(card, dict):
+            return {}
+        identity = card.get("id")
+        if isinstance(identity, str) and identity not in CATALOG:
+            try:
+                identity = resolve(identity, "CARD")
+            except ValueError:
+                identity = None
+        model = CATALOG.get(identity, {}) if isinstance(identity, str) else {}
+        rarity = model.get("rarity") or card.get("rarity")
+        if not isinstance(rarity, str):
+            return {}
+        key = rarity.rsplit(".", 1)[-1].lower()
+        if key in ("common", "uncommon", "rare"):
+            counts[key] += 1
+            if key == "rare":
+                level = card.get("upgrades", card.get("upgrade_level", card.get("upgraded")))
+                counts["rare_upgraded"] += bool(level)
+        elif key not in ("basic", "ancient", "event", "special", "status", "curse", "token", "quest"):
+            return {}
+    return counts
 
 
 def deck_summary(st: dict) -> dict:
@@ -140,9 +176,9 @@ def run_game(dual, student, seed, idx, *, selector=None):
         if ac > max_act or (ac == max_act and fl > max_floor):
             max_act, max_floor = ac, fl
         if ac >= 2 and act2_entry is None:
-            act2_entry = deck_summary(st)
+            act2_entry = deck_summary(st) | entry_rarities(st)
         if ac >= 3 and act3_entry is None:
-            act3_entry = deck_summary(st)
+            act3_entry = deck_summary(st) | entry_rarities(st)
 
         if frame.steps % 128 == 0:
             guard()
@@ -304,6 +340,7 @@ def summarize(items):
             upgrades=statistics.mean(e["upgraded"] for e in es),
             relics=statistics.mean(e["relics"] for e in es),
             deck_size=statistics.mean(e["deck_size"] for e in es),
+            **{k: statistics.mean(e[k] for e in es) for k in RARITY_FIELDS if all(k in e for e in es)},
         )
 
     return dict(

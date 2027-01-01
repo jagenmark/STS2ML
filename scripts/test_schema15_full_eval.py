@@ -254,3 +254,38 @@ def test_v768_ema5m_smoke():
     assert data["card_values"] and data["value_calibration"]
     assert data["shop"]["visits"] == 4 and data["rest_site"]["smith_chosen"] == 6
     assert data["combat_profile"]["by_room"]["Elite"]["fights"] == 2
+
+
+def test_inventory_resume_and_eligible_states():
+    inv = full.inventory.Inventory()
+    relic, potion = {"id": "RELIC.A"}, {"id": "POTION.A"}
+    resumed = full.inventory.Inventory()
+    for i in range(18):
+        t = SimpleNamespace(samples={}, relics={"RELIC.A": ("equipped", relic)},
+                            potions={"POTION.A": ("belt", potion)})
+        player = dict(relics=[relic] if i == 0 else [], potion_slots=[0 if i == 1 else -1])
+        act = 2 if i == 17 else 1
+        frame = SimpleNamespace(steps=1, actions=[], state=dict(context=dict(act=act), player=player))
+        full.inventory.observe(t, str(i), frame, 0)
+        t.inventory_probe = inv.save(t)
+        resumed.extend(*full.inventory.unpack(t))
+    assert resumed.samples == inv.samples and resumed.items == inv.items
+    assert resumed.counts == {1: 16, 2: 1}
+
+    def infer(state, actions):
+        player = state["player"]
+        if player.get("potions"):
+            return state["context"]["act"]
+        return 0
+
+    result = full.inventory.score(resumed, infer, lambda: None, str)
+    r, p = result["relic_values"][0], result["potion_values"][0]
+    assert r["base_n"] == p["base_n"] == 16
+    assert p["by_act"]["2"] == dict(delta_v=2, base_n=1, stderr=None)
+    assert p["stderr"] == pytest.approx(1 / 16)
+    assert resumed.samples[0]["state"]["player"]["potion_slots"] == [-1]
+    with pytest.raises(ValueError, match="baseline"):
+        full.inventory.score(resumed, lambda *_: 1, lambda: None, str)
+    with pytest.raises(ValueError, match="Nonfinite"):
+        full.inventory.score(resumed, lambda s, a: float("nan") if infer(s, a) else 0,
+                             lambda: None, str)

@@ -55,6 +55,22 @@ class EvalRoute:
         self.acts = {}
         self.visit = None
         self.opening = {}
+        self.treasure_seen = False
+
+    def observe_treasure(self, lines, player):
+        """Use only the current map move's engine output, after the policy step."""
+        visit = self.visit
+        if not visit or not any(line.startswith(b"[SIM] Treasure room ") for line in lines):
+            return
+        first = not self.treasure_seen
+        self.treasure_seen = True
+        visit["room"] = "Treasure"
+        if (first and visit.get("automatic") and not visit.get("relic_changes")
+                and visit["inventory"][0]["gold"] == visit["inventory"][-1]["gold"]
+                and any(r["id"] == "RELIC.SILVER_CRUCIBLE" for r in player.get("relics") or ())
+                and not any(line.startswith((b"[SIM] Auto-picking treasure", b"[SIM] Treasure relic pick:"))
+                            for line in lines)):
+            visit["empty_chest"] = "RELIC.SILVER_CRUCIBLE"
 
     def observe_opening(self, state):
         ctx = state["context"]
@@ -122,6 +138,19 @@ class EvalRoute:
         visit["hp_out"] = 0 if state["decision"] == "game_over" and state.get("victory") is False else hp
         if action.kind == "select_map_node":
             visit.update(floor=ctx["floor"], room=ctx.get("room_type"))
+            if state["decision"] == "map_select" and ctx["act"] == before["context"]["act"]:
+                visit["automatic"] = True
+        if "relics" in before["player"] and "relics" in state["player"]:
+            old, new = (p["player"]["relics"] or [] for p in (before, state))
+            if old != new:
+                for change, source, other in (("added", new, old), ("removed", old, new)):
+                    remaining = [r["id"] for r in other]
+                    for relic in source:
+                        if relic["id"] in remaining:
+                            remaining.remove(relic["id"])
+                        else:
+                            visit.setdefault("relic_changes", []).append(
+                                dict(change=change, id=relic["id"], name=relic.get("name") or relic["id"]))
         for observed in (before, state):
             if observed.get("event_name") and observed["context"]["act"] == before["context"]["act"]:
                 visit.update(event=observed["event_name"], event_id=observed.get("event_id"))

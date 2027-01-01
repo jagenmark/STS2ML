@@ -42,15 +42,34 @@ if __name__ in ("__main__", "__mp_main__"):
 
 import numpy as np
 from schema15_scratch_eval import KEYS, LIVE, block1, check, panel, torch
+from schema15_eval_milestone import entry_rarities
 from schema15.model import Actor, Critic, SHAPES
 from schema15.accelerated import FastRows
 from schema15.native_actor import DLL, NativeActor, Staged
 from schema15.export import export_actor
 from schema15.manifest import manifest_hash, execution_fingerprint
+from schema15 import overlap_runner as runner
 from schema15.overlap_runner import digest, state_fingerprint, verify_native_parity
 from schema14_report import Trace, legacy, summarize_card_modifications
 from schema14_valuation import intervene, stats
 from observations import deck_card
+import schema15_inventory as inventory
+
+
+def allowed_execution_fingerprints(version, scratch):
+    allowed = {execution_fingerprint()} | runner.COMPATIBLE_RESUME_EXECUTION_FINGERPRINTS
+    if scratch:
+        for boundary, name in (
+            (3072, "PRE_SCRATCH02_EXECUTION"),
+            (4608, "PRE_SCRATCH03_EXECUTION"),
+            (6144, "PRE_SCRATCH04_EXECUTION"),
+            (7168, "PRE_SCRATCH05_EXECUTION"),
+            (7191, "PRE_REPLAY_EXECUTION"),
+            (8192, "PRE_GAPV10_EXECUTION"),
+        ):
+            if version <= boundary and hasattr(runner, name):
+                allowed.add(getattr(runner, name))
+    return allowed
 
 
 def pinned(version):
@@ -65,7 +84,7 @@ def pinned(version):
         and c["bundle"] == panel.bundle.SIGNATURE
         and c["native"] == digest(DLL)
         and c["manifest"] == manifest_hash()
-        and c["execution_fingerprint"] == execution_fingerprint()
+        and c["execution_fingerprint"] in allowed_execution_fingerprints(version, "scratch" in c)
         and ck.stat().st_size == meta["bytes"]
         and digest(ck) == meta["sha256"]
     ):
@@ -174,7 +193,11 @@ def play(seed):
     observer = panel.cross.Trace(session)
     frame = observer.start(seed, 0, True)
     values = []
+    entries = {}
     while not frame.done:
+        act = frame.state.get("act")
+        if act in (2, 3) and act not in entries:
+            entries[act] = entry_rarities(frame.state)
         if frame.steps % 128 == 0:
             check()
         _, _, d = observer.observe(frame)
@@ -195,18 +218,29 @@ def play(seed):
             and action.kind
             in ("select_card_reward", "skip_card_reward", "choose_card_reward_alternative")
         ):
+            inventory.observe(trace.t, seed, frame, value)
             values.extend(policy.offers(frame, value, session))
         before = replace(frame, actions=d.bindings)
+        if action.kind == "select_map_node":
+            log = session.env._host.folder / "engine.log"
+            offset = log.stat().st_size
         frame = session.step(action)
         trace.step(before, picked, frame.state, logits, value)
+        if action.kind == "select_map_node":
+            with log.open("rb") as stream:
+                stream.seek(offset)
+                trace.t.route.observe_treasure(stream.read().splitlines(), before.state["player"])
     if not frame.step_limit and frame.state.get("decision") != "game_over":
         raise ValueError("Incomplete Block 1 game")
     row, t = trace.finish(session.env)
+    for act, counts in entries.items():
+        if counts:
+            row[f"act{act}_rarities"] = counts
     return row, t, values
 
 
 def telemetry(t, values):
-    """JSON resume data for the legacy reducers, excluding all model inputs."""
+    """JSON resume data for the legacy reducers, with bounded public probes stored separately by capture."""
     fields = (
         "rewards",
         "smith",
@@ -346,6 +380,9 @@ def load_game(folder, seed, identity, index):
 
 
 def capture(folder, seeds, identity, workers, args, results):
+    probes = inventory.Inventory()
+    for _, t in results.values():
+        probes.extend(*inventory.unpack(t))
     missing = [s for s in seeds if s not in results]
     if not missing:
         return
@@ -372,6 +409,8 @@ def capture(folder, seeds, identity, workers, args, results):
                 route=digest(folder / "routes" / f"{seed}.json"),
                 telemetry=telemetry(t, values),
             )
+            if probe := probes.save(t):
+                cache["telemetry"]["inventory_probe"] = probe
             legacy.write(
                 folder / "games" / f"{seed}.json",
                 dict(cache, checksum=checksum(cache)),
@@ -417,6 +456,26 @@ def evaluate(version, weight_key="ema5m", workers=1, limit=192, idle=False, outp
         return publish(folder, identity, seeds, workers, idle, ck, meta)
 
 
+@torch.inference_mode()
+def inventory_values(results, ck, key, fingerprint):
+    probes = inventory.Inventory()
+    for _, trace in results:
+        probes.extend(*inventory.unpack(trace))
+    if not probes.samples:
+        return {}
+    check()
+    torch.set_num_threads(1)
+    model = Policy(ck, key, fingerprint)
+    facts = panel.Facts(search=panel.Native(solve=panel.kernels().solve))
+    cache = panel.FastRows(panel._codec().json.encode)
+
+    def infer(state, actions):
+        d = panel.cross.project_student(state, actions, mode=1, calculate=True, cache=cache, facts=facts)
+        return model.value(d)
+
+    return inventory.score(probes, infer, check, legacy.item_name)
+
+
 def publish(folder, identity, seeds, workers, idle, ck, meta):
     limit = len(seeds)
     key = identity["weights"]
@@ -434,6 +493,7 @@ def publish(folder, identity, seeds, workers, idle, ck, meta):
     capture(folder, seeds, identity, workers, args, games)
     results = [games[seed] for seed in seeds]
     report = summarize(results, identity)
+    report.update(inventory_values(results, ck, key, args[2]))
     check()
     if pinned(meta["contract"]["clock"]["version"]) != (ck, meta):
         raise ValueError("Checkpoint changed during evaluation")
