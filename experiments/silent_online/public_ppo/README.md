@@ -2,6 +2,11 @@
 
 [Schema 15 architecture](../../../docs/architecture.md) · [Operations](../../../docs/windows-workstation.md) · [Test commands](../../../AGENTS.md#verification--test-commands)
 
+## Schema 16 and learner benchmarks
+
+- [Schema 16 qualification](schema16/QUALIFICATION.md) covers offline migration, replay and validation.
+- [Learner performance lab](learner_perf_lab/README.md) describes the isolated CPU and ROCm benchmarks.
+
 ## Schema 15
 
 | Concern | Entry points |
