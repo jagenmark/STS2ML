@@ -1,6 +1,11 @@
 # Scripts
 
-## Schema 15
+## Schema 16 (Active)
+
+- [s16_supervisor.py](s16_supervisor.py) runs continuous Schema 16 training (`s16_live.trainer`) and automatic 512-update CPU milestone evaluations (`s16_live.evaluator`) under a single lockfile, with graceful `STOP`, finite checks, and safe checkpoint pruning.
+- [s16_watchdog.py](s16_watchdog.py) is the single lightweight external watchdog that wakes the recovery thread only on real crashes, stalls, or nonfinite errors.
+
+## Schema 15 (Stopped)
 
 - [Live supervisor](schema15_live_supervisor.py) coordinates segments, retries and milestones. Follow the [workstation guide](../docs/windows-workstation.md) before operating it.
 - [Scratch panels](schema15_scratch_eval.py) evaluate the three weight types. [Full evaluation](schema15_full_eval.py) exports map and card traces. [Legacy milestones](schema15_eval_milestone.py) use the earlier protocol.

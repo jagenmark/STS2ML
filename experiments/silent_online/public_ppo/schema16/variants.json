@@ -1,0 +1,21 @@
+{
+  "adapter": "1580a6b5f6f555c8ea811cebdf46537ffcd0f24429f1043555f2b516ad053cbc",
+  "codec": "6f073fd338896efd85c829d630da2875beb8eba7f7781e3ec9ac761aa89346af",
+  "modules": [
+    {
+      "arm": "",
+      "name": "n10ir35",
+      "receipt": "03c869f8f3c1c2baf5dd4c77c416fecf7f1994f4199e8e02e6208385e722238f"
+    },
+    {
+      "arm": "",
+      "name": "n10loop1",
+      "receipt": "af9b84b507c554c6ec01bd5a49f1e7d0e1ca029ec84e44a359488481b4de2460"
+    },
+    {
+      "arm": "",
+      "name": "n10vis1",
+      "receipt": "90a99327745b6f68b901b1e3b3e9bc112cafed6329a1e131710e1d3d5d0cd2f8"
+    }
+  ]
+}

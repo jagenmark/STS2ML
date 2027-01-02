@@ -1,0 +1,14 @@
+# Exclude large runtime outputs, archives, and temporary scratch from agent/ripgrep searches
+artifacts/
+output/
+tmp/
+docs/archive/
+scripts/archive/
+scripts/legacy/
+experiments/silent_online/public_ppo/legacy/
+.venv/
+__pycache__/
+*.pyc
+*.pyd
+*.pt
+*.npz

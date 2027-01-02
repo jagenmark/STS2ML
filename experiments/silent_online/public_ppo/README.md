@@ -2,7 +2,17 @@
 
 [Schema 15 architecture](../../../docs/architecture.md) · [Operations](../../../docs/windows-workstation.md) · [Test commands](../../../AGENTS.md#verification--test-commands)
 
-## Schema 15
+## Schema 16 (Active Live Run)
+
+| Concern | Entry points |
+| --- | --- |
+| Live supervision & watchdog | [s16_supervisor.py](../../../scripts/s16_supervisor.py) runs continuous training + 512-update CPU milestone evals. [s16_watchdog.py](../../../scripts/s16_watchdog.py) monitors health and wakes recovery only on real errors/stalls. |
+| Live runtime & win head | [s16_live/trainer.py](s16_live/trainer.py), [s16_live/win_head.py](s16_live/win_head.py), [s16_live/workers.py](s16_live/workers.py), [s16_live/journal.py](s16_live/journal.py), [s16_live/config.py](s16_live/config.py) |
+| Milestone evaluation | [s16_live/evaluator.py](s16_live/evaluator.py) + `s16_live/eval_kit/` (Block 1 192-seed × 3-arm panel + Karta route export + `notes-index.json`) |
+| Core Schema 16 model & checkpoint | [schema16/](schema16/) (`model.py`, `learner.py`, `checkpoint.py`, `collector.py`, `migration.py`, `native.py`, [qualification](schema16/QUALIFICATION.md)). Keep `schema16/` execution-fingerprinted files unchanged to preserve checkpoint compatibility. |
+| CPU tests | [s16_live/test_s16_live.py](s16_live/test_s16_live.py) |
+
+## Schema 15 (Stopped Origin)
 
 | Concern | Entry points |
 | --- | --- |

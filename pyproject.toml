@@ -24,10 +24,11 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = [
     "tests",
+    "experiments/silent_online/public_ppo/s16_live/test_s16_live.py",
     "experiments/silent_online/public_ppo/schema15/tests/test_contract.py",
     "experiments/silent_online/public_ppo/test_rollout_shard.py",
 ]
-pythonpath = ["src", "."]
+pythonpath = ["src", ".", "experiments/silent_online/public_ppo", "scripts"]
 
 [tool.ruff]
 target-version = "py311"
