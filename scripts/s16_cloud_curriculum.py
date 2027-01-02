@@ -395,8 +395,10 @@ def _capture_one_seed(args: tuple[int, str, dict, str]) -> dict:
             )
             atomic_write_bytes(cache_path, canonical_bytes(record))
             return record
-        except TimeoutError:
-            if attempt == 2:
+        except (TimeoutError, RuntimeError) as exc:
+            msg = str(exc).lower()
+            retryable = isinstance(exc, TimeoutError) or "timeout" in msg or "host closed" in msg
+            if not retryable or attempt == 2:
                 raise
     raise RuntimeError(f"Unreachable capture retry exit for {seed}")
 
@@ -414,32 +416,40 @@ def _run_trials_for_opening(args: tuple[dict, int, str]) -> dict:
 
     opening = item["opening"]
     opening_sha = sha256_obj(opening)
-    with ExitStack() as stack:
-        sess = eval16.Session(stack, live_root, runtime)
-        lane = sess.env
-        lane.public_cache = CollectorRows(sess.encoder.fast_encode)
+    for attempt in range(3):
+        try:
+            with ExitStack() as stack:
+                sess = eval16.Session(stack, live_root, runtime)
+                lane = sess.env
+                lane.public_cache = CollectorRows(sess.encoder.fast_encode)
 
-        def restore_once() -> None:
-            with _observe_lane(lane, item["index"]) as rec:
-                lane.restore_verified(opening["saved"], opening["proof"])
-                if rec.pending is None or canonical_bytes(rec.pending) != canonical_bytes(opening):
-                    raise ValueError(f"Opening restore mismatch on {item['seed']} ord={item['ordinal']}")
+                def restore_once() -> None:
+                    with _observe_lane(lane, item["index"]) as rec:
+                        lane.restore_verified(opening["saved"], opening["proof"])
+                        if rec.pending is None or canonical_bytes(rec.pending) != canonical_bytes(opening):
+                            raise ValueError(f"Opening restore mismatch on {item['seed']} ord={item['ordinal']}")
 
-        restore_once()
-        greedy = _policy_fight(lane, actor, rng=None)
-        expected_alive = not item["dead"]
-        expected_hp_loss = item["hp_loss"]
-        if greedy["alive"] != expected_alive or (opening["start"]["hp"] - greedy["hp"]) != expected_hp_loss:
-            raise ValueError(
-                f"Greedy continuation mismatch on {item['seed']} ord={item['ordinal']}: "
-                f"got alive={greedy['alive']} hp={greedy['hp']} vs expected alive={expected_alive} loss={expected_hp_loss}"
-            )
-        sampled = []
-        for draw_idx in range(1, k_draws + 1):
-            restore_once()
-            seed_val = int(sha256_obj([panel_sha, opening_sha, draw_idx])[:16], 16)
-            trial = _policy_fight(lane, actor, rng=np.random.default_rng(seed_val))
-            sampled.append(dict(draw=draw_idx, seed=seed_val, **trial))
+                restore_once()
+                greedy = _policy_fight(lane, actor, rng=None)
+                expected_alive = not item["dead"]
+                expected_hp_loss = item["hp_loss"]
+                if greedy["alive"] != expected_alive or (opening["start"]["hp"] - greedy["hp"]) != expected_hp_loss:
+                    raise ValueError(
+                        f"Greedy continuation mismatch on {item['seed']} ord={item['ordinal']}: "
+                        f"got alive={greedy['alive']} hp={greedy['hp']} vs expected alive={expected_alive} loss={expected_hp_loss}"
+                    )
+                sampled = []
+                for draw_idx in range(1, k_draws + 1):
+                    restore_once()
+                    seed_val = int(sha256_obj([panel_sha, opening_sha, draw_idx])[:16], 16)
+                    trial = _policy_fight(lane, actor, rng=np.random.default_rng(seed_val))
+                    sampled.append(dict(draw=draw_idx, seed=seed_val, **trial))
+            break
+        except (TimeoutError, RuntimeError) as exc:
+            msg = str(exc).lower()
+            retryable = isinstance(exc, TimeoutError) or "timeout" in msg or "host closed" in msg
+            if not retryable or attempt == 2:
+                raise
 
     return dict(
         row_index=item["row_index"],
