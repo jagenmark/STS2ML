@@ -89,7 +89,7 @@ def runtime_env(live_root: Path = DEFAULT_LIVE_ROOT, *, gap: str = "gap-v10") ->
     dll = next(rt.glob("schema16_native-*.dll")).resolve(strict=True)
     codec = next(rt.glob("_s16_public-*.pyd")).resolve(strict=True)
     host = (rt / "host").resolve(strict=True)
-    parity = (rt / "parity-nonzero.json").resolve(strict=True)
+    parity = (Path(__file__).with_name("parity-346c704e.json")).resolve(strict=True)
     return {
         "STS2_S14_BANK": "silent-mix-v2",
         "STS2_S14_HUMAN": "human-mix-v3",
@@ -104,7 +104,7 @@ def runtime_env(live_root: Path = DEFAULT_LIVE_ROOT, *, gap: str = "gap-v10") ->
         "S16_PUBLIC_CODEC": str(codec),
         "S16_PUBLIC_CODEC_SHA256": sha256_file(codec),
         "S16_EVAL_PARITY": str(parity),
-        "S16_EVAL_PARITY_DIGEST": "a3da6f4fd07a47012300a852fa4249d1f60d2a8f676fda92b7bd6c846285678b",
+        "S16_EVAL_PARITY_DIGEST": "7be75a3f633ce73bada854b1e56bcb5852e846dcb5b8b9a46be5fc1a523a9893",
         "S16_RUNTIME_DIR": str(rt),
         "OMP_NUM_THREADS": "1",
         "OPENBLAS_NUM_THREADS": "1",
