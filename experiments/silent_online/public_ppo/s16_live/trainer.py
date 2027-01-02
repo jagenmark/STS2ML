@@ -34,6 +34,7 @@ from .config import (
     free_disk_gib,
     free_ram_commit_gib,
     load_runtime,
+    restore_inherited_acl,
     runtime_dir,
 )
 from .journal import Journal
@@ -180,6 +181,13 @@ def run_segment(
         )
         last_row["win_seal_sha256"] = win_head.seal_win_state(
             train_dir, version, new_receipt, win_pt_sha, run_id, parent_receipt, win_obj["steps"]
+        )
+        restore_inherited_acl(
+            train_dir / "latest.s16.json",
+            train_dir / f"trained-v{version}.s16.json",
+            train_dir / f"trained-v{version}.s16.pt",
+            train_dir / f"win-v{version}.json",
+            train_dir / f"win-v{version}.pt",
         )
         state.published = new_receipt
         hb.version = version

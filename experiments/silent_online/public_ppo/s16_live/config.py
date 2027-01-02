@@ -55,14 +55,30 @@ def sha256_file(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def restore_inherited_acl(*paths: Path) -> None:
+    """Restore inherited Windows directory ACLs on files created inside 0o700 temp dirs."""
+    if os.name != "nt":
+        return
+    import subprocess
+
+    for path in paths:
+        if path.exists():
+            subprocess.run(
+                ["icacls", str(path), "/reset", "/Q"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+                check=False,
+            )
+
+
 def atomic_write_json(path: Path, data: dict) -> None:
-    """Write JSON atomically in the same directory with Windows sharing-violation retry."""
+    """Write JSON atomically in the same directory, preserving inherited Windows ACLs."""
     raw = (json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
-    tmp = Path(tmp_name)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{time.time_ns()}.tmp")
     try:
-        with os.fdopen(fd, "wb") as handle:
+        with tmp.open("wb") as handle:
             handle.write(raw)
             handle.flush()
             os.fsync(handle.fileno())
