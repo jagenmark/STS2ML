@@ -54,8 +54,19 @@ def current_checkpoint(live_root: Path) -> tuple[int, str]:
     return int(latest["version"]), str(latest["receipt"])
 
 
-def is_milestone_evaluated(live_root: Path, version: int) -> bool:
-    return (live_root / f"eval-v{version}.json").is_file()
+def is_milestone_evaluated(live_root: Path, version: int, state: dict | None = None) -> bool:
+    if not (live_root / f"eval-v{version}.json").is_file():
+        return False
+    if state is not None and f"v{version}" in state.get("milestones", {}):
+        return True
+    idx_path = live_root / "notes-index.json"
+    if idx_path.is_file():
+        try:
+            entries = json.loads(idx_path.read_text(encoding="utf-8")).get("entries", {})
+            return any(k.startswith(f"s16-v{version}-") for k in entries)
+        except Exception:
+            return False
+    return True
 
 
 def load_state(path: Path) -> dict:
@@ -179,7 +190,7 @@ def supervise(
             state["current_receipt"] = receipt
 
             if max_version is not None and version >= max_version:
-                if version % MILESTONE_STEP != 0 or is_milestone_evaluated(live_root, version):
+                if version % MILESTONE_STEP != 0 or is_milestone_evaluated(live_root, version, state):
                     state["status"] = "completed_target"
                     save_state(state_path, state)
                     return 0
@@ -192,7 +203,7 @@ def supervise(
                 return 2
 
             # 1. If we are at an unevaluated 512-update milestone, run CPU evaluation first.
-            if version > ORIGIN_S15_VERSION and version % MILESTONE_STEP == 0 and not is_milestone_evaluated(live_root, version):
+            if version > ORIGIN_S15_VERSION and version % MILESTONE_STEP == 0 and not is_milestone_evaluated(live_root, version, state):
                 run_id = f"s16-v{version}-eval-{datetime.now(timezone.utc):%Y%m%dT%H%M%S}"
                 state["run_id"] = run_id
                 state["status"] = f"eval_v{version}"

@@ -60,7 +60,9 @@ After archiving or moving and recreating either live main directory, restart [ST
 
 ## Codex Cloud evaluator
 
-Helmer serves pinned Schema 15 review ZIPs from `%LOCALAPPDATA%\STS2Evaluator` (`bridge.py` on `http://100.100.200.57:8847/v1/latest`). Do not use browser automation or ask the user to edit/trigger Codex Cloud manually when launching or patching a cloud evaluation — `codex exec --cloud` works directly from the workstation CLI with zero Cloudflare or browser prompts.
+Helmer serves pinned Schema 15 `review` ZIPs and Schema 16 `solver_review` ZIPs from `%LOCALAPPDATA%\STS2Evaluator` (`bridge.py` on `http://100.100.200.57:8847/v1/latest`). Do not use browser automation or ask the user to edit/trigger Codex Cloud manually when launching or patching a cloud evaluation — `codex exec --cloud` works directly from the workstation CLI with zero Cloudflare or browser prompts.
+
+For Schema 16 milestones, use [s16_cloud_curriculum.py](../scripts/s16_cloud_curriculum.py) (`capture --version N` -> `launch` -> `report --version N`), which runs policy trials locally with the native S16 ABI2 actor and sends only a compact `openings.json` + `job.json` ZIP (no `ema.pt`) to Codex Cloud for isolated clean-host `CombatSolver` verification.
 
 1. Run from the trusted repository root (`cwd = STS2ML`) with `OPENAI_*`, `AZURE_OPENAI_*` and `CODEX_*` environment variables stripped (otherwise `codex exec --cloud` rejects untrusted directories such as `System32` under WMI).
 2. Target the `sts2-evaluator` cloud environment directly:

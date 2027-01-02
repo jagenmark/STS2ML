@@ -77,7 +77,15 @@ def validate(row):
                 require(v=="SACRIFICE","unsupported reward")
 
 
+def verified(a,cap,folder):
+    if cap.get("raw",{}).get("context",{}).get("room_type")!="Elite":
+        return combat.verified_solver(a,cap,folder)
+    return combat.verified_solver(a,cap,folder)
+
+
 def panel(work, job):
+    if job["schema"]==14:
+        return [("anchor", read(DATA/"anchor.json")[0])]
     doc = read(work / "openings.json")
     rows = []
     seen = set()
@@ -230,6 +238,40 @@ def decode(raw):
 def sha(raw):
     import hashlib
     return hashlib.sha256(raw).hexdigest()
+
+
+def encode(obj):
+    return json.dumps(obj, separators=(",", ":"), allow_nan=False).encode()
+
+
+def metadata(m):
+    check(type(m["schema"]) is int and m["schema"] in (14,15)
+          and type(m["version"]) is int and 0<=m["version"]<2**63
+          and type(m["run"]) is str and len(m["run"])<=512, "bad metadata types")
+    return m
+
+
+def strip_provenance(job):
+    return dict(job)
+
+
+def unpack(raw, m, work):
+    import io, zipfile
+    from types import SimpleNamespace
+    HEX = re.compile("[0-9a-f]{64}")
+    runtime15 = SimpleNamespace(PIN="0" * 64)
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        names = set(z.namelist())
+        job = decode(z.read("job.json"))
+        if m["schema"]==14:
+            check(job==dict(mode="smoke",schema=14,version=28836) and names=={"job.json"},
+                  "only v28836 smoke is supported for S14")
+        else:
+            check(job["mode"] in ("review","smoke") and "ema.pt" in names, "invalid S15 job")
+            (work/"ema.pt").write_bytes(z.read("ema.pt"))
+            (work/"openings.json").write_bytes(z.read("openings.json"))
+        (work/"job.json").write_bytes(encode(job))
+        return job
 
 
 def atomic(path, raw):
@@ -465,3 +507,150 @@ def test_poll_progress_fetch_sync_and_512_index_limit(tmp_path):
     sync()
     put_calls = [c for c in calls if c[0] == "PUT"]
     assert len(put_calls) == 1 and put_calls[0][1] == "/v1/progress/" + jid and put_calls[0][2] == updated
+
+
+def test_s16_poll_unpack_and_victory_relics_and_solver_review(tmp_path, monkeypatch):
+    import hashlib
+    import io
+    import zipfile
+
+    (tmp_path / "evaluate.py").write_text(MINIMAL_EVALUATE, encoding="utf-8")
+    (tmp_path / "poll.py").write_text(MINIMAL_POLL, encoding="utf-8")
+    patcher.patch_bridge_dir(tmp_path)
+
+    poll = _load_module("patched_poll_s16", tmp_path / "poll.py")
+    ev = _load_module("patched_eval_s16", tmp_path / "evaluate.py")
+
+    # 1. poll.py accepts schema 16 without ema.pt and validates openings_sha256
+    m = poll.metadata(dict(id="a" * 64, bytes=128, schema=16, version=11776, run="s16-live-main"))
+    assert m["schema"] == 16
+
+    openings_doc = {
+        "schema": 16,
+        "version": 11776,
+        "run": "s16-live-main",
+        "openings": [
+            dict(
+                index=0,
+                act_floor=15,
+                encounter="MONSTER.TEST_SUBJECT",
+                greedy_alive=False,
+                start=dict(
+                    id="S15_BLOCK1_0000000",
+                    commands=[{"cmd": "action", "action": "omit_card", "args": {"card_index": 0}}],
+                    hp=40,
+                    maxhp=70,
+                    potions=1,
+                    floor=15,
+                    loc=[3, 15],
+                    room="Boss",
+                    enemy="MONSTER.TEST_SUBJECT",
+                    history=[],
+                    opening="0" * 64,
+                    raw={"decision": "combat_play", "player": {"hp": 40, "max_hp": 70, "potions": [{}]}},
+                ),
+            )
+        ],
+        "hp_bleed": [
+            dict(
+                index=1,
+                act_floor=10,
+                encounter="INFESTED_PRISM",
+                greedy_alive=True,
+                greedy_end_hp=15,
+                start=dict(
+                    id="S15_BLOCK1_0000001",
+                    commands=[{"cmd": "action", "action": "end_turn", "args": {}}],
+                    hp=55,
+                    maxhp=70,
+                    potions=0,
+                    floor=10,
+                    loc=[2, 10],
+                    room="Elite",
+                    enemy="MONSTER.INFESTED_PRISM",
+                    history=[],
+                    opening="1" * 64,
+                    raw={"decision": "combat_play", "player": {"hp": 55, "max_hp": 70, "potions": []}},
+                ),
+            )
+        ],
+    }
+    openings_raw = json.dumps(openings_doc, separators=(",", ":")).encode("utf-8")
+    openings_sha = hashlib.sha256(openings_raw).hexdigest()
+    job_doc = dict(
+        mode="solver_review",
+        schema=16,
+        version=11776,
+        run="s16-live-main",
+        openings="openings.json",
+        openings_sha256=openings_sha,
+        runtime_sha256="0" * 64,
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("job.json", json.dumps(job_doc))
+        z.writestr("openings.json", openings_raw)
+    work = tmp_path / "s16_work"
+    work.mkdir()
+    unpacked = poll.unpack(buf.getvalue(), m, work)
+    assert unpacked["schema"] == 16 and unpacked["mode"] == "solver_review"
+    assert not (work / "ema.pt").exists()
+
+    # 2. _victory_relic_heal handles Chosen Cheese (+1), Strawberry (+7), and both (+8), and rejects mismatch
+    plan = {"AllEnemiesDead": True, "PlayerDead": False, "PlayerHp": 20, "PostCombatRelicHeal": 0}
+    before_cc = {"player": {"hp": 20, "max_hp": 70, "relics": [{"id": "RELIC.CHOSEN_CHEESE"}]}}
+    after_cc = {"decision": "card_reward", "player": {"hp": 21, "max_hp": 71, "relics": [{"id": "RELIC.CHOSEN_CHEESE"}]}}
+    assert ev._victory_relic_heal(before_cc, after_cc, plan, 21) == 1
+
+    before_sb = {"player": {"hp": 20, "max_hp": 70, "relics": []}}
+    after_sb = {"decision": "card_reward", "player": {"hp": 27, "max_hp": 77, "relics": [{"id": "RELIC.STRAWBERRY"}]}}
+    assert ev._victory_relic_heal(before_sb, after_sb, plan, 27) == 7
+
+    after_both = {
+        "decision": "card_reward",
+        "player": {"hp": 28, "max_hp": 78, "relics": [{"id": "RELIC.CHOSEN_CHEESE"}, {"id": "RELIC.STRAWBERRY"}]},
+    }
+    assert ev._victory_relic_heal(before_cc, after_both, plan, 28) == 8
+
+    # Unverified HP mismatch must still fail closed
+    with pytest.raises(ev.Blocked, match="unverified victory relic reward"):
+        ev._victory_relic_heal(before_cc, after_cc, plan, 99)
+
+    # 3. S16 panel() omits S14 anchors and evaluate.main() handles solver_review rows without KeyError
+    rows = ev.panel(work, unpacked)
+    assert len(rows) == 2 and [t for t, _ in rows] == ["openings", "hp_bleed"]
+
+    ev.pool = SimpleNamespace(
+        PoolFailure=ev._PoolFailure,
+        SOLVER_CODES=frozenset({"SOLVER_TIMEOUT"}),
+        integer=lambda x: type(x) is int and x >= 0,
+        capacity=lambda: 2,
+        check=lambda ok: (_ for _ in ()).throw(AssertionError("check failed")) if not ok else None,
+        progress=lambda *a: None,
+    )
+
+    def fake_isolated(_work, _job, _rows, i):
+        track, r = _rows[i]
+        cap = r["start"]
+        return True, dict(
+            index=i,
+            track=track,
+            encounter=r["encounter"],
+            seed_id=cap["id"],
+            capture_index=r["index"],
+            menu_sha256=cap["opening"],
+            source_sha256=ev.digest(cap),
+            opening_sha256=ev.digest(cap),
+            start_hp=cap["hp"],
+            start_potions=cap["potions"],
+            solver=dict(verified=True, alive=(i == 1), end_hp=35 if i == 1 else 0, potions_left=0, steps=12, seconds=0.5),
+        )
+
+    monkeypatch.setattr(ev, "_run_s16_opening_isolated", fake_isolated)
+    (work / "job_id.txt").write_text("d" * 64, encoding="utf-8")
+    ev.main(work)
+    out = json.loads((work / "output.json").read_text(encoding="utf-8"))
+    assert out["status"] == "complete"
+    assert out["report"]["solver_summary"] == {"verified": 2, "survived": 1}
+    assert out["report"]["performance"]["solver_seconds"] == pytest.approx(1.0)
+    assert len(out["report"]["results"]) == 2

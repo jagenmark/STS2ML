@@ -4,6 +4,8 @@
 
 - [s16_supervisor.py](s16_supervisor.py) runs continuous Schema 16 training (`s16_live.trainer`) and automatic 512-update CPU milestone evaluations (`s16_live.evaluator`) under a single lockfile, with graceful `STOP`, finite checks, and safe checkpoint pruning.
 - [s16_watchdog.py](s16_watchdog.py) is the single lightweight external watchdog that wakes the recovery thread only on real crashes, stalls, or nonfinite errors.
+- [s16_cloud_curriculum.py](s16_cloud_curriculum.py) runs the end-to-end Schema 16 cloud curriculum pipeline (`capture` -> `launch` -> `report`): local CPU S16 ABI2 opening capture + 5 sampled draws, compact `solver_review` ZIP staging into `%LOCALAPPDATA%\STS2Evaluator`, `codex exec --cloud` launch, and joined `schema14_gap` encounter weight reporting.
+- [patch_cloud_evaluator.py](patch_cloud_evaluator.py) patches Codex Cloud's `/workspace/target-eval/bridge/{poll.py,evaluate.py}` idempotently with Schema 16 `solver_review` support, deterministic victory-relic HP accounting (`RELIC.CHOSEN_CHEESE`, `RELIC.STRAWBERRY`, `RELIC.PEAR`, `RELIC.MANGO`), isolated clean-host per-row retries, and resumable `/v1/progress/<job_id>` sync.
 
 ## Schema 15 (Stopped)
 
