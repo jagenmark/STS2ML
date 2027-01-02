@@ -13,6 +13,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import s16_cloud_curriculum as s16c
 
 
+def test_retry_only_shared_engine_log():
+    exc = PermissionError(13, "locked", "engine.log")
+    exc.winerror = 32
+    assert s16c._retryable_replay_error(exc)
+    exc.filename = "checkpoint.pt"
+    assert not s16c._retryable_replay_error(exc)
+    exc.filename = "engine.log"
+    exc.winerror = 5
+    assert not s16c._retryable_replay_error(exc)
+
+
 def _make_opening(index: int, encounter: str, *, alive: bool, end_hp: int | None = None) -> dict:
     start = dict(
         id=f"S15_BLOCK1_{index:07d}",

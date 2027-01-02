@@ -345,6 +345,14 @@ def _init_capture_worker(
     )
 
 
+def _retryable_replay_error(exc: Exception) -> bool:
+    # On Windows a retiring simulator can still hold its private log during cleanup.
+    if isinstance(exc, PermissionError):
+        return getattr(exc, "winerror", None) == 32 and Path(exc.filename or "").name == "engine.log"
+    msg = str(exc).lower()
+    return isinstance(exc, TimeoutError) or "timeout" in msg or "host closed" in msg
+
+
 def _capture_one_seed(args: tuple[int, str, dict, str]) -> dict:
     """Replay one Block 1 game, verify against paired-vN receipt, and cache all loss/bleed openings."""
     index, seed, expected_game, cache_path_str = args
@@ -395,10 +403,8 @@ def _capture_one_seed(args: tuple[int, str, dict, str]) -> dict:
             )
             atomic_write_bytes(cache_path, canonical_bytes(record))
             return record
-        except (TimeoutError, RuntimeError) as exc:
-            msg = str(exc).lower()
-            retryable = isinstance(exc, TimeoutError) or "timeout" in msg or "host closed" in msg
-            if not retryable or attempt == 2:
+        except (TimeoutError, RuntimeError, PermissionError) as exc:
+            if not _retryable_replay_error(exc) or attempt == 2:
                 raise
     raise RuntimeError(f"Unreachable capture retry exit for {seed}")
 
@@ -445,10 +451,8 @@ def _run_trials_for_opening(args: tuple[dict, int, str]) -> dict:
                     trial = _policy_fight(lane, actor, rng=np.random.default_rng(seed_val))
                     sampled.append(dict(draw=draw_idx, seed=seed_val, **trial))
             break
-        except (TimeoutError, RuntimeError) as exc:
-            msg = str(exc).lower()
-            retryable = isinstance(exc, TimeoutError) or "timeout" in msg or "host closed" in msg
-            if not retryable or attempt == 2:
+        except (TimeoutError, RuntimeError, PermissionError) as exc:
+            if not _retryable_replay_error(exc) or attempt == 2:
                 raise
 
     return dict(

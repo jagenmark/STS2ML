@@ -132,6 +132,8 @@ def watch(
     health_path = live_root / "watchdog_health.json"
     started_at = time.time()
     consecutive_alerts = 0
+    last_progress = None
+    changed_at = started_at
 
     while True:
         state, detail = diagnose(
@@ -141,6 +143,13 @@ def watch(
             grace_s=grace_s,
             started_at=started_at,
         )
+        hb = read_json(live_root / "runner_heartbeat.json") or {}
+        progress = (hb.get("run_id"), hb.get("phase"), hb.get("progress"), hb.get("evaluation"))
+        if progress != last_progress or state != "ok":
+            last_progress, changed_at = progress, time.time()
+        limit = eval_stall_s if hb.get("phase") == "evaluation" else train_stall_s
+        if state == "ok" and time.time() - changed_at > limit:
+            state, detail = "alert", f"No training or evaluation progress for {limit}s ({detail})"
         write_health(
             health_path,
             {
@@ -160,22 +169,29 @@ def watch(
                 msg = (
                     f"[S16 WATCHDOG ALERT] {detail}. "
                     f"Inspect {live_root}\\supervisor.log, supervisor_state.s16.json and runner_heartbeat.json, "
-                    "diagnose/fix, and resume safely from the latest verified checkpoint."
+                    "Follow AGENTS.md. Stop and escalate for STOP, nonfinite results or three failures "
+                    "at one checkpoint. Otherwise diagnose, fix, test, re-arm and verify the watchdog "
+                    "before safe recovery from the latest verified checkpoint. Verify progress and report."
                 )
-                ok, out = send_wake(wake_thread, msg)
+                try:
+                    ok, out = send_wake(wake_thread, msg)
+                except (OSError, subprocess.SubprocessError) as exc:
+                    ok, out = False, str(exc)
                 write_health(
                     health_path,
                     {
                         "pid": os.getpid(),
                         "utc": utc_now(),
                         "at": time.time(),
-                        "state": "woken",
+                        "state": "woken" if ok else "wake_failed",
+                        "wake_thread": wake_thread,
                         "detail": detail,
                         "wake_ok": ok,
                         "wake_out": out[:300],
                     },
                 )
-                return 1
+                if ok:
+                    return 1
         else:
             consecutive_alerts = 0
         time.sleep(poll_s)
