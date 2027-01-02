@@ -1,6 +1,18 @@
 """KICK-01 paired monitoring, with CROSS-01 telemetry and a separate v51 safety panel."""
 
-from concurrent.futures import ProcessPoolExecutor
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("version", type=int)
+    parser.add_argument("--no-entropy", action="store_true")
+    args = parser.parse_args()
+    if args.no_entropy and args.version != 256:
+        parser.error("KICK-02 only evaluates v256")
+
+
+# ruff: noqa: E402
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from contextlib import ExitStack, closing
 from multiprocessing.util import Finalize
 from pathlib import Path
@@ -57,7 +69,9 @@ def play(job, *, selector_factory=None):
         if (ARM / "STOP").exists():
             raise InterruptedError("KICK-01 paused")
         trace = cross.Trace(session)
-        actor = cross.Router(actors[name], actors[name])
+        actor = cross.Router(
+            actors[name], actors[name], session=session if type(session) is StudentGame else None
+        )
         try:
             if selector_factory is None:
                 row = run_game(trace, actor, seed, i)
@@ -106,6 +120,41 @@ def baseline(version, block):
     return ref
 
 
+def collect(pool, tasks, games, version, arm, limit):
+    """Persist completed games promptly, retaining the panel's original seed order."""
+    remaining = iter(tasks)
+    pending = {}
+    completed = 0
+    try:
+        while True:
+            while len(pending) < limit:
+                task = next(remaining, None)
+                if task is None:
+                    break
+                if (arm / "STOP").exists():
+                    raise InterruptedError("KICK-01 paused")
+                pending[pool.submit(play, task[2])] = task
+            if (arm / "STOP").exists():
+                raise InterruptedError("KICK-01 paused")
+            if not pending:
+                return
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            # Save successful results from the same wait even if a peer failed.
+            for future in sorted(done, key=lambda f: f.cancelled() or f.exception() is not None):
+                panel, file, (seed, i, name) = pending.pop(future)
+                row = future.result()
+                if row["seed"] != seed:
+                    raise ValueError("Unpaired evaluation result")
+                write_json(file, row)
+                games[panel][name][i] = row
+                completed += 1
+                if completed % 64 == 1:
+                    print(version, completed, len(tasks), flush=True)
+    finally:
+        for future in pending:
+            future.cancel()
+
+
 def evaluate(version, arm=ARM):
     torch.set_num_threads(1)
     guard()
@@ -147,13 +196,10 @@ def evaluate(version, arm=ARM):
                     games[panel][name][i] = row
                 else:
                     tasks.append((panel, file, (seed, i, name)))
-    with ProcessPoolExecutor(6, initializer=init, initargs=(blobs, arm)) as pool:
-        results = pool.map(play, [t for _, _, t in tasks])
-        for j, ((panel, file, (_, i, name)), row) in enumerate(zip(tasks, results, strict=True)):
-            write_json(file, row)
-            games[panel][name][i] = row
-            if j % 64 == 0:
-                print(version, j + 1, len(tasks), flush=True)
+    if tasks:
+        workers = min(6, len(tasks))
+        with ProcessPoolExecutor(workers, initializer=init, initargs=(blobs, arm)) as pool:
+            collect(pool, tasks, games, version, arm, limit=2 * workers)
 
     def wins(rows):
         return [r["won"] for r in rows]
@@ -185,14 +231,6 @@ def evaluate(version, arm=ARM):
 
 
 if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("version", type=int)
-    parser.add_argument("--no-entropy", action="store_true")
-    args = parser.parse_args()
     if args.no_entropy:
-        if args.version != 256:
-            parser.error("KICK-02 only evaluates v256")
         from schema15.no_entropy import ARM
     evaluate(args.version, ARM)

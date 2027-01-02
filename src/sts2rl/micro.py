@@ -31,29 +31,45 @@ def collate_micro(states, vocab, device="cpu", *, condition_ascension=False):
     batch = collate_combat(states, vocab, condition_ascension=condition_ascension)
     choices = [legal_actions(s) for s in states]
     b, e = batch["entities"].shape
-    a = max(map(len, choices))
-    batch.update(action_kind=torch.zeros((b, a), dtype=torch.long),
-                 action_mask=torch.zeros((b, a), dtype=torch.bool),
-                 source=torch.zeros((b, a, e)), target=torch.zeros((b, a, e)))
+    lengths = list(map(len, choices))
+    a = max(lengths)
+    kinds, sources, targets = [], [], []
     for row, (state, actions) in enumerate(zip(states, choices, strict=True)):
         entities = combat_entities(state, condition_ascension=condition_ascension)
+        # A single index may bind multiple entities (e.g. all cards in a bundle).
+        positions = {}
+        for k, entity in enumerate(entities):
+            if entity.zone in ("hand", "potion", "selection_card", "enemy"):
+                positions.setdefault((entity.zone, entity.attributes.get("index")), []).append(k)
+        row_kinds = []
         for j, action in enumerate(actions):
             if action.kind not in KINDS:
                 raise ValueError("Micro policy only accepts combat decisions")
-            batch["action_kind"][row, j] = vocab.encode("action:" + action.kind)
-            batch["action_mask"][row, j] = True
+            row_kinds.append(vocab.encode("action:" + action.kind))
             args = action.args
             selected = set(map(int, args["indices"].split(","))) if "indices" in args else set()
-            for k, entity in enumerate(entities):
-                index = entity.attributes.get("index")
-                source = ((entity.zone == "hand" and action.kind == "play_card" and index == args["card_index"])
-                          or (entity.zone == "potion" and "potion_index" in args and index == args["potion_index"])
-                          or (entity.zone == "selection_card" and index in selected))
-                if entity.zone == "selection_card" and action.kind in ("select_card_reward", "select_bundle"):
-                    source = index == args.get("card_index", args.get("bundle_index"))
-                target = entity.zone == "enemy" and "target_index" in args and index == args["target_index"]
-                batch["source"][row, j, k] = float(source)
-                batch["target"][row, j, k] = float(target)
+            offset = (row * a + j) * e
+            if action.kind == "play_card":
+                sources.extend(offset + k for k in positions.get(("hand", args["card_index"]), ()))
+            if "potion_index" in args:
+                sources.extend(offset + k for k in positions.get(("potion", args["potion_index"]), ()))
+            if action.kind in ("select_card_reward", "select_bundle"):
+                selected = {args.get("card_index", args.get("bundle_index"))}
+            for index in selected:
+                sources.extend(offset + k for k in positions.get(("selection_card", index), ()))
+            if "target_index" in args:
+                targets.extend(offset + k for k in positions.get(("enemy", args["target_index"]), ()))
+        kinds.append(row_kinds + [0] * (a - len(actions)))
+
+    def bindings(offsets):
+        result = torch.zeros((b, a, e))
+        if offsets:
+            result.view(-1).index_fill_(0, torch.tensor(offsets, dtype=torch.long), 1)
+        return result
+
+    batch.update(action_kind=torch.tensor(kinds, dtype=torch.long),
+                 action_mask=torch.arange(a) < torch.tensor(lengths)[:, None],
+                 source=bindings(sources), target=bindings(targets))
     return {k: v.to(device) for k, v in batch.items()}
 
 
@@ -141,8 +157,18 @@ def choose_micro_action(state, logits):
     would incorrectly favor a unique end_turn over several equally good attacks.
     """
     actions = legal_actions(state)
-    indices = {a.id: i for i, a in enumerate(actions)}
     groups = equivalent_groups(state, actions)
+    # Groups partition actions in first-seen order. With only singletons,
+    # Python max on the unpadded scores keeps the same tie and NaN behavior.
+    if (len(groups) == len(actions) and type(logits) is torch.Tensor
+            and logits.device.type == "cpu" and logits.dtype in (torch.float32, torch.float64)
+            and logits.layout == torch.strided and not logits.is_nested
+            and logits.ndim == 1 and len(logits) >= len(actions)
+            and not any(getattr(logits, "names", ()))):
+        scores = logits[:len(actions)].tolist()
+        return actions[max(range(len(actions)), key=scores.__getitem__)]
+
+    indices = {a.id: i for i, a in enumerate(actions)}
     best = max(groups, key=lambda group: float(torch.logsumexp(
         logits[[indices[a.id] for a in group]], dim=0)))
     return max(best, key=lambda a: float(logits[indices[a.id]]))

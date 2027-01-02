@@ -5,6 +5,7 @@ from collections import Counter
 import json
 from pathlib import Path
 from statistics import fmean, median
+import sys
 
 import numpy as np
 
@@ -12,12 +13,26 @@ from expert_stream import decode_target, read_slot
 from policy_pilot import MAIN, digest, read, write
 
 
+def _bootstrap_means(values, samples):
+    rng = np.random.default_rng(17920)
+    # Avoid batching small panels and leave unusual counts and shapes to NumPy.
+    if type(samples) is not int or not 512_000 < samples * len(values) <= sys.maxsize // values.itemsize:
+        return rng.choice(values, (samples, len(values))).mean(1)
+
+    # Target 49,152 values (256 trials at 192 roots), keeping each reduction intact.
+    batch = max(1, 49_152 // len(values))
+    draws = np.empty(samples)
+    for start in range(0, samples, batch):
+        chunk = min(batch, samples - start)
+        draws[start:start + chunk] = rng.choice(values, (chunk, len(values))).mean(1)
+    return draws
+
+
 def effect(data, samples=20000):
     values = np.asarray(data, dtype=float)
     if values.ndim != 1 or len(data) == 0 or not np.isfinite(values).all():
         raise ValueError("Expected finite per-root contrasts")
-    rng = np.random.default_rng(17920)
-    draws = rng.choice(values, (samples, len(values))).mean(1)
+    draws = _bootstrap_means(values, samples)
     return dict(mean=float(values.mean()), median=median(data),
                 bootstrap95=np.quantile(draws, [.025, .975]).tolist(),
                 positive=int(sum(values > 0)), negative=int(sum(values < 0)))

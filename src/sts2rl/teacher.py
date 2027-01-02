@@ -84,7 +84,61 @@ def heuristic_score(state: dict, action: Action) -> float:
 
 
 def heuristic(state: dict) -> Action:
-    return max(legal_actions(state), key=lambda a: heuristic_score(state, a))
+    actions = legal_actions(state)
+    if len(actions) > 24 and state.get("decision") == "card_select":
+        # Only cache fields with ordinary numeric arithmetic and unambiguous
+        # indices. Let the scalar scorer handle other inputs in action order.
+        def number(value):
+            if type(value) not in (int, float):
+                raise TypeError("Unsupported selection value")
+            return value
+
+        try:
+            combat = state.get("combat_state", {})
+            enemies = combat.get("enemies", [])
+            for enemy in enemies:
+                for intent in enemy.get("intents") or []:
+                    for field in ("damage", "hits", "total_damage"):
+                        if field in intent:
+                            number(intent[field])
+            need = max(0, sum(incoming(e) for e in enemies) - number(state["player"]["block"]))
+            energy = number(combat.get("energy", 0))
+            deltas = {}
+            for card in state["cards"]:
+                index = card["index"]
+                if type(index) is not int:
+                    raise TypeError("Unsupported selection index")
+                key = str(index)
+                if key in deltas:
+                    raise ValueError("Duplicate selection index")
+                cost = number(card.get("cost", 0))
+                stats = card.get("stats") or {}
+                damage = number(stats.get("damage", 0))
+                block = number(stats.get("block", 0))
+                if card["type"] in ("Curse", "Status"):
+                    delta = 20
+                elif cost > energy:
+                    delta = 5
+                else:
+                    delta = -(damage + min(need, block))
+                deltas[key] = delta
+            powers = combat.get("player_powers") or []
+            retain = (state.get("selection_source", {}).get("kind") == "end_turn"
+                      and any("WELL_LAID_PLANS" in p["id"] for p in powers))
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+            pass
+        else:
+            def selection_score(action):
+                score = 0.0
+                if action.kind == "skip_select":
+                    return score
+                # Preserve scalar rounding and first-max ties.
+                for index in action.args["indices"].split(","):
+                    score += deltas[index]
+                return -score if retain else score
+
+            return max(actions, key=selection_score)
+    return max(actions, key=lambda a: heuristic_score(state, a))
 
 
 def equivalent_groups(state: dict, actions: list[Action]) -> list[list[Action]]:

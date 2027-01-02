@@ -4,7 +4,7 @@ from collections import Counter, deque
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import schema15_eval_milestone as ev
-from ppo_actor import encounter_identity
+from schema15.native_actor import Staged
 from schema15.overlap_collect import project_student, student_event
 from schema14_practice import combat
 
@@ -15,14 +15,31 @@ OUT = ROOT / "s15-cross-v512"
 ARMS = ("00", "RR", "EE", "0R", "R0", "0E", "E0")
 
 
+def encounter_identity(state):
+    """Match legacy ppo_actor telemetry without initializing its certified rollout host."""
+    board = state.get("combat_state") or state
+    ident = (board.get("encounter_id") or state.get("encounter_id")
+             or (board.get("context") or {}).get("encounter_id")
+             or (state.get("context") or {}).get("encounter_id"))
+    if ident:
+        return ident
+    monsters = sorted(enemy["id"] for enemy in board.get("enemies") or ()
+                      if (enemy.get("id") or "").startswith("MONSTER."))
+    return "+".join(monsters) or None
+
+
 class Router:
-    def __init__(self, macro, combat):
+    def __init__(self, macro, combat, *, session=None):
         self.actors = (combat, macro)
         self.counts = Counter()
+        self.session = session
 
     def predict(self, decisions):
         d, = decisions
         self.counts["macro" if d.macro else "combat"] += 1
+        if self.session is not None:
+            # StudentGame.start replaces the projection cache after Router construction.
+            decisions = [Staged.accelerated(d, self.session.cache)]
         return self.actors[int(d.macro)].predict(decisions)
 
 
@@ -68,8 +85,12 @@ class Trace:
 
 
 def game(dual, arm, seed, index):
+    from schema15.distill_collect import Dual
+
     trace = Trace(dual)
-    router = Router(*(actors[k] for k in arm))
+    macro, combat = (actors[k] for k in arm)
+    native = type(dual) is Dual and type(macro) is ev.NativeActor and type(combat) is ev.NativeActor
+    router = Router(macro, combat, session=dual if native else None)
     row = ev.run_game(trace, router, seed, index)
     if sum(router.counts.values()) != row["steps"]:
         raise ValueError((arm, seed, row))

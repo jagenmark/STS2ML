@@ -40,6 +40,74 @@ class FightModel(nn.Module):
         return risk, hp.clamp_min(0).minimum(cap)
 
 
+_FIGHT_INPUTS = FightModel.inputs
+
+
+def _can_batch_inputs(model):
+    if (type(model) is not FightModel or FightModel.inputs is not _FIGHT_INPUTS or "inputs" in vars(model)
+            or type(model.index) is not dict or torch.get_default_dtype() != torch.float32
+            or torch.get_default_device().type != "cpu"):
+        return False
+    weight = next(model.parameters(), None)
+    return (weight is not None and weight.device.type == "cpu" and weight.dtype == torch.float32
+            and weight.ndim == 2 and weight.shape[1] == len(model.index))
+
+
+def _write_features(row, index, features):
+    for key, value in features.items():
+        # Keep Torch's conversion and error behavior for unusual scalars. All
+        # integers in this range are exact in NumPy's intermediate double.
+        if type(key) is not str or type(value) not in (int, float) or not -2**53 <= value <= 2**53:
+            return False
+        if key in index:
+            row[index[key]] = value
+    return True
+
+
+def _forecast_inputs(model, features, ids):
+    """Share map features across the built-in CPU model's encounter rows."""
+    def stacked():
+        return torch.stack([model.inputs(features, i) for i in ids])
+
+    if type(features) is not dict or not _can_batch_inputs(model) or any(type(i) is not str for i in ids):
+        return stacked()
+    batch = np.zeros((len(ids), len(model.index)), dtype=np.float32)
+    if not _write_features(batch[0], model.index, features):
+        return stacked()
+    batch[1:] = batch[0]
+    for row, ident in enumerate(ids):
+        key = "enemy:" + ident
+        if key in model.index:
+            batch[row, model.index[key]] = 1
+    return torch.from_numpy(batch)
+
+
+def _fit_inputs(model, rows, use_id=None):
+    """Encode receipts in order. The matched baseline omits the encounter argument."""
+    def stacked():
+        if use_id is None:
+            return torch.stack([model.inputs(r["features"]) for r in rows])
+        return torch.stack([model.inputs(r["features"], r["encounter"] if use_id else None) for r in rows])
+
+    if (type(rows) is not list or not rows or (use_id is not None and type(use_id) is not bool)
+            or not _can_batch_inputs(model)):
+        return stacked()
+    index = model.index
+    batch = np.zeros((len(rows), len(index)), dtype=np.float32)
+    for row, record in zip(batch, rows):
+        if type(record) is not dict or type(record["features"]) is not dict:
+            return stacked()
+        if not _write_features(row, index, record["features"]):
+            return stacked()
+        ident = record["encounter"] if use_id else "None"
+        if type(ident) is not str:
+            return stacked()
+        key = "enemy:" + ident
+        if key in index:
+            row[index[key]] = 1
+    return torch.from_numpy(batch)
+
+
 @torch.no_grad()
 def forecast(model, features, odds):
     """Mix public encounter odds at the map decision. HP is conditional on surviving."""
@@ -49,7 +117,7 @@ def forecast(model, features, odds):
     weights = torch.tensor([odds[i] for i in ids], dtype=torch.float32)
     if not ids or min(odds.values()) < 0 or abs(weights.sum().item() - 1) > 1e-4:
         raise ValueError("Invalid encounter distribution")
-    logits, hp = model(torch.stack([model.inputs(features, i) for i in ids]))
+    logits, hp = model(_forecast_inputs(model, features, ids))
     risk = logits.sigmoid()
     survival = weights * (1 - risk)
     encounters = {ident: dict(probability=odds[ident], death_probability=float(risk[i]),
@@ -72,16 +140,23 @@ def metrics(prob, hp, rows):
 def paired_intervals(rows, baseline, prediction):
     """Cluster by seed, since one surviving run can contribute many fights."""
     seeds = sorted({r["seed"] for r in rows})
+    positions = {s: i for i, s in enumerate(seeds)}
     totals = np.zeros((len(seeds), 4))
     for i, row in enumerate(rows):
         dead = int(row["dead"])
         pd, ph = (float(a[i]) for a in prediction)
         bd, bh = (float(a[i]) for a in baseline)
         hp_delta = abs(ph - row["hp_out"]) - abs(bh - row["hp_out"])
-        totals[seeds.index(row["seed"])] += (
+        totals[positions[row["seed"]]] += (
             (pd - dead)**2 - (bd - dead)**2, 1, hp_delta * (1 - dead), 1 - dead)
     rng = np.random.default_rng(216)
-    sums = totals[rng.integers(len(seeds), size=(2000, len(seeds)))].sum(axis=1)
+    sums = np.empty((2000, 4))
+    # Batch whole resamples to bound the gather without changing draw or reduction order.
+    chunk = max(1, 65_536 // len(seeds)) if seeds else len(sums)
+    for start in range(0, len(sums), chunk):
+        out = sums[start:start + chunk]
+        out[:] = totals[rng.integers(len(seeds), size=(len(out), len(seeds)))].sum(axis=1)
+
     def interval(column):
         valid = sums[:, column + 1] > 0
         if valid.any():
@@ -114,7 +189,7 @@ def fit(directory):
     for use_id in (False, True):
         torch.manual_seed(1941)
         model = FightModel(names)
-        xs = torch.stack([model.inputs(r["features"], r["encounter"] if use_id else None) for r in train])
+        xs = _fit_inputs(model, train, use_id)
         opt = torch.optim.AdamW(model.parameters(), lr=0.003, weight_decay=0.02)
         for _ in range(80):
             logits, hp = model(xs)
@@ -124,7 +199,7 @@ def fit(directory):
             loss.backward()
             opt.step()
         with torch.no_grad():
-            x = torch.stack([model.inputs(r["features"], r["encounter"] if use_id else None) for r in test])
+            x = _fit_inputs(model, test, use_id)
             logits, hp = model(x)
             report["conditional_on_id" if use_id else "room_baseline"] = metrics(logits.sigmoid(), hp, test)
             rows = [r for r in test if r["odds"]]
@@ -134,7 +209,7 @@ def fit(directory):
                     prob = torch.tensor([p["death_probability"] for p in predictions])
                     hp = torch.tensor([p["survivor_hp"] for p in predictions])
                 else:
-                    logits, hp = model(torch.stack([model.inputs(r["features"]) for r in rows]))
+                    logits, hp = model(_fit_inputs(model, rows))
                     prob = logits.sigmoid()
                 report["map_mixture" if use_id else "matched_room_baseline"] = metrics(prob, hp, rows)
                 if use_id:

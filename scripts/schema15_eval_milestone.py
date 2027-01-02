@@ -7,11 +7,30 @@ Evaluates on S15_BLOCK1 (192 paired seeds) with full strategic telemetry:
 """
 
 import argparse
+from pathlib import Path
+
+
+def _parse_args():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--label", type=str, required=True)
+    ap.add_argument("--workers", type=int, default=6)
+    return ap.parse_args()
+
+
+if __name__ == "__main__":
+    args = _parse_args()
+
+
+# Import the evaluation stack only after CLI validation, or directly in workers.
+# ruff: noqa: E402
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from functools import lru_cache
+import hashlib
 import json
 import math
-from pathlib import Path
 import random
 import statistics
 import sys
@@ -26,18 +45,57 @@ sys.path.insert(0, str(REPO / "experiments" / "silent_online" / "public_ppo"))
 from schema15 import distill_shards as ds
 from schema15.distill_collect import NAME, Teacher, Worker
 from schema15.export import export_actor
+from schema15.manifest import CATALOG
 from schema15.model import Actor, SHAPES
 from schema15.native_actor import NativeActor
+from schema15.projection import resolve
 from schema15.trace import guard
+from schema15.distill_eval import predict_student
 
 
 def extract_actor_blob(ckpt_path: Path, key: str) -> bytes:
-    ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    # S15 publishes torch.save zip archives. Page in only the selected actor,
+    # leaving optimizer, critic and other policy storages on disk.
+    ck = torch.load(ckpt_path, map_location="cpu", weights_only=False, mmap=True)
     state = {k[len("actor.") :]: v for k, v in ck[key].items() if k.startswith("actor.")}
     actor = Actor(SHAPES[1]).eval()
     missing, unexpected = actor.load_state_dict(state, strict=True)
     assert not missing and not unexpected
     return export_actor(actor, bf16=True)
+
+
+RARITY_FIELDS = ("common", "uncommon", "rare", "rare_upgraded")
+
+
+def entry_rarities(st):
+    """Count copies in the permanent deck. Omit incomplete snapshots, including legacy cards."""
+    player = st.get("player") or {}
+    deck = st.get("deck") or player.get("deck")
+    if deck is None or len(deck) != player.get("deck_size", len(deck)):
+        return {}
+    counts = dict.fromkeys(RARITY_FIELDS, 0)
+    for card in deck:
+        if not isinstance(card, dict):
+            return {}
+        identity = card.get("id")
+        if isinstance(identity, str) and identity not in CATALOG:
+            try:
+                identity = resolve(identity, "CARD")
+            except ValueError:
+                identity = None
+        model = CATALOG.get(identity, {}) if isinstance(identity, str) else {}
+        rarity = model.get("rarity") or card.get("rarity")
+        if not isinstance(rarity, str):
+            return {}
+        key = rarity.rsplit(".", 1)[-1].lower()
+        if key in ("common", "uncommon", "rare"):
+            counts[key] += 1
+            if key == "rare":
+                level = card.get("upgrades", card.get("upgrade_level", card.get("upgraded")))
+                counts["rare_upgraded"] += bool(level)
+        elif key not in ("basic", "ancient", "event", "special", "status", "curse", "token", "quest"):
+            return {}
+    return counts
 
 
 def deck_summary(st: dict) -> dict:
@@ -118,14 +176,14 @@ def run_game(dual, student, seed, idx, *, selector=None):
         if ac > max_act or (ac == max_act and fl > max_floor):
             max_act, max_floor = ac, fl
         if ac >= 2 and act2_entry is None:
-            act2_entry = deck_summary(st)
+            act2_entry = deck_summary(st) | entry_rarities(st)
         if ac >= 3 and act3_entry is None:
-            act3_entry = deck_summary(st)
+            act3_entry = deck_summary(st) | entry_rarities(st)
 
         if frame.steps % 128 == 0:
             guard()
         _, _, d = dual.observe(frame)
-        result = student.predict([d])
+        result = predict_student(dual, student, d)
         if not result.legal.all():
             raise ValueError("Native mask drift")
         logits = result.logits[0]
@@ -182,6 +240,61 @@ def _eval_seed(task):
     return i, seed, raw_res, ema_res
 
 
+_BLOCK1_SHAPE = (20000, 192)
+# SHA-256 of the row-major bytes from Random(17664).randrange(192).
+_BLOCK1_SHA256 = "6438557d6dc6d0e7cced2d23f8ffed8195530b4165cdc1c10190bef44c97642c"
+
+
+def _block1_mt_draws(rng):
+    # Copy the Python state without advancing rng, so fallback starts at draw 0.
+    try:
+        version, state, _ = rng.getstate()
+        if version != 3 or len(state) != 625 or not 0 <= state[-1] <= 624:
+            return None
+        mt = np.random.MT19937(0)
+        mt.state = {"bit_generator": "MT19937", "state": {"key": state[:-1], "pos": state[-1]}}
+    except (AttributeError, TypeError, ValueError, OverflowError, NotImplementedError):
+        return None
+
+    # CPython randrange(192) takes the high byte of each word and rejects
+    # values >= 192. The pinned stream finishes in 20 bounded chunks.
+    draws = np.empty(_BLOCK1_SHAPE, dtype=np.uint8)
+    flat = draws.ravel()
+    offset = 0
+    for _ in range(20):
+        candidates = (mt.random_raw(1 << 18) >> 24).astype(np.uint8)
+        accepted = candidates[candidates < 192][:flat.size - offset]
+        flat[offset:offset + accepted.size] = accepted
+        offset += accepted.size
+        if offset == flat.size:
+            return draws if hashlib.sha256(draws).hexdigest() == _BLOCK1_SHA256 else None
+    return None
+
+
+@lru_cache(maxsize=1)
+def _block1_draws():
+    rng = random.Random(17664)
+    draws = _block1_mt_draws(rng)
+    if draws is None:
+        count = math.prod(_BLOCK1_SHAPE)
+        draws = np.fromiter((rng.randrange(192) for _ in range(count)), dtype=np.uint8,
+                            count=count).reshape(_BLOCK1_SHAPE)
+    draws.flags.writeable = False
+    return draws
+
+
+def _paired_interval(diffs):
+    n = len(diffs)
+    if n == 192:
+        # Integer sums fit in int16. Partition at the original order statistics.
+        sums = np.asarray(diffs, dtype=np.int8)[_block1_draws()].sum(axis=1, dtype=np.int16)
+        sums.partition((500, 19500))
+        return [100.0 * int(sums[i]) / n for i in (500, 19500)]
+    rng = random.Random(17664)
+    boots = sorted(100.0 * sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(20000))
+    return [boots[500], boots[19500]]
+
+
 def paired_stats(wins_a, wins_b):
     n = len(wins_a)
     wa, wb = sum(wins_a), sum(wins_b)
@@ -193,15 +306,13 @@ def paired_stats(wins_a, wins_b):
         if disc == 0
         else min(1.0, 2.0 * sum(math.comb(disc, j) for j in range(min(ao, bo) + 1)) / (2**disc))
     )
-    rng = random.Random(17664)
     diffs = [int(a) - int(b) for a, b in zip(wins_a, wins_b)]
-    boots = sorted(100.0 * sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(20000))
     return dict(
         wins_a=wa,
         wins_b=wb,
         n=n,
         delta_pp=100.0 * (wa - wb) / n,
-        ci95=[boots[500], boots[19500]],
+        ci95=_paired_interval(diffs),
         a_only=ao,
         b_only=bo,
         p_value=pval,
@@ -229,6 +340,7 @@ def summarize(items):
             upgrades=statistics.mean(e["upgraded"] for e in es),
             relics=statistics.mean(e["relics"] for e in es),
             deck_size=statistics.mean(e["deck_size"] for e in es),
+            **{k: statistics.mean(e[k] for e in es) for k in RARITY_FIELDS if all(k in e for e in es)},
         )
 
     return dict(
@@ -249,13 +361,10 @@ def summarize(items):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", type=Path, required=True)
-    ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--label", type=str, required=True)
-    ap.add_argument("--workers", type=int, default=6)
-    args = ap.parse_args()
+    _evaluate(_parse_args())
 
+
+def _evaluate(args):
     torch.set_num_threads(1)
     guard()
     phase3 = (REPO / "artifacts" / "s15-phase3").resolve()
@@ -321,4 +430,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    _evaluate(args)

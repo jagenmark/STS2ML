@@ -97,11 +97,48 @@ def describe(arm, rows, encounters):
                 combat=sum(r["routed"].get("combat",0) for r in rows))
 
 
+def _pack_wins(w):
+    if len(ARMS) > 8 or type(w) is not dict:
+        return None
+    lanes = np.zeros((192, 8), dtype=np.uint8)
+    for i, arm in enumerate(ARMS):
+        x = w[arm]
+        if type(x) is not np.ndarray or x.shape != (192,) or x.dtype != np.int8:
+            return None
+        if x.min() < 0 or x.max() > 1:
+            return None
+        lanes[:, i] = x
+    return lanes.view(np.uint64).ravel()
+
+
+def _bootstrap_totals(w, indices):
+    # Each byte sums to at most 192, so no carry can reach another arm.
+    # Use the same native byte order for packing and unpacking.
+    packed = _pack_wins(w) if indices.shape[1] == 192 else None
+    totals = {arm: np.empty(len(indices), dtype=np.int16) for arm in ARMS}
+    for start in range(0, len(indices), 1000):
+        chunk = slice(start, start + 1000)
+        idx = indices[chunk]
+        if packed is None:
+            for arm in ARMS:
+                totals[arm][chunk] = w[arm][idx].sum(axis=1, dtype=np.int16)
+        else:
+            sums = packed[idx].sum(axis=1).view(np.uint8).reshape(-1, 8)
+            for i, arm in enumerate(ARMS):
+                totals[arm][chunk] = sums[:, i]
+    return totals
+
+
 def contrasts(w):
-    # The same bootstrap draws preserve all four potential outcomes for each seed.
-    idx = np.random.default_rng(15192).integers(0,192,(50000,192),dtype=np.int16)
-    def estimate(x):
-        lo, hi = np.percentile(x[idx].mean(axis=1)*100, [2.5,97.5])
+    # All contrasts are linear. Resample each arm once on the same paired
+    # indices and combine integer totals before dividing by the panel size.
+    # Keep one RNG call. Splitting int16 draws can discard buffered bits.
+    indices = np.random.default_rng(15192).integers(0, 192, (50000, 192), dtype=np.int16)
+    totals = _bootstrap_totals(w, indices)
+    del indices
+
+    def estimate(x, draws):
+        lo, hi = np.percentile(draws / 192 * 100, [2.5, 97.5])
         return dict(pp=round(float(x.mean()*100),4),low=round(float(lo),4),high=round(float(hi),4))
     pairs, effects = [], []
     for b,a in combinations(ARMS,2):
@@ -109,13 +146,18 @@ def contrasts(w):
         plus,minus = int(sum(x>0)),int(sum(x<0))
         m = plus+minus
         p = min(1,2*sum(math.comb(m,j) for j in range(min(plus,minus)+1))/2**m)
-        pairs.append(dict(arm=a,ref=b,**estimate(x),gains=plus,losses=minus,exact_p=round(p,8)))
+        pairs.append(dict(arm=a,ref=b,**estimate(x, totals[a] - totals[b]),gains=plus,losses=minus,exact_p=round(p,8)))
+
+    def factorial(panel, k):
+        base, macro, combat, both = [panel[a] for a in ("00", k+"0", "0"+k, k+k)]
+        return {"macro": (macro-base+both-combat)/2,
+                "combat": (combat-base+both-macro)/2,
+                "interaction": both-macro-combat+base}
+
     for k in "RE":
-        base, macro, combat, both = [w[a] for a in ("00", k+"0", "0"+k, k+k)]
-        for label,x in [("macro",(macro-base+both-combat)/2),
-                        ("combat",(combat-base+both-macro)/2),
-                        ("interaction",both-macro-combat+base)]:
-            effects.append(dict(actor=k,effect=label,**estimate(x)))
+        draws = factorial(totals, k)
+        for label, x in factorial(w, k).items():
+            effects.append(dict(actor=k, effect=label, **estimate(x, draws[label])))
     return pairs,effects
 
 
@@ -164,7 +206,10 @@ def main():
     ref = read(RUN/"eval_v512_192.json")
     assert len(set(ref["seeds"])) == len(ref["seeds"]) == 192
     for ckpt in (RUN/"train").glob("v*.pt"):
-        assert hashlib.sha256(ckpt.read_bytes()).hexdigest() == read(ckpt.with_suffix(".json"))["sha256"]
+        with ckpt.open("rb") as stream:
+            actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        if actual != read(ckpt.with_suffix(".json"))["sha256"]:
+            raise ValueError(f"Checkpoint hash mismatch: {ckpt}")
     DEST.mkdir(exist_ok=True)
     by_arm, encounters, summary = {}, {}, []
     outcomes = [dict(seed=s) for s in ref["seeds"]]

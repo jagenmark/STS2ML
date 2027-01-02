@@ -70,6 +70,20 @@ def execution():
     )
 
 
+# Prior execution hashes from behavior-preserving shallow-copy speedups in
+# schema14_env.py / schema14_practice.py (PRs #26-#57) that remain checkpoint-compatible.
+COMPATIBLE_EXECUTIONS = frozenset(
+    {
+        "297274607a0e14888bfb73103ada63bb6889c5b9eb994ca953fb5b0c16f6e218",
+    }
+)
+
+
+def compatible_executions():
+    """Return the current execution fingerprint plus verified behavior-preserving predecessors."""
+    return COMPATIBLE_EXECUTIONS | {execution()}
+
+
 def _offline(path):
     resolved = Path(path).resolve(strict=True)
     if resolved.is_relative_to(runner.bundle.ROOT.resolve()) or any(

@@ -75,3 +75,33 @@ def test_macro_menus_preserve_sampled_option_and_each_successive_decision():
     assert recorder.menus[0]["options"][0]["price"] == 75
     assert room["steps"] == [dict(menu=0, pick=0, p=[0.2, 0.8], delta=-0.1, count=2),
                              dict(menu=0, pick=1, p=[0.2, 0.8])]
+
+
+def test_auto_room_tracks_relic_gains_without_inventing_a_choice():
+    route = EvalRoute()
+    route.visit = dict(inventory=[dict(gold=161, potions=[])], actions=[])
+    player = dict(hp=48, gold=161, potions=[], relics=[dict(id="R", counter=2)])
+    before = dict(context=dict(act=1, floor=7), decision="map_select", player=player)
+    after = dict(before, context=dict(act=1, floor=8, room_type="Map"),
+                 player=dict(player, gold=197, relics=[dict(id="R", counter=1),
+                                                        dict(id="G", name="Game Piece")]))
+    route.after(before, SimpleNamespace(kind="select_map_node"), after)
+    assert route.visit["automatic"] and not route.visit["actions"]
+    assert route.visit["relic_changes"] == [dict(change="added", id="G", name="Game Piece")]
+    assert route.visit["inventory"][-1]["gold"] == 197
+
+
+def test_silver_crucible_requires_first_confirmed_treasure_and_no_gold():
+    player = dict(relics=[dict(id="RELIC.SILVER_CRUCIBLE")])
+    marker = [b"[SIM] Treasure room - collecting rewards"]
+    for gain in (0, 36):
+        route = EvalRoute()
+        route.visit = dict(room="Map", automatic=True, inventory=[dict(gold=147), dict(gold=147 + gain)])
+        route.observe_treasure([b"[SIM] Moving to map coord (1,4)"], player)
+        assert route.visit["room"] == "Map" and not route.treasure_seen
+        route.observe_treasure(marker, player)
+        assert route.visit["room"] == "Treasure"
+        assert ("empty_chest" in route.visit) == (gain == 0)
+        route.visit = dict(automatic=True, inventory=[dict(gold=147)])
+        route.observe_treasure(marker, player)
+        assert "empty_chest" not in route.visit

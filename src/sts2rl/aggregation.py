@@ -27,8 +27,12 @@ def aggregate_source(experiment, config):
         raise ValueError("Aggregation source game assembly mismatch")
     # Include only the original collection. Neither online evaluation labels nor
     # quarantined attempts nor earlier ancestor copies are picked up by this glob.
-    paths, rows = [], []
+    paths = []
     files = {}
+    labeled_groups = set()
+    decisions = 0
+    dataset = hashlib.sha256(b"[")
+    encoding_error = None
     for index in range(source["runs"]):
         folder = experiment / f"run-{index:05d}"
         result = read_json(folder / "result.json")
@@ -42,11 +46,27 @@ def aggregate_source(experiment, config):
             raise ValueError("Aggregation rows disagree with their episode/profile")
         paths.append(path)
         files[str(path.relative_to(experiment))] = hashlib.sha256(raw).hexdigest()
-        rows.extend(part)
-    dataset_sha256 = digest(rows)
+        if part:
+            labeled_groups.add(group)
+            if encoding_error is None:
+                # Reproduce digest(all_rows) by joining the interiors of nonempty arrays.
+                if decisions:
+                    dataset.update(b",")
+                try:
+                    dataset.update(json.dumps(part, sort_keys=True, separators=(",", ":"),
+                                              allow_nan=False).encode()[1:-1])
+                except (ValueError, RecursionError) as exc:
+                    # Previously all episodes were validated before encoding the dataset.
+                    encoding_error = exc.with_traceback(None)
+            decisions += len(part)
+        del raw, part
+    if encoding_error is not None:
+        raise encoding_error
+    dataset.update(b"]")
+    dataset_sha256 = dataset.hexdigest()
     if dataset_sha256 != report["dataset_sha256"]:
         raise ValueError("Source dataset differs from its fitted dataset; aggregate ancestors explicitly first")
-    if set(report["split"]) != {r["group"] for r in rows}:
+    if set(report["split"]) != labeled_groups:
         raise ValueError("Source split does not match its labeled seed groups")
     new_groups = {digest(f"{config['prefix']}{i:06d}") for i in range(config["runs"])}
     old_groups = {digest(f"{source['prefix']}{i:06d}") for i in range(source["runs"])}
@@ -57,5 +77,5 @@ def aggregate_source(experiment, config):
     if new_eval & (old_groups | old_eval | new_groups):
         raise ValueError("New evaluation seeds overlap previously used seeds")
     manifest = {"experiment": str(experiment), "dataset_sha256": dataset_sha256,
-                "split": report["split"], "decisions": len(rows), "files": files}
+                "split": report["split"], "decisions": decisions, "files": files}
     return paths, report["split"], manifest

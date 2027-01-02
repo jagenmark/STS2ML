@@ -21,6 +21,8 @@ from urllib.error import HTTPError, URLError
 from .adapters.spire_codex import RateLimitedError, download_replay, list_replays
 from .target import ASCENSION, CHARACTER, GAME_VERSION
 
+RESUME_SAVE_INTERVAL = 64
+
 
 class CollectionStopped(RuntimeError):
     pass
@@ -135,6 +137,10 @@ def collect_all_replays(
     All-patch discovery is allowed only as collection; callers must filter actual
     journal headers before training. A 404/410 is retained as unavailable, not a
     downloaded or training example. Other exhausted request errors stop the job.
+
+    Every retained replay is checked on every restart. Between periodic saves
+    of unchanged records, collection.json's last_run_id and updated_at can lag
+    the per-record progress callback by up to 63 checks after a hard exit.
     """
     folder = Path(folder).resolve()
     requests = requests or PacedRequests(progress, stopped)
@@ -152,17 +158,22 @@ def collect_all_replays(
         records = manifest["records"]
         manifest.update(status="collecting", discovery_complete=False)
 
-        def save(stage, **details):
-            counts = Counter(r.get("status", "pending") for r in records.values())
-            manifest.update(details, status=stage, discovered=len(records), counts=dict(counts),
+        def save(stage, *, persist=True, **details):
+            # Only unchanged checks after the first can reuse the previous counts.
+            counts = (dict(Counter(r.get("status", "pending") for r in records.values()))
+                      if persist else manifest["counts"])
+            manifest.update(details, status=stage, discovered=len(records), counts=counts,
                             updated_at=datetime.now(timezone.utc).isoformat())
-            _write(manifest_path, manifest)
-            progress(stage, discovered=len(records), counts=dict(counts), **details)
+            if persist:
+                _write(manifest_path, manifest)
+            progress(stage, discovered=len(records), counts=counts.copy(), **details)
 
-        def obtain(run_id):
+        def obtain(run_id) -> bool:
+            """Return False only for a verified, unchanged local record."""
             record = records[run_id]
             destination = folder / f"{run_id}.jsonl.gz"
-            if not destination.exists():
+            retained = destination.exists()
+            if not retained:
                 for cache in cache_folders:
                     source = Path(cache) / destination.name
                     if source.is_file() and source.resolve() != destination:
@@ -176,8 +187,11 @@ def collect_all_replays(
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 if record.get("sha256") and record["sha256"] != digest:
                     raise ValueError(f"Retained replay checksum changed: {run_id}")
-                record.update(status="downloaded" if record.get("status") == "downloaded" else "reused",
-                              sha256=digest, bytes=destination.stat().st_size, path=str(destination))
+                verified = dict(status="downloaded" if record.get("status") == "downloaded" else "reused",
+                                sha256=digest, bytes=destination.stat().st_size, path=str(destination))
+                if retained and type(record.get("bytes")) is int and verified.items() <= record.items():
+                    return False
+                record.update(verified)
             else:
                 try:
                     result = requests.call(f"replay {run_id}", lambda: download_replay(
@@ -188,12 +202,14 @@ def collect_all_replays(
                     if error.code not in {404, 410}:
                         raise
                     record.update(status="unavailable", http_status=error.code)
+            return True
 
         try:
             # Finish retained work first; a previous timeout never drops a hash.
-            for run_id in list(records):
-                obtain(run_id)
-                save("resuming", last_run_id=run_id)
+            for index, run_id in enumerate(list(records), 1):
+                changed = obtain(run_id)
+                persist = changed or index in (1, len(records)) or index % RESUME_SAVE_INTERVAL == 0
+                save("resuming", persist=persist, last_run_id=run_id)
             discovery_pass = 0
             while True:
                 discovery_pass += 1

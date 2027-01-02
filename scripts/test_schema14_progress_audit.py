@@ -1,4 +1,7 @@
+import builtins
 import json
+import random
+import sys
 
 import pytest
 
@@ -160,6 +163,82 @@ def test_panel_requires_fixed_seeds_complete_receipts_and_matching_reports(tmp_p
         read_panel()
 
 
+def reference_interval(values):
+    rng = random.Random(audit.SWITCH)
+    n = len(values)
+    boot = sorted(sum(rng.choices(values, k=n)) / n for _ in range(10000))
+    return [round(boot[i], 3) for i in (249, 9749)]
+
+
+def test_paired_interval_exact_integer_panels(monkeypatch):
+    np = pytest.importorskip("numpy")
+    audit._panel_draws.cache_clear()
+    values = [float((i % 9 - 4) * 25) for i in range(192)]
+    for data in (values, [-100.] * 192, [100.] * 192, [-0.] * 192,
+                 [-100., 100.] * 96, [1.] + [0.] * 191, [float(i - 96) for i in range(192)]):
+        assert json.dumps(audit.paired_interval(data)) == json.dumps(reference_interval(data))
+    assert audit._panel_draws.cache_info().hits > 0
+    assert not audit._panel_draws(np, audit.draws.DRAW_SHA256).flags.writeable
+
+    # Even a warm cache must not mask a failed verification.
+    monkeypatch.setattr(audit.draws, "DRAW_SHA256", "0" * 64)
+    assert audit.paired_interval(values) == reference_interval(values)
+    assert audit._panel_draws(np, audit.draws.DRAW_SHA256) is None
+
+
+def test_paired_interval_keeps_python_inputs_and_errors(monkeypatch):
+    pytest.importorskip("numpy")
+    monkeypatch.setattr(audit, "_panel_draws", lambda *args: pytest.fail("unexpected fast path"))
+    values = [0.] * 191
+    fractional = values + [0.125]
+    assert audit.paired_interval(fractional) == reference_interval(fractional)
+    with pytest.raises(ZeroDivisionError):
+        audit.paired_interval([])
+    with pytest.raises(TypeError):
+        audit.paired_interval(values + [None])
+    monkeypatch.setattr(audit, "SWITCH", 28833)
+    assert audit.paired_interval(values + [100.]) == reference_interval(values + [100.])
+
+
+def test_paired_interval_passes_other_values_untouched_to_sampler(monkeypatch):
+    pytest.importorskip("numpy")
+
+    class Panel(list):
+        pass
+
+    class Score(float):
+        pass
+
+    class Sampled(Exception):
+        pass
+
+    def choices(self, population, *, k):
+        assert population is data and k == len(data)
+        raise Sampled
+
+    monkeypatch.setattr(random.Random, "choices", choices)
+    values = [0.] * 191
+    for data in (values, tuple(values + [1.]), Panel(values + [1.]), values + [Score(1.)],
+                 values + [1], values + [101.], values + [-101.], values + [0.125],
+                 values + [float("inf")], values + [float("nan")]):
+        with pytest.raises(Sampled):
+            audit.paired_interval(data)
+
+
+def test_paired_interval_does_not_load_numpy(monkeypatch):
+    original_import = builtins.__import__
+
+    def forbid_numpy(name, *args, **kwargs):
+        if name == "numpy" or name.startswith("numpy."):
+            pytest.fail("cold interval attempted to import NumPy")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.delitem(sys.modules, "numpy", raising=False)
+    monkeypatch.setattr(builtins, "__import__", forbid_numpy)
+    values = [float(i - 96) for i in range(192)]
+    assert audit.paired_interval(values) == reference_interval(values)
+
+
 def test_fixed_seed_decomposition_and_repeated_observations():
     a = [receipt(1, seed=f"S14_EVAL_{i:07d}", reached_a3_boss=i < 144,
                  act3_boss1_clear=i < 96, win=i < 96) for i in range(192)]
@@ -196,6 +275,64 @@ def test_fresh_comparison_weights_games_and_keeps_blocks_intact():
     assert conditional["rates_pct"] == [50, 55] and conditional["delta_pp"] == 5
     with pytest.raises(ValueError, match="Invalid block"):
         audit.fresh_contrast(data, 0, 3, 4, 2)
+
+
+@pytest.mark.parametrize("k", [8, 16, 32])
+def test_fresh_bootstrap_matches_every_python_delta(k):
+    pytest.importorskip("numpy")
+    a = [(i % 7, 17 + i % 4) for i in range(k)]
+    b = [(i * 3 % 11, 19 + i % 5) for i in range(k)]
+    rng = random.Random(audit.SWITCH)
+
+    def rate(blocks):
+        sample = rng.choices(blocks, k=k)
+        return 100 * sum(w for w, _ in sample) / sum(n for _, n in sample)
+
+    expected = sorted(rate(b) - rate(a) for _ in range(10000))
+    assert audit._fresh_bootstrap(a, b) == expected
+
+
+def test_fresh_contrast_without_numpy_or_with_changed_stream(monkeypatch):
+    data = [(i, dict(hit=i % 7, seen=20 + i % 3)) for i in range(32)]
+
+    def contrast():
+        return audit.fresh_contrast(data, 0, 16, 16, 2, "hit", "seen")
+
+    result = contrast()
+    with monkeypatch.context() as m:
+        m.setitem(sys.modules, "numpy", None)
+        assert contrast() == result
+    monkeypatch.setitem(audit._FRESH_DRAWS, 8, "mismatch")
+    assert audit._fresh_bootstrap([(1, 2)] * 8, [(2, 3)] * 8) is None
+    assert contrast() == result
+
+
+@pytest.mark.parametrize("counts", [(1.5, 3), (-1, 3), (2**63, 2**64), (1, -3)])
+def test_fresh_contrast_preserves_python_arithmetic(counts):
+    assert audit._fresh_bootstrap([counts] * 8, [counts] * 8) is None
+    w, n = counts
+    data = [(i, dict(win=w, n=n)) for i in range(16)]
+    result = audit.fresh_contrast(data, 0, 8, 8, 1)
+    assert result["rates_pct"] == [round(100 * w / n, 3)] * 2
+    assert result["block_bootstrap_95_pp"] == [0, 0]
+
+
+def test_fresh_contrast_zero_denominator_in_resample():
+    # The right window has a positive total but some draws miss its only game.
+    data = [(i, dict(win=0, n=int(i <= 8))) for i in range(16)]
+    with pytest.raises(ZeroDivisionError, match="division by zero"):
+        audit.fresh_contrast(data, 0, 8, 8, 1)
+
+    # A single empty block is harmless when no draw selects only that block.
+    data = [(i, dict(win=i % 5, n=10 + i if i else 0)) for i in range(16)]
+    result = audit.fresh_contrast(data, 0, 8, 8, 1)
+    assert result["block_bootstrap_95_pp"] == [-12.215, 5.195]
+
+
+def test_fresh_bootstrap_guards_repeated_counts_before_scaling():
+    ordinary = [(1, 2)] * 8
+    for counts in [(2**53 // 800 + 1, 2**50), (1, 2**50 + 1)]:
+        assert audit._fresh_bootstrap(ordinary, ordinary[:-1] + [counts]) is None
 
 
 def test_chain_supply_counts_each_eligible_game_once_in_its_slot():

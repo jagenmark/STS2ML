@@ -6,6 +6,12 @@ import math
 from pathlib import Path
 import random
 from statistics import median
+import sys
+
+if __package__:
+    from .schema14_audit_draws import fixed_draws
+else:
+    from schema14_audit_draws import fixed_draws
 
 SWITCH = 28832
 BUCKETS = ("target", "elite", "seed", "human", "explore")
@@ -91,6 +97,24 @@ def window(root, segment, start, stop, mix):
                     "clipped_steps", "value_outside_rows", "continuation_outside_rows")})
 
 
+def bootstrap_sums(diff):
+    # Avoid NumPy startup for standalone audits. Import to wait for initialization
+    # if another thread has already started loading it.
+    if sys.modules.get("numpy") is not None:
+        try:
+            import numpy as np
+        except ImportError:
+            pass
+        else:
+            indices = fixed_draws(np)
+            if indices is not None:
+                totals = np.asarray(diff, dtype=np.int8)[indices].sum(axis=1, dtype=np.int16)
+                totals.sort()
+                return totals.tolist()
+    rng = random.Random(28832)
+    return sorted(sum(rng.choices(diff, k=192)) for _ in range(10000))
+
+
 def compare(old, new):
     indexed = [{r["seed"]: r for r in panel} for panel in (old, new)]
     expected = {f"S14_EVAL_{i:07d}" for i in range(192)}
@@ -106,9 +130,8 @@ def compare(old, new):
     # Resample matched game seeds, including both concordant outcomes.
     w = result["win"]
     diff = [int(indexed[1][s]["win"]) - int(indexed[0][s]["win"]) for s in sorted(expected)]
-    rng = random.Random(28832)
     if w["gained"] + w["lost"] >= 10:
-        boot = sorted(sum(rng.choices(diff, k=192)) for _ in range(10000))
+        boot = bootstrap_sums(diff)
         w["paired_bootstrap_95_pp"] = [round(100 * boot[i]/192, 3) for i in (249, 9749)]
     w["delta_pp"] = 100 * sum(diff) / 192
     return result

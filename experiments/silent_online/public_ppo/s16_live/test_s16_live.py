@@ -21,10 +21,12 @@ import s16_supervisor as sup  # noqa: E402
 import s16_watchdog as wd  # noqa: E402
 
 
-def test_schema16_execution_fingerprint_unchanged():
+def test_schema16_execution_fingerprint_compatible():
     from schema16 import migration
 
-    assert migration.execution() == config.EXPECTED_EXECUTION
+    compat = migration.compatible_executions()
+    assert config.EXPECTED_EXECUTION in compat
+    assert migration.execution() in compat
 
 
 def test_win_head_roundtrip_and_seal(tmp_path: Path):

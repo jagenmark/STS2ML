@@ -17,6 +17,21 @@
 
 The old watch, evaluation and hybrid launchers belong to the stopped run. [Event and Ranwid probes](archive/schema14/) run from the repository root. Archive completed one-off scripts with their tests after checking imports, recorded commands and evidence links.
 
+## Reading source excerpts in PowerShell
+
+For several ranges in a small UTF-8 file, read it once from the repository root.
+Subtract one from the line numbers. PowerShell includes both endpoints.
+
+```powershell
+$path = "$PWD/experiments/silent_online/public_ppo/schema15/overlap_runner.py"
+$lines = [IO.File]::ReadAllLines($path)
+$lines[200..220]
+$lines[350..370]
+$lines[712..732]
+```
+
+Refresh after edits. Use `Get-Content -Tail` for growing logs.
+
 ## Phase 3 offline diagnostics
 
 See the [Phase 3 review](../docs/evidence/phase3/review.md) for reproduction and interpretation.
@@ -25,6 +40,19 @@ See the [Phase 3 review](../docs/evidence/phase3/review.md) for reproduction and
 - `solver_loss_audit.py` compares verified solver outcomes and matched final boss chains.
 - `silent_card_audit.py` screens reward choices after related picks in same-patch human and EMA runs.
 - `solver_distill.py` audits planning draws and exports public action targets from isolated training inputs.
+
+## Inspect repeated log samples
+
+In a warm Node REPL at the repository root, set `metrics` and `episodes` to the verified segment paths. The [read-only helpers](agent_logs.mjs) take a fresh snapshot on each call.
+
+```js
+const { pathToFileURL } = await import('node:url')
+const logs = await import(pathToFileURL('scripts/agent_logs.mjs').href)
+nodeRepl.write(logs.recentRate(metrics, 32))
+nodeRepl.write(logs.lineProgress(episodes))
+```
+
+Choose 32 consecutive updates after warm-up plus a reference row. Retry after a flush if the last row is incomplete. The line count includes blank lines and reports a partial suffix separately. Check progress and game types from the records themselves.
 
 ## PERF-08 diagnostics
 
@@ -51,6 +79,18 @@ mkdir -p ~/.config/systemd/user && python scripts/omarchy_curriculum_loop.py --p
 ```
 
 Inspect `journalctl --user -u omarchy-curriculum.service` and `~/.local/state/omarchy-curriculum/recommendation-vN.json`. The first run establishes the anchor baseline. Two further non-improving intervals with solver gap ≥0.5 and sampled gap ≤0.1 flag a possible ceiling. Each encounter per track votes for a five-point transfer between its eligible practice bucket and seed replay (sampled gap ≥0.2 favors practice, solver failure ≥0.5 or suspected ceiling favors replay, ties hold). Current shares come from the checked-out gap module. Fresh rates condition on losses. Small panels and solver failures warrant human review.
+
+## Before sharing a compute window
+
+Agree on the owner, end time and handoff. Check pending evaluations and watchdogs. For a run with a published checkpoint, take a [read-only snapshot](schema15_compute_audit.py) from the repository root.
+
+```powershell
+.venv/cpu/Scripts/python.exe scripts/schema15_compute_audit.py artifacts/public-ppo-schema15-v114-main
+```
+
+The one-second process sample can miss brief or scheduled work. Match parent PIDs to the supervisor and confirm availability with the owner. Keep the restart guards in force.
+
+`error_tails` counts logged updates lost between an error and the next recorded restart. Fresh, practice and seed replay counts are decision rows. Learner time overlaps collection. Incomplete segments and errors without a later start are excluded.
 
 ## Host patches & archives
 

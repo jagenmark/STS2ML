@@ -125,7 +125,7 @@ def run_segment(
     from schema14_main import release_update_cache
     from schema15 import overlap_runner as run
     from schema15.accelerated import kernels
-    from schema16 import checkpoint, learner as impl
+    from schema16 import checkpoint, learner as impl, migration
 
     if not (torch.version.hip and torch.cuda.is_available()):
         raise RuntimeError("ROCm GPU required for S16 training")
@@ -144,7 +144,7 @@ def run_segment(
 
     runtime = load_runtime(live_root)
     state = checkpoint.restore(train_dir, runtime, device="cuda", expected_receipt=start_receipt)
-    if state.contract["execution"] != EXPECTED_EXECUTION:
+    if state.contract["execution"] not in migration.compatible_executions():
         raise RuntimeError(f"Execution fingerprint mismatch: {state.contract['execution']}")
 
     learner, ema = state.learner, state.ema

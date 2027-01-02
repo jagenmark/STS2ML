@@ -1,4 +1,5 @@
 import json
+import math
 
 import pytest
 
@@ -46,6 +47,38 @@ def test_exact_pairing_uses_seed_and_handles_no_discordances():
         paired(a, b[1:])
     with pytest.raises(ValueError):
         paired(a, [*b[:-1], dict(b[-1], act1_name="Underdocks")])
+
+
+@pytest.mark.parametrize("gained,lost", [
+    (0, 0), (0, 1), (6, 0), (2, 2), (3, 2), (1, 7), (9, 3),
+    (550, 550), (501, 600), (1075, 0), (2048, 2),
+])
+def test_paired_matches_exact_binomial_tail(gained, lost):
+    n = gained + lost
+    # Include a shared loss and a shared win outside the discordant pairs.
+    before = [receipt(i, gained <= i < n or i == n + 1) for i in range(n + 2)]
+    after = [receipt(i, i < gained or i == n + 1) for i in reversed(range(n + 2))]
+    tail = sum(math.comb(n, i) for i in range(min(gained, lost) + 1))
+    assert paired(before, after) == dict(
+        gained=gained, lost=lost, floor_delta=0, exact_two_sided_p=min(1., 2 * tail / (1 << n)))
+
+
+def test_paired_numpy_wins_avoid_fixed_width_coefficient_overflow():
+    import numpy as np
+
+    before = [receipt(i, np.bool_(28 <= i < 62)) for i in range(63)]
+    after = [receipt(i, np.bool_(i < 28)) for i in range(63)]
+    expected = 2 * sum(math.comb(62, i) for i in range(29)) / (1 << 62)
+    assert paired(before, after) == dict(
+        gained=28, lost=34, floor_delta=0, exact_two_sided_p=expected)
+
+
+def test_paired_rejects_empty_or_duplicate_panels():
+    rows = [receipt(0), receipt(1)]
+    duplicate = [*rows, rows[0]]
+    for before, after in [([], []), (duplicate, rows), (rows, duplicate)]:
+        with pytest.raises(ValueError, match="Incomplete pairing"):
+            paired(before, after)
 
 
 def test_shift_aligns_choices_and_handles_new_actions():

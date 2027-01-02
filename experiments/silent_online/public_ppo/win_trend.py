@@ -4,6 +4,7 @@ The dashboard is a rolling view of terminals only. Here a fresh step limit
 is a loss. Each episode belongs to the update that reported its outcome.
 """
 import argparse
+import operator
 from bisect import bisect_left
 from collections import Counter
 import itertools
@@ -111,9 +112,23 @@ def counts(e):
     return (1, e["a1"], e["a2"], e["win"] or local >= 15, e["win"] or local >= 16, e["win"])
 
 
+# Each row maps stage to substitution step in one of the 120 original orders.
+_STAGE_STEPS = np.array(list(itertools.permutations(range(5)))).argsort(axis=1)
+_USE_AFTER = _STAGE_STEPS[:, None, :] < np.arange(6)[None, :, None]
+
+
 def split_delta(old, new):
     """Average each stage's contribution over all substitution orders."""
     before, after = [x[1:] / x[:-1] for x in (old, new)]
+    if (type(old) is type(new) is np.ndarray and old.shape == new.shape == (6,)
+            and old.dtype == new.dtype == np.int64
+            and np.isfinite(before).all() and np.isfinite(after).all()):
+        rates = np.where(_USE_AFTER, after, before)
+        # Multiply in stage order, then add each stage's deltas in permutation order.
+        products = np.multiply.accumulate(rates, axis=2)[:, :, -1]
+        deltas = np.take_along_axis(np.diff(products, axis=1), _STAGE_STEPS, axis=1)
+        return (np.add.accumulate(deltas, axis=0)[-1] / len(_STAGE_STEPS)).tolist()
+
     attribution = np.zeros(len(before))
     orders = list(itertools.permutations(range(len(before))))
     for order in orders:
@@ -205,9 +220,13 @@ def audit(folder, start, stop, dashboard=None, *, widths=(256, 512, 1024),
     report["windows"] = {str(n): compare(metrics, episodes, n, blocks, draws, seed) for n in widths}
     # Non-overlapping segments for plotting, anchored at the same end.
     report["history"] = []
+    # logs() preserves segment order, including ties and gaps between fresh games.
+    version = operator.itemgetter("version")
     for end in reversed(range(stop, start + 127, -128)):
         sample = metrics[end-128-start:end-start]
-        _, w = window(sample, episodes)
+        first = bisect_left(episodes, end - 128, key=version)
+        last = bisect_left(episodes, end, lo=first, key=version)
+        _, w = window(sample, episodes[first:last])
         report["history"].append([w["start"], *w["counts"], w["caps"]])
     return report
 

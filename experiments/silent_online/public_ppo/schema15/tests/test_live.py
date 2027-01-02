@@ -103,15 +103,15 @@ def test_dashboard(tmp_path, monkeypatch):
 def test_live_cli_and_stop(tmp_path, monkeypatch):
     from contextlib import nullcontext
     import sys
-    from .. import kickstart, s15_main
+    from .. import kickstart, overlap_runner, s15_main
 
     live = tmp_path / "public-ppo-schema15-v114-main"
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(kickstart, "LIVE", live)
     monkeypatch.setattr(s15_main, "exclusive", nullcontext)
-    monkeypatch.setattr(s15_main, "restart_gate", lambda: [])
+    monkeypatch.setattr(overlap_runner, "restart_gate", lambda: [])
     calls = []
-    monkeypatch.setattr(s15_main, "run", lambda *a, **kw: calls.append((a, kw)))
+    monkeypatch.setattr(overlap_runner, "run", lambda *a, **kw: calls.append((a, kw)))
     args = [
         "schema15.s15_main",
         "--live",

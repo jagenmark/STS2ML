@@ -67,6 +67,85 @@ def test_selection_combinations_and_public_combat_context():
         legal_actions(obs)
 
 
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_collate_micro_ragged_bindings_and_action_order(dtype):
+    combat = state()
+    combat["hand"].append(dict(combat["hand"][0], can_play=False))
+    combat["enemies"].append(dict(combat["enemies"][0], hp=0))
+    combat["player"]["potions"] = [
+        dict(id="POTION.TEST", index=9, target_type="AnyEnemy", can_use=usable)
+        for usable in (False, True)
+    ]
+    base = state()
+    cards = [dict(base["hand"][0], index=i) for i in (12, 3)]
+    states = [
+        combat,
+        dict(decision="card_select", combat_state=base, cards=cards, min_select=0, max_select=2),
+        dict(decision="card_reward", combat_state=base, cards=cards, can_skip=True),
+        dict(decision="bundle_select", combat_state=base, bundles=[{"cards": cards}, {"cards": cards[:1]}]),
+    ]
+    vocab = micro_vocabulary(states)
+    previous = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(dtype)
+        batch = collate_micro(states, vocab, device=torch.device("cpu"))
+    finally:
+        torch.set_default_dtype(previous)
+
+    kinds = [
+        ["play_card", "use_potion", "end_turn"],
+        ["skip_select", "select_cards", "select_cards", "select_cards"],
+        ["select_card_reward", "select_card_reward", "skip_card_reward"],
+        ["select_bundle", "select_bundle"],
+    ]
+    expected = torch.zeros((4, 4), dtype=torch.long)
+    for row, menu in enumerate(kinds):
+        expected[row, :len(menu)] = torch.tensor([vocab.encode("action:" + kind) for kind in menu])
+    assert batch["action_kind"].dtype == torch.long and torch.equal(batch["action_kind"], expected)
+    assert batch["action_mask"].dtype == torch.bool and torch.equal(batch["action_mask"], expected != 0)
+    # Duplicate indices bind every matching position even when only one copy
+    # generates a legal action. Selection cards follow seven entities and a prompt.
+    source = torch.zeros((4, 4, 11), dtype=dtype)
+    source[0, 0, 1:3] = source[0, 1, 9:11] = 1
+    source[1, 1, 8] = source[1, 2, 9] = source[1, 3, 8:10] = 1
+    source[2, 0, 8] = source[2, 1, 9] = 1
+    source[3, 0, 8:10] = source[3, 1, 10] = 1
+    target = torch.zeros_like(source)
+    target[0, :2, 7:9] = 1
+    for key, tensor in (("source", source), ("target", target)):
+        torch.testing.assert_close(batch[key], tensor, rtol=0, atol=0)
+
+
+def test_collate_micro_wide_menu_between_short_rows():
+    base = state()
+    wide = dict(decision="card_select", combat_state=base, min_select=0, max_select=2,
+                cards=[dict(base["hand"][0], index=i) for i in range(40)])
+    states = [base, wide, base]
+    batch = collate_micro(states, micro_vocabulary(states))
+    assert batch["source"].shape == (3, 821, 48)
+    assert batch["action_mask"].sum(1).tolist() == [2, 821, 2]
+    assert batch["source"][1].sum(1).tolist() == [0] + [1] * 40 + [2] * 780
+    assert batch["source"][1, -1].nonzero().flatten().tolist() == [46, 47]
+    assert not batch["target"][1].any()
+    for key in ("source", "target", "action_mask", "action_kind"):
+        assert torch.equal(batch[key][0], batch[key][2])
+        assert not batch[key][2, 2:].any()
+
+
+def test_collate_micro_rejects_invalid_menus():
+    obs = state()
+    vocab = micro_vocabulary([obs])
+    with pytest.raises(ValueError, match="Empty combat batch"):
+        collate_micro([], vocab)
+    obs["hand"].append(dict(obs["hand"][0]))
+    with pytest.raises(NativeError, match="duplicate native action set"):
+        collate_micro([obs], vocab)
+    malformed = dict(decision="card_select", combat_state=state(), min_select=1, max_select=1,
+                     cards=[dict(obs["hand"][0], index="invalid")])
+    with pytest.raises(ValueError, match="invalid literal"):
+        collate_micro([malformed], vocab)
+
+
 def test_duplicates_share_targets_without_probability_inflation():
     single = state()
     double = deepcopy(single)

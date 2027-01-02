@@ -317,7 +317,7 @@ def _cursor(learner, payload, *, migrated=False):
     return bank, outer
 
 
-def _metadata(learner, source, payload, runtime, lineage):
+def _metadata(learner, source, payload, runtime, lineage, *, execution=None):
     clock = clocks(learner, source)
     if (
         not isinstance(lineage, dict) or set(lineage) != {"migration", "parent", "version"}
@@ -338,7 +338,7 @@ def _metadata(learner, source, payload, runtime, lineage):
     torch.Generator(device="cpu").set_state(payload["rng"])
     return dict(
         schema=16, format=VERSION, shape=list(m.SHAPE), micro=m.MICRO, optimizer="normuon",
-        manifest=m.contract(), execution=m.execution(), runtime=runtime.identity(),
+        manifest=m.contract(), execution=m.execution() if execution is None else execution, runtime=runtime.identity(),
         source=source.pin, clock=clock, lineage=lineage,
         scratch=runner.scratch_geometry(learner, clock["version"], learner.practice_lanes),
         hashes=m._hashes(payload),
@@ -425,7 +425,7 @@ def publish(folder, restored, groups, runtime, *, expected_previous=None):
     source = _VerifiedSource(restored.source_receipt, previous["source"])
     if (
         previous["format"] not in (VERSION, m.VERSION) or previous["manifest"] != m.contract()
-        or previous["execution"] != m.execution()
+        or previous["execution"] not in m.compatible_executions()
         or groups.bank.generation != version or set(groups.streams) != set(range(24))
         or isinstance(groups.bank, runner.FreshBank) != (learner.practice_lanes == 0)
     ):
@@ -448,7 +448,7 @@ def publish(folder, restored, groups, runtime, *, expected_previous=None):
         _, prior = _files(folder, v, expected_previous)
         if (
             v >= version or prior["format"] != VERSION or prior["source"] != previous["source"]
-            or prior["execution"] != previous["execution"] or prior["lineage"]["migration"] != root
+            or prior["execution"] not in m.compatible_executions() or prior["lineage"]["migration"] != root
             or prior["protocols"] != previous["protocols"]
         ):
             raise ValueError("S16 publication would fork or rewind the lineage")
@@ -524,7 +524,7 @@ def materialize(restored, *, device):
         streams=restored.streams, bank=restored.bank, rng=restored.rng,
     )
     if (
-        meta["format"] != m.VERSION or meta["execution"] != m.execution()
+        meta["format"] != m.VERSION or meta["execution"] not in m.compatible_executions()
         or meta["manifest"] != m.contract() or meta["clock"] != source["clock"]
         or not _hex(restored.receipt) or restored.published is not None
         or {k: hashlib.sha256(v).hexdigest() for k, v in restored.protocols.items()} != meta["protocols"]
@@ -555,7 +555,7 @@ def restore(folder, runtime, *, expected_receipt, device="cpu"):
     if (
         set(payload) != {*m._COMPONENTS, "contract", "source_receipt", "protocols"}
         or meta != payload["contract"] or meta["format"] != VERSION
-        or meta["execution"] != m.execution() or meta["manifest"] != m.contract()
+        or meta["execution"] not in m.compatible_executions() or meta["manifest"] != m.contract()
         or m._hashes(payload) != meta["hashes"]
     ):
         raise ValueError("Trained S16 archive or component hash changed")
@@ -564,7 +564,7 @@ def restore(folder, runtime, *, expected_receipt, device="cpu"):
     with m._scratch(geometry["practice_lanes"]):
         learner, ema = _reconstruct(payload, geometry, device)
         reconstructed = dict(payload, **runner.components(learner, ema))
-        checks = _metadata(learner, source, reconstructed, runtime, meta["lineage"])
+        checks = _metadata(learner, source, reconstructed, runtime, meta["lineage"], execution=meta["execution"])
         if streams.digest(checks) != streams.digest(meta):
             raise ValueError("Trained S16 restore changed a component or its contract")
         _cursor(learner, payload)
@@ -589,7 +589,7 @@ def reopen(restored):
         contract=meta, bank=restored.bank, streams=restored.streams, protocols=restored.protocols
     )
     if (
-        meta["format"] not in (m.VERSION, VERSION) or meta["execution"] != m.execution()
+        meta["format"] not in (m.VERSION, VERSION) or meta["execution"] not in m.compatible_executions()
         or meta["manifest"] != m.contract() or meta["clock"]["version"] != restored.learner.version
         or hashlib.sha256(restored.source_receipt).hexdigest() != meta["source"]
         or any(runner.state_fingerprint(payload[k]) != meta["hashes"][k] for k in ("streams", "bank"))

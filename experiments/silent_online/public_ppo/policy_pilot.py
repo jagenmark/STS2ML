@@ -233,7 +233,16 @@ def paired(before, after):
     better = sum(b[k]["win"] and not a[k]["win"] for k in a)
     worse = sum(a[k]["win"] and not b[k]["win"] for k in a)
     n = better + worse
-    p = min(1., 2 * sum(math.comb(n, i) for i in range(min(better, worse) + 1)) / (1 << n))
+    if type(better) is int and type(worse) is int and better >= 0 and worse >= 0:
+        # Accumulate the lower binomial tail using consecutive exact coefficients.
+        term = total = 1
+        for i in range(1, min(better, worse) + 1):
+            term = term * (n + 1 - i) // i
+            total += term
+    else:
+        # Fixed-width scalars can overflow during multiplication before division.
+        total = sum(math.comb(n, i) for i in range(min(better, worse) + 1))
+    p = min(1., 2 * total / (1 << n))
     return dict(gained=better, lost=worse, exact_two_sided_p=p,
                 floor_delta=sum(b[k]["floor"] - a[k]["floor"] for k in a) / len(a))
 

@@ -95,6 +95,71 @@ def test_illegal_root_and_duplicate_candidates_are_rejected():
         )
 
 
+class TerminalRoots:
+    def __init__(self, *worlds):
+        self.worlds = iter(worlds)
+        self.steps = []
+
+    def sample_root(self, observation, rng):
+        return next(self.worlds)
+
+    def clone(self, state):
+        return state
+
+    def legal_actions(self, state):
+        return state
+
+    def step(self, state, action_id, rng):
+        self.steps.append(action_id)
+        return Transition(None, 1.0, True)
+
+
+@pytest.mark.parametrize("size", [12, 128, 1024])
+def test_root_subset_preserves_step_order_and_tie_break(size):
+    legal = tuple(f"move{i}" for i in range(size + 1))
+    candidates = legal[:0:-1]
+    simulator = TerminalRoots(legal)
+    result = evaluate_root_actions(simulator, {}, candidates, visible_policy, samples=1)
+    assert tuple(simulator.steps) == candidates
+    assert tuple(item.action_id for item in result.estimates) == candidates
+    assert result.best_action_id == candidates[0]
+
+
+def test_large_root_rechecks_legality_before_stepping_each_world():
+    actions = tuple(map(str, range(128)))
+    simulator = TerminalRoots(actions, actions[:-1])
+    with pytest.raises(ValueError, match="root world"):
+        evaluate_root_actions(simulator, {}, actions, visible_policy, samples=2)
+    assert tuple(simulator.steps) == actions
+
+
+@pytest.mark.parametrize("extra, error", [("0", "unique"), ("", "nonempty"), (1, "nonempty")])
+@pytest.mark.parametrize("bad_candidates", [True, False])
+def test_large_root_validates_all_ids_before_membership(extra, error, bad_candidates):
+    actions = tuple(map(str, range(128)))
+    invalid = (*actions, extra)
+    simulator = TerminalRoots(actions if bad_candidates else invalid)
+    with pytest.raises(ValueError, match=error):
+        evaluate_root_actions(
+            simulator, {}, invalid if bad_candidates else actions, visible_policy, samples=1
+        )
+    assert not simulator.steps
+
+
+@pytest.mark.parametrize("subclass_in_candidates", [True, False])
+def test_large_root_keeps_tuple_membership_for_string_subclasses(subclass_in_candidates):
+    class DifferentHash(str):
+        def __hash__(self):
+            return super().__hash__() ^ 1
+
+    actions = tuple(map(str, range(128)))
+    mixed = (*actions[:-1], DifferentHash(actions[-1]))
+    legal, candidates = (actions, mixed) if subclass_in_candidates else (mixed, actions)
+    simulator = TerminalRoots(legal)
+    evaluate_root_actions(simulator, {}, candidates, visible_policy, samples=1)
+    assert simulator.steps[-1] is candidates[-1]
+
+
 def test_discount_applies_to_later_reward():
     full = evaluate_root_actions(
         HiddenCoin(), {"stage": "root"}, ["guess"], visible_policy,

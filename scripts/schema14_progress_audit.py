@@ -1,19 +1,23 @@
 """AUDIT-02. Reconcile published Phase 3 training and fixed-seed panels offline."""
 import argparse
 from collections import Counter, deque
+from functools import lru_cache
 from itertools import islice
 import json
 import math
 from pathlib import Path
 import random
 from statistics import mean, median, quantiles
+import sys
 
 if __package__:
+    from . import schema14_audit_draws as draws
     from .perf08_report import MAIN, canonical, objects
     from .schema14_phase3_audit import BUCKETS, MANIFEST, SWITCH, compare, read
     from .silent_card_audit import DISCARD, POISON_SKILL, offers, route_choices
     from .solver_loss_audit import boss_visits, chains, changed, require
 else:
+    import schema14_audit_draws as draws
     from perf08_report import MAIN, canonical, objects
     from schema14_phase3_audit import BUCKETS, MANIFEST, SWITCH, compare, read
     from silent_card_audit import DISCARD, POISON_SKILL, offers, route_choices
@@ -259,6 +263,50 @@ def roster_index(folder):
         sys.path.pop(0)
 
 
+# SHA-256 of bytes(random.Random(SWITCH).choices(range(k), k=20000 * k)).
+_FRESH_DRAWS = {
+    8: "e83e32b9a9b68497f9c7f26f5f4e13875894ca1127ccd6285505fb8699e76176",
+    16: "e8e797a9d3665399789dc71dae75d2e9a86400e12badfe05de97ab7a93304b05",
+    32: "bae6183911662365caf666f397174f14e361f56d3503c9c20618c79883781a85",
+}
+
+
+def _fresh_bootstrap(a, b):
+    """Return sorted deltas only when the draws and arithmetic match Python."""
+    k = len(a)
+    if k not in _FRESH_DRAWS or len(b) != k:
+        return None
+    # Even k copies of the largest count must fit int64 and convert exactly
+    # to double, including the factor of 100 applied before division.
+    for w, n in a + b:
+        if (type(w) is not int or type(n) is not int
+                or not 0 <= w <= 2**53 // (100 * k) or not 0 < n <= 2**53 // k):
+            return None
+
+    import hashlib
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+
+    state = random.Random(SWITCH).getstate()[1]
+    try:
+        rng = np.random.RandomState(0)
+        rng.set_state(("MT19937", np.array(state[:-1], dtype=np.uint32), state[-1], 0, 0.0))
+        draws = (rng.random_sample((20000, k)) * k).astype(np.uint8)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return None
+    if hashlib.sha256(draws).hexdigest() != _FRESH_DRAWS[k]:
+        return None
+
+    def rates(blocks, indices):
+        wins, totals = np.array(blocks, dtype=np.int64).T
+        return 100 * wins[indices].sum(axis=1) / totals[indices].sum(axis=1)
+
+    # Each original iteration draws the right window first, then the left.
+    return np.sort(rates(b, draws[::2]) - rates(a, draws[1::2])).tolist()
+
+
 def fresh_contrast(data, left, right, length, block, numerator="win", denominator="n"):
     """Resample equal contiguous update blocks, retaining unequal terminal counts."""
     require(length % block == 0 and left + length <= right, "Invalid block layout")
@@ -272,8 +320,10 @@ def fresh_contrast(data, left, right, length, block, numerator="win", denominato
         return 100 * sum(w for w, _ in sample) / sum(n for _, n in sample)
 
     a, b = blocks(left), blocks(right)
-    rng = random.Random(SWITCH)
-    boot = sorted(pct(rng.choices(b, k=len(b))) - pct(rng.choices(a, k=len(a))) for _ in range(10000))
+    boot = _fresh_bootstrap(a, b)
+    if boot is None:
+        rng = random.Random(SWITCH)
+        boot = sorted(pct(rng.choices(b, k=len(b))) - pct(rng.choices(a, k=len(a))) for _ in range(10000))
     return dict(block=block, length=length, starts=[left, right], numerator=numerator, denominator=denominator,
                 rates_pct=[round(pct(x), 3) for x in (a, b)], delta_pp=round(pct(b) - pct(a), 3),
                 block_bootstrap_95_pp=[round(boot[i], 3) for i in (249, 9749)])
@@ -342,8 +392,31 @@ def paired_progress(before, after):
     return diff
 
 
+@lru_cache(maxsize=1)
+def _panel_draws(np, digest):
+    """Keep verified draws private and invalidate them if the expected digest changes."""
+    indices = draws.fixed_draws(np)
+    if indices is not None:
+        indices.flags.writeable = False
+    return indices
+
+
 def paired_interval(values):
     """Keep all repeated observations on one seed together across versions."""
+    if (type(values) is list and len(values) == 192 and type(SWITCH) is int and SWITCH == 28832
+            and sys.modules.get("numpy") is not None
+            and all(type(x) is float and -100 <= x <= 100 and x.is_integer() for x in values)):
+        try:
+            import numpy as np
+        except ImportError:
+            pass
+        else:
+            indices = _panel_draws(np, draws.DRAW_SHA256)
+            if indices is not None:
+                # Every partial sum fits int16 (192 * 100). Divide only the two order statistics.
+                totals = np.asarray(values, dtype=np.int16)[indices].sum(axis=1, dtype=np.int16)
+                totals.sort()
+                return [round(int(totals[i]) / 192, 3) for i in (249, 9749)]
     rng = random.Random(SWITCH)
     n = len(values)
     boot = sorted(sum(rng.choices(values, k=n)) / n for _ in range(10000))

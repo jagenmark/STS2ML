@@ -128,7 +128,14 @@ def evaluate_root_actions(
         transition_seed = rng.getrandbits(128)
         policy_seed = rng.getrandbits(128)
         world = simulator.sample_root(deepcopy(public_observation), random.Random(world_seed))
-        root_legal = _action_ids(simulator.legal_actions(world))
+        root_legal: tuple[str, ...] | set[str] = _action_ids(simulator.legal_actions(world))
+        # Avoid quadratic scans for large roots. Subclasses can override equality or hashing.
+        if (
+            len(actions) >= 128
+            and all(type(action) is str for action in root_legal)
+            and all(type(action) is str for action in actions)
+        ):
+            root_legal = set(root_legal)
         if any(action not in root_legal for action in actions):
             raise ValueError("A candidate is not legal in a sampled root world")
         for root_action in actions:

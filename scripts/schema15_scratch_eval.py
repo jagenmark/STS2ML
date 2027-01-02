@@ -1,6 +1,12 @@
 """Resumable CPU-only SCRATCH-01 milestone panel on the original Block 1 seeds."""
 
-import argparse
+from schema15_eval_cli import KEYS, parse_scratch_args
+
+if __name__ == "__main__":
+    args = parse_scratch_args()
+
+
+# ruff: noqa: E402
 from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations
 import json
@@ -13,8 +19,6 @@ from schema15.kickstart import LIVE
 from schema15.native_actor import DLL
 from schema15.overlap_runner import SHAPES, digest, verify_native_parity, write_json
 from schema15.s15_main import exclusive
-
-KEYS = ("raw", "ema5m", "ema")
 
 
 def block1():
@@ -174,11 +178,6 @@ def grouped_followup(version, workers):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--version", type=int, required=True)
-    parser.add_argument("--workers", type=int, default=6)
-    parser.add_argument("--skip-full-eval", action="store_true")
-    args = parser.parse_args()
     with exclusive():
         evaluate(args.version, args.workers)
         if not args.skip_full_eval:

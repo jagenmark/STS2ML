@@ -727,7 +727,16 @@ class Lane:
 
     def _dispatch(self, state, action):
         if action.kind in ("include_card", "omit_card"):
-            progress = deepcopy(state["subset_progress"])
+            previous = state["subset_progress"]
+            # Only the list is mutable in the sequential menu built by _decision.
+            if (type(previous) is dict and len(previous) == 2
+                    and type(previous.get("cursor")) is int
+                    and type(selected := previous.get("selected")) is list
+                    and all(type(index) is int for index in selected)):
+                progress = previous.copy()
+                progress["selected"] = selected.copy()
+            else:
+                progress = deepcopy(previous)
             if action.kind == "include_card":
                 progress["selected"].append(action.args["card_index"])
             progress["cursor"] += 1
@@ -893,7 +902,9 @@ class Lane:
         """Return JSON data including private seed and verified policy choice prefix."""
         if self.frame is None or self._fingerprint(self.frame) != self._digest:
             raise ValueError("Missing or modified frame")
-        return dict(version=self._snapshot_version, seed=self._seed, choices=deepcopy(self._choices), digest=self._digest)
+        # pending_step records fresh [digest str, index int] pairs. Only the lists are mutable.
+        return dict(version=self._snapshot_version, seed=self._seed,
+                    choices=[pair.copy() for pair in self._choices], digest=self._digest)
 
     def restore(self, snapshot):
         """Never dispatch an arbitrary saved command. Check each regenerated menu first."""

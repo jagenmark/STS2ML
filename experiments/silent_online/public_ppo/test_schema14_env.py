@@ -153,6 +153,41 @@ def test_reject_unknown_pile_visibility_stale_map_and_missing_private_capture():
         lane.initial_save()
 
 
+def test_snapshot_detaches_long_choice_history_in_both_directions():
+    count = env._MAX_STEPS - 1
+    lane = env.Lane(Host(*([reward()] * (count + 1))))
+    lane.reset("FAKE")
+    expected = []
+    for i in range(count):
+        index = i % len(lane.frame.actions)
+        expected.append([lane._digest, index])
+        lane.step(lane.frame.actions[index])
+
+    snap = lane.snapshot()
+    assert snap == dict(version=env._SNAPSHOT, seed="FAKE", choices=expected, digest=lane._digest)
+    assert all(type(pair) is list and type(pair[0]) is str and type(pair[1]) is int
+               for pair in lane._choices)
+    assert all(a is not b for a, b in zip(snap["choices"], lane._choices))
+    snap["choices"][0][0] = "changed"
+    snap["choices"].pop()
+    assert lane._choices == expected
+
+    saved = lane.snapshot()
+    lane._choices[-1][1] = -1
+    lane._choices.clear()
+    assert saved["choices"] == expected
+
+
+def test_snapshot_rejects_missing_or_modified_frame():
+    lane = env.Lane(Host(reward()))
+    with pytest.raises(ValueError, match="Missing or modified frame"):
+        lane.snapshot()
+    lane.reset("FAKE")
+    lane.frame.state["cards"][0]["id"] = "CARD.CHANGED"
+    with pytest.raises(ValueError, match="Missing or modified frame"):
+        lane.snapshot()
+
+
 def test_stale_commands_mutation_and_divergent_replay():
     host = Host(reward(), reward(), reward())
     lane = env.Lane(host)
